@@ -79,10 +79,48 @@ Step rail for the selected test:
 
 Engine timeline events also include `stream:chunk` when a streaming HTTP/provider target is used — one event per delta with `index`, `offsetMs`, `delta`, and cumulative `textLength`. Pair with `toHaveTTFTBelow` / `toStreamMonotonically` in suites (see [`examples/streaming-chat`](../../examples/streaming-chat/)).
 
+- **Save as test** — export the case timeline as a stub `.llm.ts` download (see below)  
 - **Back / Forward** along timeline events  
 - Assertion detail: score, expected / actual, criterion text  
 
 Name your work with `step("…")` so this rail stays readable for long flows.
+
+### Save conversation as test (export)
+
+Turn a inspected timeline into a starting point for a real suite file — Cypress-style “save as test”, offline, with **no telemetry**.
+
+1. Open the runner (`promptrun open` or demo mode below).  
+2. Select a case in the suite tree.  
+3. In the case timeline header, click **Save as test**.  
+4. Browser downloads `exported-<case-id>.llm.ts` — a `suite` / `test` / `target.fn` stub whose `REPLAY` array is rebuilt from `input` → `tool` → `response` steps, plus mapped `expect(…).toCallTool` / `toSatisfy` hints from assertions.  
+5. Move the file under your project `tests/`, replace the canned `target.fn` with your HTTP / agent / provider target, tighten expects, then run:
+
+```bash
+pnpm exec promptrun run --grep "issues refund for eligible order"
+```
+
+#### Documented example (demo fixtures)
+
+With the engine unreachable — or `NEXT_PUBLIC_DEMO=1` — open the refund happy path and export it:
+
+```bash
+cd packages/runner-ui
+NEXT_PUBLIC_DEMO=1 pnpm dev
+# → http://127.0.0.1:4317
+# Select billing → “issues refund for eligible order” → Save as test
+```
+
+That demo case (`billing.refund.happy` in `packages/runner-ui/src/lib/mock-data.ts`) is the export source: user refund prompt, `lookup_order` + `create_refund` tools, assistant confirmation, and tool/judge asserts.
+
+Committed runnable copy of the downloaded stub (offline `target.fn` replay):
+
+[`examples/support-bot/tests/exported-from-runner.llm.ts`](../../examples/support-bot/tests/exported-from-runner.llm.ts)
+
+```bash
+pnpm --filter support-bot test   # includes the exported stub in CI
+pnpm --filter @promptrun/runner-ui test
+# → export-llm-stub.test.ts asserts stub source shape from DEMO_RUN_A
+```
 
 ### Case metrics
 

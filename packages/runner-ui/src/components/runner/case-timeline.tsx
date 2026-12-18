@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Braces,
   CheckCircle2,
+  Download,
   Gauge,
   MessageSquare,
   PhoneCall,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { downloadLlmStub } from "@/lib/export-llm-stub";
 import { formatJson, formatMs } from "@/lib/format";
 import type { TimelineStep, TestCaseResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -76,7 +78,18 @@ export function CaseTimeline({ test }: { test: TestCaseResult }) {
             {test.suite} · {test.id}
           </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1 font-mono text-xs"
+            title="Download a stub .llm.ts from this timeline"
+            onClick={() => downloadLlmStub(test)}
+          >
+            <Download className="size-3.5" />
+            Save as test
+          </Button>
           <Button
             type="button"
             size="sm"

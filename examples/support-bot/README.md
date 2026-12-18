@@ -1,6 +1,6 @@
 # support-bot example
 
-Offline PromptRun suite that shows HTTP mock targets, assertions, tool calls, multi-turn chat, parametrized datasets, a full `expect` API surface smoke (`tests/api-surface.llm.ts`), **per-test flaky options** (`repeat` / `passRate` / `judgeVotes`) via `tests/flaky-shipping.llm.ts`, and **custom `prices` in config** via `tests/custom-prices.llm.ts`.
+Offline PromptRun suite that shows HTTP mock targets, assertions, tool calls, multi-turn chat, parametrized datasets, a full `expect` API surface smoke (`tests/api-surface.llm.ts`), **per-test flaky options** (`repeat` / `passRate` / `judgeVotes`) via `tests/flaky-shipping.llm.ts`, **custom `prices` in config** via `tests/custom-prices.llm.ts`, and an **exported-from-runner** stub (`tests/exported-from-runner.llm.ts`) matching visual-runner **Save as test**.
 
 ```bash
 # from repo root
@@ -42,3 +42,5 @@ pnpm exec promptrun open
 ```
 
 Use `promptrun open --no-watch` for a frozen catalog. See [Visual runner → Watch mode](../../docs/guide/visual-runner.md#watch-mode-suite-reload).
+
+In the case timeline, **Save as test** downloads a stub `.llm.ts` from the conversation rail (offline; no telemetry). Demo walkthrough + CI shape checks: [Visual runner — Save conversation as test](../../docs/guide/visual-runner.md#save-conversation-as-test-export).
