@@ -268,6 +268,7 @@ export const DEMO_RUN_A: RunResult = {
     flaky: 1,
     pending: 1,
     costUsd: 0.011,
+    judgeCostUsd: 0.0041,
     latencyMs: 4935,
   },
 };
@@ -333,6 +334,7 @@ export const DEMO_RUN_B: RunResult = {
     flaky: 0,
     pending: 0,
     costUsd: 0.0094,
+    judgeCostUsd: 0.0035,
     latencyMs: 4120,
   },
 };

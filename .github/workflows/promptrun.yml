@@ -28,6 +28,9 @@ jobs:
       - name: Unit tests (core)
         run: pnpm --filter @promptrun/core test
 
+      - name: Unit tests (reporters)
+        run: pnpm --filter @promptrun/reporters test
+
       - name: Example suite
         run: pnpm --filter support-bot test
 

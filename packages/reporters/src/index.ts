@@ -5,6 +5,17 @@ import { reportMarkdown } from "./markdown.js";
 import { reportHtml } from "./html.js";
 
 export { reportJUnit, reportJson, reportMarkdown, reportHtml };
+export {
+  appCostUsd,
+  judgeCostUsd,
+  totalCostUsd,
+  formatUsd,
+  formatCostBreakdownLine,
+  formatCaseCostBreakdown,
+  summaryAppCostUsd,
+  summaryJudgeCostUsd,
+  summaryCombinedCostUsd,
+} from "./cost.js";
 
 export type ReporterName = "junit" | "json" | "markdown" | "html";
 

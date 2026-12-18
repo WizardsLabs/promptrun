@@ -118,12 +118,35 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
     path: .promptrun/results/
 ```
 
+## Cost breakdown in reports
+
+`costUsd` / `summary.totalCostUsd` is **app** spend (the target under test). Judge calls land in `judgeCostUsd` / `summary.totalJudgeCostUsd` so CI budgets are honest.
+
+Markdown and HTML reporters print both buckets plus a combined total:
+
+| Reporter | Where |
+|----------|--------|
+| `markdown` | `## Cost breakdown` table (App / Judge / Total) and per-case `app $… · judge $…` |
+| `html` | App / Judge / Total cards and **App $** / **Judge $** columns |
+| `json` | Raw `summary.totalCostUsd` + `summary.totalJudgeCostUsd` (and per-test `metrics`) |
+
+Example artifact line:
+
+```text
+App $0.004000 · Judge $0.001200 · Total $0.005200
+```
+
+Budget (`budget.maxCostUsd`) counts **app + judge**. Prefer `provider: "mock"` on PR smoke so judge cost stays `$0` while you still exercise assertions.
+
+See [Visual runner](./visual-runner) for the same split in the metrics panel, and [Judge & embeddings](./judge-embeddings) for live vs mock judges.
+
 ## CI recommendations
 
 | Topic | Recommendation |
 |-------|----------------|
 | Judge | Prefer `provider: "mock"` for PR smoke; live judge on nightly / release |
-| Budget | Set `budget.maxCostUsd` when using paid models |
+| Budget | Set `budget.maxCostUsd` when using paid models (covers app + judge) |
+| Cost reports | Upload `markdown`/`html` artifacts; read App vs Judge before raising limits |
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
 | Cloud | Gate `--record` on `PROMPTRUN_CLOUD_TOKEN` so forks don’t fail |
