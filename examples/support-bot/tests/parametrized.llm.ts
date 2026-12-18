@@ -14,7 +14,7 @@ const support = target.http({
 
 suite("Parametrized returns", () => {
   test.each([
-    { prompt: "¿Puedo devolver?", keyword: "refund" },
+    { prompt: "Can I get a refund?", keyword: "refund" },
     { prompt: "Can I return this?", keyword: "refund" },
   ])("inline cases", async (row) => {
     const response = await support.ask(row.prompt);

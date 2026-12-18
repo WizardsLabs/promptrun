@@ -1,6 +1,27 @@
 # PromptRun
 
-**Cypress for LLMs** — open-source framework for writing, running, and reporting tests against language model apps and agents, with a local visual runner and an optional self-hosted cloud for history, dashboards, and release gates.
+**Cypress for LLMs** — an open-source testing framework for language-model apps and agents. Write suites like Playwright/Cypress, run them in your network (local or CI), inspect failures in a visual runner, and optionally upload results to PromptRun Cloud.
+
+## How it works
+
+```text
+*.llm.ts tests  →  target (HTTP / function / provider / agent)
+                        ↓
+                  your app or model
+                        ↓
+            assertions (exact · semantic · LLM judge)
+                        ↓
+                   RunResult JSON
+              ↙        ↓         ↘
+        reporters   visual runner   cloud (--record)
+```
+
+1. You point a **target** at your chatbot or agent (HTTP endpoint, in-process function, model provider, or agent with tools).
+2. You write **suites** in TypeScript (`.llm.ts`) with readable assertions.
+3. `promptrun run` executes them headlessly (CI-friendly). `promptrun open` serves a live engine API for the visual runner.
+4. Each step records latency, tokens, and estimated cost. Flaky cases can use `repeat` + `passRate`.
+
+Docs: run `pnpm docs:dev` after install (VitePress site under `docs/`).
 
 ## Packages
 
@@ -20,13 +41,13 @@ pnpm build
 pnpm --filter support-bot test
 ```
 
-Open the visual runner (demo mode works without the engine):
+Visual runner (demo mode works without the engine):
 
 ```bash
 pnpm --filter @promptrun/runner-ui dev
 ```
 
-Or run the CLI against the example suite:
+Against the example suite:
 
 ```bash
 cd examples/support-bot
@@ -46,19 +67,19 @@ const support = target.http({
 });
 
 suite("Support: returns", () => {
-  test("explains the policy", async () => {
+  test("explains the refund policy", async () => {
     const response = await support.ask("Can I return this?");
     expect(response).toMention("refund");
     expect(response).not.toContainPII();
     expect(response).toBeWithinLatency(4000);
-    await expect(response).toSatisfy("Is polite");
+    await expect(response).toSatisfy("Is polite and helpful");
   });
 });
 ```
 
 ## Cloud
 
-Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling repo `WizardsLabs/promptrun-cloud`. The OSS CLI can upload runs with `promptrun run --record` when that service is available.
+Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling repo [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud). Upload a run with `promptrun run --record` when that service is available.
 
 ## Python SDK
 
@@ -71,4 +92,4 @@ python -m promptrun run examples/sample_suite.py -o results.json
 ## License
 
 - **Core, CLI, reporters, runner-ui, Python SDK:** [AGPL-3.0](./LICENSE)
-- **Cloud:** private product — see `WizardsLabs/promptrun-cloud`
+- **Cloud:** private product — see [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud)
