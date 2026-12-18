@@ -36,9 +36,13 @@ export class AssertionError extends Error {
 
 /**
  * Format conversation turns as a multiline transcript for judges / content asserts.
- * Example line: `user: I need a refund`
+ * Example line: `user: I need a refund`. Empty `turns` returns `fallbackText`.
  */
-export function formatTranscript(turns: ConversationTurn[]): string {
+export function formatTranscript(
+  turns: ConversationTurn[],
+  fallbackText = "",
+): string {
+  if (turns.length === 0) return fallbackText;
   return turns.map((t) => `${t.role}: ${t.content}`).join("\n");
 }
 
@@ -152,6 +156,12 @@ export interface ExpectAPI {
    * text is the full `role: content` transcript from `getTurns()`.
    */
   toSatisfy(criterion: string): Promise<AssertionResult>;
+  /**
+   * Lightweight plan/goal success: judge whether the conversation transcript
+   * achieves `goal` (not full TruLens plan metrics). Uses `response.turns`
+   * when present; otherwise the final assistant text.
+   */
+  toAchieveGoal(goal: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
   /**
@@ -406,6 +416,42 @@ export function expect(value: unknown): ExpectAPI {
               actual: text,
               judgeVotes: result.votes,
             }),
+      );
+    },
+
+    async toAchieveGoal(goal: string) {
+      // Prefer non-system turns for goal judging; fall back to full text.
+      const nonSystem = response.turns.filter((t) => t.role !== "system");
+      const transcript = formatTranscript(
+        nonSystem.length > 0 ? nonSystem : response.turns,
+        text,
+      );
+      const criterion = [
+        "Goal achievement: Did the assistant help achieve the following goal across this conversation transcript?",
+        "Score high only if the goal was substantially completed (not merely acknowledged).",
+        `GOAL:\n${goal}`,
+      ].join("\n");
+      const result = await judge(transcript, criterion, getJudgeConfig());
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toAchieveGoal", {
+              score: result.score,
+              message: result.rationale,
+              expected: goal,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toAchieveGoal",
+              result.rationale || `Goal not achieved: ${goal}`,
+              {
+                score: result.score,
+                expected: goal,
+                actual: transcript,
+                judgeVotes: result.votes,
+              },
+            ),
       );
     },
 

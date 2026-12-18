@@ -112,6 +112,38 @@ export function mockJudgeScore(response: string, criterion: string): number {
     }
   }
 
+  // Goal achievement (toAchieveGoal): RESPONSE body is the transcript; score vs GOAL block.
+  // Prefer assistant/tool lines so simulateUser's "Goal: …" user prompts don't auto-pass.
+  if (/\bgoal achievement\b/i.test(criterion)) {
+    const goalMatch = criterion.match(/GOAL:\s*([\s\S]+)/i);
+    const goalText = (goalMatch?.[1] ?? "").trim().toLowerCase();
+    const goalTokens = goalText.split(/\W+/).filter((t) => t.length > 2);
+    const assistantBlob = response
+      .split("\n")
+      .filter((line) => /^(assistant|tool):/i.test(line.trim()))
+      .join("\n")
+      .toLowerCase();
+    const focus = assistantBlob.length > 10 ? assistantBlob : resp;
+    let hitCount = 0;
+    for (const t of goalTokens) {
+      if (focus.includes(t)) hitCount += 1;
+    }
+    const coverage =
+      goalTokens.length === 0 ? 0.5 : hitCount / goalTokens.length;
+    const resolved =
+      /\b(done|resolved|processed|completed|issued|approved|opened a refund|refund (is |was )?(approved|processed|opened)|i('ve| have) (processed|issued|opened))\b/i.test(
+        focus,
+      );
+    let goalScore = coverage * 0.55 + 0.2;
+    if (resolved && coverage >= 0.35) goalScore = Math.max(goalScore, 0.78);
+    else if (coverage >= 0.55) goalScore = Math.max(goalScore, 0.62);
+    else if (coverage < 0.25 && !resolved) goalScore = Math.min(goalScore, 0.35);
+    score = Math.max(score, Math.min(1, goalScore));
+    if (coverage < 0.25 && !resolved) {
+      score = Math.min(score, 0.4);
+    }
+  }
+
   return Math.min(1, Math.max(0, score));
 }
 

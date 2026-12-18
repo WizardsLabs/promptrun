@@ -232,6 +232,7 @@ const last = await convo.simulateUser({
 });
 
 expect(last).turns.toBeLessThanOrEqual(8);
+await expect(last).toAchieveGoal("Get a refund for a late package");
 await expect(convo).toSatisfy("Helps resolve the refund request");
 expect(convo).toMentionInTurn(1, "refund");
 ```

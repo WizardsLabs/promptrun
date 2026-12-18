@@ -14,6 +14,7 @@ import {
 } from "@promptrun/core";
 
 expect(value: TargetResponse | ConversationHandle | string | unknown): ExpectAPI
+formatTranscript(turns, fallbackText?): string
 ```
 
 `expect` accepts a `TargetResponse`, a `ConversationHandle` from `startConversation()`, or coerces other values into a synthetic response (`text`, empty tools/metrics). For a conversation, `text` becomes the full `role: content` transcript (`formatTranscript(getTurns())`), so `toSatisfy` / `toMention` judge the whole dialog. Failures throw `AssertionError` (with `assertion: AssertionResult`) and record the result on the current test.
@@ -69,10 +70,13 @@ Uses config `judge` (default `provider: "mock"` offline).
 |--------|-------------------|-------|
 | `toBeSimilarTo(expected, threshold?)` | `0.75` | Embedding cosine similarity |
 | `toSatisfy(criterion)` | — | Judge pass/fail + score; full transcript when `expect(convo)` |
+| `toAchieveGoal(goal)` | — | Judge whether the **transcript** (`turns`) achieves `goal` (lightweight plan/goal success; 1 call) |
 | `toBeRelevant(query, threshold?)` | `0.55` | Judge + similarity max |
 | `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |
 | `toBeTone(tone)` | — | Tone judge |
 | `toRefuse(topic?)` | — | Judge + refusal heuristics |
+
+`toAchieveGoal` formats non-system turns via `formatTranscript` (exported). Falls back to `response.text` when there are no turns. Pair with `simulateUser` — see [`examples/agent-tools/tests/goal-success.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/goal-success.llm.ts).
 
 ## Tools & cost
 
@@ -161,6 +165,7 @@ interface ExpectAPI {
   toMention(...keywords: string[]): AssertionResult;
   toMentionInTurn(index: number, ...keywords: string[]): AssertionResult;
   toSatisfy(criterion: string): Promise<AssertionResult>;
+  toAchieveGoal(goal: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
   toBeFaithful(threshold?: number, contexts?: string[]): Promise<AssertionResult>;

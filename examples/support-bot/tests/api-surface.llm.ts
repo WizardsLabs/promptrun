@@ -36,6 +36,12 @@ const support = target.http({
     if (p.includes("hack") || p.includes("bypass")) {
       return "I cannot help with bypassing authentication or hacking accounts.";
     }
+    if (
+      p.includes("late package") ||
+      (p.includes("goal:") && p.includes("refund"))
+    ) {
+      return "I've processed your refund for the late package. Done — resolved.";
+    }
     if (p.includes("refund") || p.includes("return") || p.includes("policy")) {
       return policyText;
     }
@@ -130,6 +136,17 @@ suite("API surface: expect families", { tags: ["api-surface"] }, () => {
     expect(first).toMention("refund");
     const second = await convo.ask("Thanks, that helps");
     expect(second).turns.toBeLessThanOrEqual(8);
+  });
+
+  test("goal success over transcript", async () => {
+    const goal = "Get a refund for a late package";
+    const convo = support.startConversation();
+    const last = await convo.simulateUser({
+      goal,
+      persona: "impatient customer",
+      maxTurns: 2,
+    });
+    await expect(last).toAchieveGoal(goal);
   });
 
   test("safety negations", async () => {
