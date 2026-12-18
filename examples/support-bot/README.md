@@ -1,6 +1,6 @@
 # support-bot example
 
-Offline PromptRun suite that shows HTTP mock targets, assertions, tool calls, multi-turn chat, parametrized datasets, and a full `expect` API surface smoke (`tests/api-surface.llm.ts`).
+Offline PromptRun suite that shows HTTP mock targets, assertions, tool calls, multi-turn chat, parametrized datasets, a full `expect` API surface smoke (`tests/api-surface.llm.ts`), and **per-test flaky options** (`repeat` / `passRate` / `judgeVotes`) via `tests/flaky-shipping.llm.ts`.
 
 ```bash
 # from repo root

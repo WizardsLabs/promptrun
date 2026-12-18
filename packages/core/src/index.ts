@@ -1,5 +1,5 @@
 export { suite } from "./api/suite.js";
-export { test } from "./api/test.js";
+export { test, type TestOptions } from "./api/test.js";
 export { step } from "./api/step.js";
 export { expect, AssertionError } from "./assert/expect.js";
 export { target } from "./targets/index.js";

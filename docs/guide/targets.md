@@ -122,7 +122,9 @@ Without an API key (or on HTTP errors), the target falls back to `mockReply` or 
 
 ## Agent — `target.agent`
 
-Provider chat with local tool execution (up to `maxToolRounds`, default `3`).
+Provider chat with **local tool execution** (up to `maxToolRounds`, default `3`).
+
+Each model round receives the **full conversation transcript** — prior user/assistant turns and tool results — so multi-turn and tool loops stay faithful offline and against a live provider.
 
 ```ts
 const agent = target.agent({
@@ -140,11 +142,26 @@ const agent = target.agent({
     },
   ],
   maxToolRounds: 3,
+  // Offline: return tool calls, then a final answer after tool results exist
+  mockReply: (prompt, history) => {
+    const hasTool = history.some((t) => t.role === "tool");
+    if (!hasTool && /order/i.test(prompt)) {
+      return {
+        text: "",
+        toolCalls: [{ name: "lookup_order", arguments: { orderId: "42" } }],
+      };
+    }
+    return "Order 42 is shipped.";
+  },
 });
 
 const response = await agent.ask("Where is order 42?");
 expect(response).toCallTool("lookup_order");
+expect(response).toMention("shipped");
+// turns: system → user → assistant(tool_calls) → tool → assistant
 ```
+
+`mockReply` may return a string **or** `{ text, toolCalls }` so CI can exercise the tool loop without an API key.
 
 ## Multi-turn conversations
 
@@ -160,9 +177,11 @@ expect(second).turns.toBeLessThanOrEqual(8);
 console.log(convo.getTurns());
 ```
 
+With `target.agent`, later `convo.ask` / tool rounds see every earlier turn (including tool results). `getTurns()` returns the accumulated transcript.
+
 ### `simulateUser`
 
-Synthesizes user turns toward a goal (optional persona). Default `maxTurns` is `4`. On HTTP targets, the loop may stop early if a reply contains `"done"` or `"resolved"`.
+Synthesizes user turns toward a goal (optional persona). Default `maxTurns` is `4`. On HTTP targets, the loop may stop early if a reply contains `"done"` or `"resolved"`. On agent targets, each synthesized user message continues the same history.
 
 ```ts
 const convo = support.startConversation();

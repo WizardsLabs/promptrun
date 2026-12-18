@@ -6,7 +6,7 @@ import type {
   TargetResponse,
 } from "../types/target.js";
 import type { ConversationTurn, ToolCall } from "../types/run-result.js";
-import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
+import { emptyMetrics } from "../engine/metrics.js";
 import { createProviderTarget, type ProviderTargetOptions } from "./provider.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
 
@@ -24,6 +24,7 @@ export interface AgentTargetOptions extends ProviderTargetOptions {
 
 /**
  * Agent target: OpenAI-compatible chat with tool call capture + local execution.
+ * Each model round receives the full conversation (user / assistant / tool turns).
  */
 export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
   const provider = createProviderTarget({
@@ -44,7 +45,7 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
     }));
     const allToolCalls: ToolCall[] = [];
     const turns: ConversationTurn[] = [...history];
-    if (!turns.some((t) => t.role === "system") && (options?.system || opts.system)) {
+    if (!turns.some((t) => t.role === "system")) {
       turns.unshift({
         role: "system",
         content: options?.system ?? opts.system ?? "You are a helpful agent.",
@@ -60,32 +61,14 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
       const askOpts: AskOptions = {
         ...options,
         tools: toolsSpec,
+        // Full multi-turn + tool history for this completion
+        messages: [...turns],
       };
-      // Use provider conversation-style via a one-shot with full history encoded in prompt
-      const convo = provider.startConversation({
-        system: turns.find((t) => t.role === "system")?.content,
-        tools: toolsSpec,
-      });
-      // Replay history into conversation
-      for (const t of turns) {
-        if (t.role === "system") continue;
-        if (t.role === "user") {
-          // deferred
-        }
-      }
 
-      const userContent = turns
-        .filter((t) => t.role !== "system")
-        .map((t) => `${t.role}: ${t.content}`)
-        .join("\n");
-
-      const key = recordingKey({ agent: true, userContent, round });
+      const key = recordingKey({ agent: true, messages: turns, round });
       const recorder = getActiveRecorder();
 
-      const response = await provider.ask(
-        turns.filter((t) => t.role === "user").at(-1)?.content ?? prompt,
-        askOpts,
-      );
+      const response = await provider.ask(prompt, askOpts);
       totalLatency += response.latencyMs;
       metricsAcc = {
         latencyMs: metricsAcc.latencyMs + response.metrics.latencyMs,
@@ -97,19 +80,25 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
         judgeCostUsd: metricsAcc.judgeCostUsd + response.metrics.judgeCostUsd,
       };
       lastText = response.text;
+
+      const roundCalls: ToolCall[] = response.toolCalls.map((call, i) => ({
+        ...call,
+        id: call.id ?? `call_${round}_${i}_${call.name}`,
+      }));
+
       turns.push({
         role: "assistant",
         content: response.text,
-        toolCalls: response.toolCalls,
+        toolCalls: roundCalls.length ? roundCalls : undefined,
         latencyMs: response.latencyMs,
       });
 
-      if (!response.toolCalls.length) {
+      if (!roundCalls.length) {
         recorder?.put(key, { prompt, round }, { text: lastText, toolCalls: allToolCalls });
         break;
       }
 
-      for (const call of response.toolCalls) {
+      for (const call of roundCalls) {
         const tool = opts.tools.find((t) => t.name === call.name);
         let result: unknown = { error: `unknown tool ${call.name}` };
         if (tool) {
@@ -143,21 +132,15 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
   }
 
   function startConversation(options?: AskOptions): ConversationHandle {
-    const turns: ConversationTurn[] = [];
-    if (options?.system || opts.system) {
-      turns.push({
+    const turns: ConversationTurn[] = [
+      {
         role: "system",
-        content: options?.system ?? opts.system ?? "",
-      });
-    }
+        content: options?.system ?? opts.system ?? "You are a helpful agent.",
+      },
+    ];
     return {
       async ask(prompt, askOpts) {
         const response = await runAgent(prompt, askOpts ?? options, turns);
-        // keep growing history
-        for (const t of response.turns) {
-          if (!turns.includes(t)) turns.push(t);
-        }
-        // simpler: replace with response turns
         turns.length = 0;
         turns.push(...response.turns);
         return response;
