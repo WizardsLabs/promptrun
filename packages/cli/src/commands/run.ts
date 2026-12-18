@@ -3,6 +3,8 @@ import {
   loadConfig,
   runTests,
   printSummary,
+  compareToBaselineFile,
+  printBaselineCompare,
 } from "@promptrun/core";
 import { writeReports, type ReporterName } from "@promptrun/reporters";
 import { uploadRunToCloud } from "../cloud-upload.js";
@@ -16,6 +18,12 @@ export interface RunCliOptions {
   /** Save provider/tool responses for local replay */
   saveRecordings?: boolean;
   reporters?: string[];
+  /** Path to a previous RunResult JSON for regression gating */
+  baseline?: string;
+  /** Override config baseline.maxPassRateDrop (0–1) */
+  maxPassRateDrop?: number;
+  /** Override config baseline.maxCostIncrease (relative, e.g. 0.1 = +10%) */
+  maxCostIncrease?: number;
 }
 
 export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
@@ -36,6 +44,26 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
 
   printSummary(result);
 
+  let baselineFailed = false;
+  if (opts.baseline) {
+    try {
+      const comparison = compareToBaselineFile(result, {
+        baselinePath: opts.baseline,
+        cwd,
+        maxPassRateDrop:
+          opts.maxPassRateDrop ?? config.baseline?.maxPassRateDrop,
+        maxCostIncrease:
+          opts.maxCostIncrease ?? config.baseline?.maxCostIncrease,
+      });
+      printBaselineCompare(comparison, opts.baseline);
+      if (!comparison.ok) baselineFailed = true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Baseline gate error: ${msg}`);
+      baselineFailed = true;
+    }
+  }
+
   const shouldUpload =
     opts.record === true ||
     config.cloud?.enabled === true ||
@@ -53,5 +81,6 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
     }
   }
 
+  if (baselineFailed) return 1;
   return result.status === "failed" || result.status === "error" ? 1 : 0;
 }

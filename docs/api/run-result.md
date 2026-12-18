@@ -42,6 +42,10 @@ Shape (simplified):
 
 Each `TestResult` includes `assertions`, `metrics`, optional `turns`, `passRate`, and `repeats`.
 
+## Baseline compare
+
+`compareBaseline(current, baseline, thresholds?)` / `compareToBaselineFile(current, { baselinePath, … })` gate a fresh result against a saved RunResult (pass-rate drop and cost increase). Used by `promptrun run --baseline`. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
+
 ## Reporters
 
 `@promptrun/reporters` writes:

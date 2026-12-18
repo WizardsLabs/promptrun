@@ -12,6 +12,7 @@ export default defineConfig({
   judge?: JudgeConfig
   defaults?: { timeoutMs?, latencyMs?, tags?, repeat?, passRate? }
   budget?: { maxCostUsd? }
+  baseline?: { maxPassRateDrop?, maxCostIncrease? }
   cloud?: {
     enabled?, projectId?, apiKey?, endpoint?,
     upload?: "none" | "results-only" | "full"
@@ -20,6 +21,8 @@ export default defineConfig({
   plugins?: string[]
 })
 ```
+
+`baseline` supplies defaults for `promptrun run --baseline <path>` (pass-rate / cost regression). CLI `--max-pass-rate-drop` / `--max-cost-increase` override config.
 
 `defineConfig` merges your options with framework defaults (`judge.provider: "mock"`, `cloud.upload: "results-only"`, etc.).
 
