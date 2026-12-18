@@ -1,0 +1,3 @@
+{"question":"Can I get a refund for an unused item?","context":"Refunds are available within thirty days of purchase for unused items when you keep the original receipt.","expect":"refund","id":"refund"}
+{"question":"How long does standard shipping take?","context":"Standard shipping takes three business days after payment clears.","expect":"shipping","id":"shipping"}
+{"question":"What does the hardware warranty cover?","context":["Hardware is warranted against manufacturing defects for one year.","Warranty does not cover accidental damage or liquid spills."],"expect":"warranty","id":"warranty"}

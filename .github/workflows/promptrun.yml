@@ -65,6 +65,9 @@ jobs:
       - name: RAG FAQ example
         run: pnpm --filter rag-faq test
 
+      - name: Dataset generator example
+        run: pnpm --filter dataset-generator test
+
       - name: Agent-tools example
         run: pnpm --filter agent-tools test
 
@@ -94,6 +97,7 @@ jobs:
             examples/pr-comment/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
+            examples/dataset-generator/.promptrun/results/
             examples/agent-tools/.promptrun/results/
             examples/multimodal-caption/.promptrun/results/
 

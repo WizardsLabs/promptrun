@@ -9,6 +9,9 @@ promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
               [--trace-file <path>] [--trace-format promptrun|otlp-json]
+promptrun generate-tests <input.jsonl> -o <out.llm.ts>
+                       [--suite <name>] [--style each|tests|jsonl]
+                       [--target-name <name>] [--jsonl-path <rel>] [--force]
 promptrun comment-pr [--results <path>] [--dry-run] [--out <path>]
                      [--pr <n>] [--repo owner/name] [--title <text>] [--no-update]
 promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
@@ -24,6 +27,10 @@ Copies packaged `templates/` into the cwd (safe to re-run; existing files are sk
 - `tests/agent.llm.ts` — tagged `agent`
 
 See [Getting started](./getting-started#scaffold-with-promptrun-init).
+
+### `promptrun generate-tests`
+
+Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or per-row `test()`). Local only — no playground, no LangChain/LlamaIndex imports. See [Dataset generator](./dataset-generator.md) and `examples/dataset-generator/`.
 
 ### `promptrun run`
 

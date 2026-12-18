@@ -4,11 +4,14 @@
 promptrun init
 promptrun run --tag smoke --repeat 3 --record
 promptrun run --trace-file .promptrun/trace.json   # opt-in local file only
+promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts
 promptrun comment-pr --results .promptrun/results --dry-run
 promptrun open
 ```
 
 `promptrun init` copies packaged `templates/` (`promptrun.config.ts` + smoke / rag / agent skeletons). Filter with `--tag smoke|rag|agent`.
+
+`promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). See the [dataset generator guide](../../docs/guide/dataset-generator.md).
 
 `promptrun open` starts the engine API on port **4318** and the visual runner on **4317** (when `@promptrun/runner-ui` is available). It prints the UI health deep-link (`/api/health`) and opens the browser once ready.
 

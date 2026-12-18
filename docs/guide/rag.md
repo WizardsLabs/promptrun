@@ -120,3 +120,7 @@ pnpm --filter rag-faq test
 ```
 
 Optional live nightly: set `OPENAI_API_KEY` (or Anthropic) and `judge.provider` in config; leave PR CI on mock.
+
+### From a JSONL dataset
+
+If you already have `{question, context}` rows, use [`promptrun generate-tests`](./dataset-generator.md) to emit a `.llm.ts` / `test.each` suite (see `examples/dataset-generator/`).

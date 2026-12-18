@@ -29,6 +29,8 @@ pnpm docs:preview  # preview production build on :4321
 | Targets | `guide/targets.md` |
 | Assertions | `guide/assertions.md` |
 | Security testing | `guide/security-testing.md` |
+| RAG testing | `guide/rag.md` |
+| Dataset generator | `guide/dataset-generator.md` |
 | Judge & embeddings | `guide/judge-embeddings.md` |
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |
