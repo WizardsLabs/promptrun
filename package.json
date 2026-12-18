@@ -15,6 +15,7 @@
     "typecheck": "pnpm -r --filter @promptrun/core --filter @promptrun/reporters --filter @promptrun/cli run typecheck",
     "lint": "pnpm run typecheck",
     "check:telemetry": "node scripts/check-no-telemetry.mjs",
+    "check:lean-deps": "node scripts/check-lean-deps.mjs",
     "dev:ui": "pnpm --filter @promptrun/runner-ui dev",
     "dev:engine": "pnpm --filter @promptrun/cli exec promptrun open",
     "docs:dev": "vitepress dev docs --port 4321 --host 127.0.0.1",

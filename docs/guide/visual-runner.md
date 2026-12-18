@@ -1,6 +1,6 @@
 # Visual runner
 
-The visual runner (`@promptrun/runner-ui`) is a local Next.js app that inspects live engine runs — suite tree, timeline, assertions, metrics, and flaky repeats.
+The visual runner (`@promptrun/runner-ui`) is a local Next.js app that inspects live engine runs — suite tree, timeline, assertions, metrics, and flaky repeats. It is **optional**: headless CI installs core + cli + reporters only and never needs this Next.js stack (see [Lean install](./getting-started#lean-install--optional-packages)).
 
 ## Start it
 

@@ -73,7 +73,7 @@ Omit `PROMPTRUN_CLOUD_TOKEN` / `--record` unless you intentionally upload result
 
 ## Related
 
-- [Getting started](./getting-started) — first offline suite
+- [Getting started](./getting-started) — first offline suite, lean install, troubleshooting
 - [Record & replay](./record-replay) — fixture traffic without live providers
-- [CI & GitHub Action](./ci) — headless runs and optional cloud upload
+- [CI & GitHub Action](./ci) — headless runs, lean-deps check, optional cloud upload
 - [How it works](./how-it-works) — pipeline overview

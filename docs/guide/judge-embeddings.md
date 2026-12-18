@@ -35,6 +35,8 @@ Override per test with `test(title, { judgeVotes: n }, fn)` — that value repla
 
 ## Providers
 
+No provider **npm** packages are required. PromptRun calls provider HTTP APIs with native `fetch`. Install `openai` / `@anthropic-ai/sdk` only if *your* application code imports them — they are not peers of `@promptrun/core`.
+
 | Provider | Default model | Notes |
 |----------|---------------|-------|
 | `mock` | — | Deterministic hash + token overlap; always available |

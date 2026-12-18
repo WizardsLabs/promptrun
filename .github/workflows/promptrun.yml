@@ -28,6 +28,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Lean published deps (install-size note)
+        run: pnpm check:lean-deps
+
       - name: Unit tests (core)
         run: pnpm --filter @promptrun/core test
 
