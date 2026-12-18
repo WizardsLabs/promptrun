@@ -1,6 +1,6 @@
 # expect
 
-Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-embeddings)
+Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-embeddings) · [RAG testing](/guide/rag)
 
 ```ts
 import { expect, AssertionError, registerAssertion } from "@promptrun/core";
@@ -12,7 +12,7 @@ expect(value: TargetResponse | string | unknown): ExpectAPI
 
 Async judge / embedding methods **must** be `await`ed.
 
-Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts).
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq).
 
 ## Deterministic content
 
@@ -32,6 +32,15 @@ Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](http
 | `toBeValidJson()` | yes | `JSON.parse` succeeds |
 | `toMatchSchema(schema)` | yes | Zod schema **or** JSON Schema object |
 | `toHaveFields(...fields)` | yes | Parsed object has each key |
+
+## RAG (deterministic)
+
+Uses `response.contexts` / `response.retrieved`, or an explicit contexts override. See [RAG testing](/guide/rag).
+
+| Method | Default | Notes |
+|--------|---------|-------|
+| `toHaveContextOverlap(threshold?, contexts?)` | threshold `0.15` | Fraction of answer tokens also in contexts |
+| `toCiteContext({ minTerms?, contexts? })` | `minTerms` `2` | Distinctive context terms or a contiguous quote in the answer |
 
 ## Semantic / judge
 
@@ -100,6 +109,10 @@ interface ExpectAPI {
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  toHaveContextOverlap(threshold?: number, contexts?: string[]): AssertionResult;
+  toCiteContext(
+    options?: { minTerms?: number; contexts?: string[] } | string[],
+  ): AssertionResult;
   toBeTone(tone: string): Promise<AssertionResult>;
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;

@@ -37,6 +37,9 @@ jobs:
       - name: Record/replay example
         run: pnpm --filter record-replay test
 
+      - name: RAG FAQ example
+        run: pnpm --filter rag-faq test
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -49,6 +52,7 @@ jobs:
             examples/support-bot/.promptrun/results/
             examples/safety-smoke/.promptrun/results/
             examples/record-replay/.promptrun/results/
+            examples/rag-faq/.promptrun/results/
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)
