@@ -9,6 +9,7 @@ import type {
   JudgeConfig,
   DefaultsConfig,
   BudgetConfig,
+  BaselineConfig,
   CloudConfig,
 } from "@promptrun/core";
 ```
@@ -40,6 +41,10 @@ export default defineConfig({
   budget: {
     maxCostUsd: undefined,
   },
+  baseline: {
+    maxPassRateDrop: 0, // any drop vs --baseline fails
+    maxCostIncrease: 0, // any cost increase fails
+  },
   cloud: {
     enabled: undefined,
     projectId: "default",
@@ -51,6 +56,8 @@ export default defineConfig({
   plugins: undefined,
 });
 ```
+
+`baseline` supplies defaults for `promptrun run --baseline <path>` (pass-rate / cost regression). CLI `--max-pass-rate-drop` / `--max-cost-increase` override config. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
 
 ### Field reference
 
@@ -66,6 +73,8 @@ export default defineConfig({
 | `defaults.repeat` | `number` | `1` — repeats per test |
 | `defaults.passRate` | `number` | `1` — min fraction of repeats that must pass |
 | `budget.maxCostUsd` | `number` | Abort run when cumulative cost exceeds |
+| `baseline.maxPassRateDrop` | `number` | `0` — allowed absolute pass-rate drop vs `--baseline` |
+| `baseline.maxCostIncrease` | `number` | `0` — allowed relative cost increase vs baseline |
 | `cloud.upload` | `"none" \| "results-only" \| "full"` | `"results-only"` |
 | `cloud.endpoint` | `string` | `"http://127.0.0.1:4320"` |
 | `cloud.projectId` | `string` | `"default"` |
