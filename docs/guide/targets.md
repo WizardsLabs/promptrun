@@ -55,8 +55,9 @@ const response = await support.ask("Can I return this?");
 |--------|---------|
 | `url` | Endpoint |
 | `input` | Map prompt → JSON body |
-| `output` | Map response JSON → assistant text, or `{ text, contexts?, retrieved? }` for RAG |
+| `output` | Map response JSON → assistant text, or `{ text, contexts?, retrieved?, toolCalls? }` |
 | `mockReply` | Used when fetch fails or for offline runs (same return shape as `output`) |
+| `tools` | Local mocks (`mockTools({…})`); fills `toolCalls[].result` when the mapped body includes calls |
 | `headers` / `method` | Request shape |
 | `stream` | `true` (auto), `"sse"`, or `"ndjson"` — consume a chunked body |
 | `streamOutput` | Map a parsed stream event → text delta (defaults to OpenAI-style) |
@@ -126,6 +127,40 @@ Without an API key (or on HTTP errors), the target falls back to `mockReply` or 
 
 Pass `images` on `ask` for vision models; content is sent as OpenAI multimodal parts. See [Multimodal inputs](./multimodal).
 
+## Tool mocks — `mockTools`
+
+First-class deterministic tools for agent and HTTP targets. Prefer this over ad-hoc `target.fn` stubs when you need real tool execution (results on `toolCalls[].result` and, for agents, tool turns in history).
+
+```ts
+import { mockTools, target } from "@promptrun/core";
+
+const tools = mockTools({
+  // Bare form: name → (args) => fixed
+  lookup_order: ({ orderId }) => ({ orderId, status: "shipped" }),
+  // Rich form: description + JSON-schema parameters
+  create_refund: {
+    description: "Open a refund",
+    parameters: {
+      type: "object",
+      properties: { orderId: { type: "string" } },
+      required: ["orderId"],
+    },
+    execute: ({ orderId }) => ({ ok: true, orderId }),
+  },
+});
+
+// Drop-in AgentTool[] for target.agent / target.http
+tools.specs; // name/description/parameters only
+await tools.apply([{ name: "lookup_order", arguments: { orderId: "42" } }]);
+```
+
+| Target | Behavior |
+|--------|----------|
+| `target.agent({ tools })` | Model tool rounds call `execute`; results become `tool` turns |
+| `target.http({ tools })` | When `output` / `mockReply` returns `{ text, toolCalls }`, each call gets a local `result` |
+
+See [`examples/agent-tools/tests/mock-tools.llm.ts`](../../examples/agent-tools/tests/mock-tools.llm.ts) for an offline agent + HTTP suite.
+
 ## Agent — `target.agent`
 
 Provider chat with **local tool execution** (up to `maxToolRounds`, default `3`).
@@ -133,20 +168,14 @@ Provider chat with **local tool execution** (up to `maxToolRounds`, default `3`)
 Each model round receives the **full conversation transcript** — prior user/assistant turns and tool results — so multi-turn and tool loops stay faithful offline and against a live provider.
 
 ```ts
+const tools = mockTools({
+  lookup_order: ({ orderId }) => ({ status: "shipped", orderId }),
+});
+
 const agent = target.agent({
   name: "ops-agent",
   model: "gpt-4o-mini",
-  tools: [
-    {
-      name: "lookup_order",
-      description: "Fetch order status",
-      parameters: {
-        type: "object",
-        properties: { orderId: { type: "string" } },
-      },
-      execute: async ({ orderId }) => ({ status: "shipped", orderId }),
-    },
-  ],
+  tools,
   maxToolRounds: 3,
   // Offline: return tool calls, then a final answer after tool results exist
   mockReply: (prompt, history) => {
@@ -207,7 +236,7 @@ await expect(last).toSatisfy("Helps resolve the refund request");
 | Situation | Prefer |
 |-----------|--------|
 | Black-box against your staging API | `target.http` |
-| Deterministic / offline tool asserts | `target.fn` |
+| Deterministic / offline tool asserts | `target.fn` or `mockTools` + agent/http |
 | Hit a real model (or OpenAI-compatible proxy) | `target.provider` |
-| Model + local tool execution | `target.agent` |
+| Model + local tool execution | `target.agent` + `mockTools` |
 | Dialog quality / recovery | `startConversation` + `simulateUser` |

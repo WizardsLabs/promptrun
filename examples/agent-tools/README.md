@@ -1,6 +1,6 @@
 # agent-tools example
 
-Offline PromptRun suite for **agent tool-calling assertions**:
+Offline PromptRun suite for **agent tool-calling assertions** and **`mockTools`**:
 
 **Trajectory (B1)**
 
@@ -15,9 +15,13 @@ Offline PromptRun suite for **agent tool-calling assertions**:
 - `matchPartial` / `partialDeepMatch` helpers
 - Nested partial args via `toCallToolWith`
 
+**Tool mocks (B3)**
+
+- `mockTools({ name: () => fixed })` with `target.agent` / `target.http` (see `tests/mock-tools.llm.ts`)
+
 ```bash
 pnpm install
 pnpm --filter agent-tools test
 ```
 
-Uses `target.fn` + mock judge so CI stays offline (no LLM network).
+Uses `target.fn` / `target.agent` + `mockTools` + mock judge so CI stays offline (no LLM network).
