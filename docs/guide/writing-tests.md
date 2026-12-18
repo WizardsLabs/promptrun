@@ -30,12 +30,14 @@ suite("Echo", () => {
 
 ## Tags
 
-Suite tags and test tags are **unioned**. Filter at run time:
+Suite tags and test tags are **unioned**. Filter at run time with OR semantics across `--tag` values:
 
 ```bash
 promptrun run --tag smoke
 promptrun run --tag smoke regression
 ```
+
+`promptrun init` scaffolds `smoke` / `rag` / `agent` tagged skeletons so these filters work immediately. If an explicit `--tag` matches nothing, the CLI prints available tags and exits `1`.
 
 Or set defaults in config:
 
