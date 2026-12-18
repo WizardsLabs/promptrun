@@ -151,6 +151,10 @@ export interface ExpectAPI {
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
+  /** Streaming: time-to-first-token ≤ ms */
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  /** Streaming: cumulative chunk text grows as a prefix chain */
+  toStreamMonotonically(): AssertionResult;
   /** For multi-turn: assert turn count */
   turns: {
     toBeLessThanOrEqual(n: number): AssertionResult;
@@ -673,6 +677,81 @@ export function expect(value: unknown): ExpectAPI {
               expected: usd,
               actual,
             }),
+      );
+    },
+
+    toHaveTTFTBelow(ms: number) {
+      const actual = response.ttftMs;
+      if (actual === undefined) {
+        return commit(
+          fail(
+            "toHaveTTFTBelow",
+            "Response has no ttftMs — use a streaming target (stream: true / sse / ndjson)",
+            { expected: ms },
+          ),
+        );
+      }
+      return commit(
+        actual <= ms
+          ? pass("toHaveTTFTBelow", { expected: ms, actual })
+          : fail("toHaveTTFTBelow", `TTFT ${actual}ms > ${ms}ms`, {
+              expected: ms,
+              actual,
+            }),
+      );
+    },
+
+    toStreamMonotonically() {
+      const chunks = response.streamChunks;
+      if (!chunks || chunks.length === 0) {
+        return commit(
+          fail(
+            "toStreamMonotonically",
+            "Response has no streamChunks — use a streaming target",
+          ),
+        );
+      }
+      let prev = "";
+      for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i]!;
+        const expected = prev + chunk.delta;
+        if (chunk.text !== expected) {
+          return commit(
+            fail(
+              "toStreamMonotonically",
+              `Chunk ${i} cumulative text is not previous + delta`,
+              {
+                expected,
+                actual: chunk.text,
+              },
+            ),
+          );
+        }
+        if (!chunk.text.startsWith(prev)) {
+          return commit(
+            fail(
+              "toStreamMonotonically",
+              `Chunk ${i} does not extend prior cumulative text`,
+              { expected: prev, actual: chunk.text },
+            ),
+          );
+        }
+        prev = chunk.text;
+      }
+      if (chunks[chunks.length - 1]!.text !== text) {
+        return commit(
+          fail(
+            "toStreamMonotonically",
+            "Final chunk text does not match response.text",
+            {
+              expected: text,
+              actual: chunks[chunks.length - 1]!.text,
+            },
+          ),
+        );
+      }
+      return commit(
+        pass("toStreamMonotonically", { actual: chunks.length }),
       );
     },
 

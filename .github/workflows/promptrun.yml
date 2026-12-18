@@ -34,6 +34,9 @@ jobs:
       - name: Safety smoke example
         run: pnpm --filter safety-smoke test
 
+      - name: Streaming example
+        run: pnpm --filter streaming-chat test
+
       - name: Baseline regression fixtures
         run: pnpm --filter ci-baseline test
 
@@ -54,6 +57,7 @@ jobs:
           path: |
             examples/support-bot/.promptrun/results/
             examples/safety-smoke/.promptrun/results/
+            examples/streaming-chat/.promptrun/results/
             examples/ci-baseline/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
