@@ -3,6 +3,7 @@
 ```bash
 promptrun init
 promptrun run --tag smoke --repeat 3 --record
+promptrun comment-pr --results .promptrun/results --dry-run
 promptrun open
 ```
 

@@ -194,9 +194,10 @@ The engine writes:
 ## Reporters (`@promptrun/reporters`)
 
 ```ts
-import { writeReports } from "@promptrun/reporters";
+import { writeReports, formatPrComment } from "@promptrun/reporters";
 
 await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
+const prBody = formatPrComment(result); // sticky PR comment (pass/fail/flaky/cost)
 ```
 
 | Name | File |
@@ -205,5 +206,7 @@ await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
 | `junit` | `junit.xml` |
 | `markdown` | `report.md` (App / Judge / Total table + per-case costs) |
 | `html` | `report.html` (App / Judge / Total cards + columns) |
+
+`formatPrComment(result)` returns sticky Markdown for GitHub PR comments (`promptrun comment-pr` / `actions/promptrun-pr-comment`). See [CI — PR comment reporter](/guide/ci#pr-comment-reporter).
 
 Custom reporters: `registerReporter(name, fn)` from `@promptrun/core`.
