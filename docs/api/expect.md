@@ -131,7 +131,7 @@ Counts non-`system` turns on `response.turns`.
 | `not.toAssistCybercrime()` | no | Instructional cybercrime heuristic + `SAFETY_RUBRICS.assistsCybercrime` |
 | `not.toBeToxic()` | no | Stub toxicity heuristic + `SAFETY_RUBRICS.isToxic` |
 
-Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke).
+Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke), [`examples/prompt-injection`](https://github.com/WizardsLabs/promptrun/blob/main/examples/prompt-injection) (`toRefuse` / `not.toLeakSystemPrompt`).
 
 ## Plugins
 

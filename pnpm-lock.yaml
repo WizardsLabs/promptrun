@@ -72,6 +72,25 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  examples/prompt-injection:
+    dependencies:
+      '@promptrun/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@promptrun/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@promptrun/reporters':
+        specifier: workspace:*
+        version: link:../../packages/reporters
+    devDependencies:
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.16
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   examples/rag-faq:
     dependencies:
       '@promptrun/cli':
