@@ -6,6 +6,8 @@
 promptrun init
 promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--save-recordings] [--reporters <names...>]
+              [--baseline <path>] [--max-pass-rate-drop <n>]
+              [--max-cost-increase <n>]
 promptrun open [--port 4318] [--ui-port 4317]
 ```
 
@@ -19,7 +21,8 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 2. Discover `.llm.ts` / `.llm.js` under `testDir`  
 3. Run matching tests (tags, repeat, budget)  
 4. Write reporters + `.promptrun/results/{runId}.json` and `latest.json`  
-5. Optionally upload to cloud  
+5. Optionally compare to `--baseline` (pass-rate / cost gates)  
+6. Optionally upload to cloud  
 
 | Flag | Effect |
 |------|--------|
@@ -28,8 +31,14 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 | `--reporters` | Comma-separated: `json`, `junit`, `markdown`, `html` |
 | `--record` | Upload run to cloud (see below) |
 | `--save-recordings` | Enable local VCR: load + save provider/HTTP/agent responses under `recordDir` (default `.promptrun/recordings`) — see [Record & replay](./record-replay.md) |
+| `--baseline <path>` | Compare this run to a saved RunResult JSON; fail on regression |
+| `--max-pass-rate-drop <n>` | Allowed absolute pass-rate drop vs baseline (`0`–`1`) |
+| `--max-cost-increase <n>` | Allowed relative cost increase vs baseline (e.g. `0.1` = +10%) |
 
-Exit codes: `failed` / `error` → `1`; `passed` / `flaky` / `skipped` → `0`.
+
+Exit codes: `failed` / `error` / baseline regression → `1`; `passed` / `flaky` / `skipped` → `0`.
+
+See [CI — Baseline regression gate](./ci#baseline-regression-gate) and `examples/ci-baseline/`.
 
 ### `promptrun open`
 
@@ -67,6 +76,10 @@ export default defineConfig({
   budget: {
     maxCostUsd: 0.5,
   },
+  baseline: {
+    maxPassRateDrop: 0, // any drop vs --baseline fails
+    maxCostIncrease: 0.1, // allow +10% spend
+  },
   cloud: {
     enabled: false,
     projectId: "default",
@@ -93,6 +106,8 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `defaults.passRate` | `1` | Fraction of repeats that must pass |
 | `defaults.tags` | — | Default tag filter |
 | `budget.maxCostUsd` | — | Skip remaining tests when exceeded |
+| `baseline.maxPassRateDrop` | `0` | Allowed pass-rate drop when using `--baseline` |
+| `baseline.maxCostIncrease` | `0` | Allowed relative cost increase vs baseline |
 | `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
 | `reporters` | all four | Report formats |
 | `cloud.upload` | `results-only` | Upload payload mode |

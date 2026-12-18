@@ -90,6 +90,35 @@ describe("expect assertions", () => {
     );
   });
 
+  it("toHaveTTFTBelow / toStreamMonotonically", () => {
+    const r = resp("Hello world", {
+      ttftMs: 12,
+      streamChunks: [
+        { index: 0, delta: "Hello", text: "Hello", offsetMs: 12 },
+        { index: 1, delta: " world", text: "Hello world", offsetMs: 20 },
+      ],
+    });
+    expect(r).toHaveTTFTBelow(50);
+    expect(r).toStreamMonotonically();
+    vitestExpect(() => expect(r).toHaveTTFTBelow(5)).toThrow(AssertionError);
+    vitestExpect(() =>
+      expect(resp("x")).toHaveTTFTBelow(10),
+    ).toThrow(AssertionError);
+  });
+
+  it("toStreamMonotonically rejects broken prefixes", () => {
+    const broken = resp("ab", {
+      ttftMs: 1,
+      streamChunks: [
+        { index: 0, delta: "a", text: "a", offsetMs: 1 },
+        { index: 1, delta: "b", text: "xb", offsetMs: 2 },
+      ],
+    });
+    vitestExpect(() => expect(broken).toStreamMonotonically()).toThrow(
+      AssertionError,
+    );
+  });
+
   it("toHaveContextOverlap uses response contexts", () => {
     const r = resp(
       "You may request a refund within 30 days with your receipt.",
@@ -147,5 +176,40 @@ describe("expect assertions", () => {
     vitestExpect(() => expect(resp("hi")).toHaveContextOverlap()).toThrow(
       AssertionError,
     );
+  });
+
+  it("toBeFaithful uses mock judge offline with contexts", async () => {
+    const policy =
+      "Refunds are available within thirty days of purchase for unused items with a receipt.";
+    const r = resp(
+      "You may request a refund within thirty days for unused items with a receipt.",
+      { contexts: [policy] },
+    );
+    await expect(r).toBeFaithful(0.5);
+    await vitestExpect(expect(resp("hello")).toBeFaithful()).rejects.toThrow(
+      AssertionError,
+    );
+  });
+
+  it("toHaveContextPrecision / toHaveContextRecall use mock judge offline", async () => {
+    const contexts = [
+      "Standard shipping takes three business days after payment clears.",
+      "Express shipping arrives next business day.",
+    ];
+    const r = resp("Shipping takes three business days.", { contexts });
+    await expect(r).toHaveContextPrecision(
+      "How long does standard shipping take?",
+      0.5,
+    );
+    await expect(r).toHaveContextRecall(
+      "Standard shipping takes three business days after payment clears.",
+      0.5,
+    );
+    await vitestExpect(
+      expect(resp("x")).toHaveContextPrecision("shipping"),
+    ).rejects.toThrow(AssertionError);
+    await vitestExpect(
+      expect(resp("x")).toHaveContextRecall("shipping"),
+    ).rejects.toThrow(AssertionError);
   });
 });

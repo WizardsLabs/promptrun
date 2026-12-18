@@ -69,7 +69,8 @@ export interface TimelineEvent {
     | "assert"
     | "log"
     /** Multimodal / ask input recorded by targets (images summarized, not raw base64). */
-    | "ask";
+    | "ask"
+    | "stream:chunk";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -181,6 +182,7 @@ const TimelineEventSchema = z.object({
     "assert",
     "log",
     "ask",
+    "stream:chunk",
   ]),
   suite: z.string().optional(),
   testId: z.string().optional(),

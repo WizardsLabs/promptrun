@@ -20,6 +20,15 @@ export type {
   ProviderTargetOptions,
   AgentTargetOptions,
 };
+export {
+  consumeTextStream,
+  defaultExtractDelta,
+  inferStreamFormat,
+  synthesizeStreamChunks,
+  type StreamFormat,
+  type ConsumeStreamOptions,
+  type ConsumedStream,
+} from "./stream.js";
 
 export const target = {
   http(opts: HttpTargetOptions): TargetHandle {

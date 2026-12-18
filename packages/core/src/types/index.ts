@@ -25,4 +25,5 @@ export type {
   AskOptions,
   ConversationHandle,
   SimulateUserOptions,
+  StreamChunk,
 } from "./target.js";

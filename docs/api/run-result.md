@@ -7,12 +7,15 @@ Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and co
 **Additive notes (no schema version bump):**
 
 - **RAG:** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]`. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+- **Streaming:** `TargetResponse` may include `ttftMs` / `streamChunks`; timeline may include `type: "stream:chunk"`.
 - **Multimodal:** `ConversationTurn` may include optional `images?: AskImage[]`. Timeline may include `type: "ask"` events that summarize image inputs (see [Multimodal inputs](/guide/multimodal)).
 
 ```ts
 import {
   RunResultSchema,
   RUN_RESULT_SCHEMA_VERSION,
+  compareBaseline,
+  compareToBaselineFile,
 } from "@promptrun/core";
 import type {
   RunResult,
@@ -163,7 +166,8 @@ interface AskImage {
     | "step"
     | "assert"
     | "log"
-    | "ask"; // multimodal ask summary (images not raw base64)
+    | "ask" // multimodal ask summary (images not raw base64)
+    | "stream:chunk";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -172,12 +176,18 @@ interface AskImage {
 }
 ```
 
+`stream:chunk` is emitted per streaming delta (`data` includes `index`, `offsetMs`, `delta`, `textLength`).
+
 ## On-disk artifacts
 
 The engine writes:
 
 - `.promptrun/results/{runId}.json`
 - `.promptrun/results/latest.json`
+
+## Baseline compare
+
+`compareBaseline(current, baseline, thresholds?)` / `compareToBaselineFile(current, { baselinePath, … })` gate a fresh result against a saved RunResult (pass-rate drop and cost increase). Used by `promptrun run --baseline`. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
 
 ## Reporters (`@promptrun/reporters`)
 

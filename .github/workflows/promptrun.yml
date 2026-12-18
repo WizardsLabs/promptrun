@@ -31,6 +31,12 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Streaming example
+        run: pnpm --filter streaming-chat test
+
+      - name: Baseline regression fixtures
+        run: pnpm --filter ci-baseline test
+
       - name: Record/replay example
         run: pnpm --filter record-replay test
 
