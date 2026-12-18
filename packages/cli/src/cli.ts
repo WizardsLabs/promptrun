@@ -95,12 +95,23 @@ export async function runCli(argv: string[]): Promise<void> {
     .option("--ui-port <n>", "Runner-ui port", (v) => parseInt(v, 10), 4317)
     .option("--no-ui", "Engine API only (do not spawn runner-ui)")
     .option("--no-browser", "Do not open a browser once the UI is healthy")
-    .action(async (opts: { port?: number; uiPort?: number; ui?: boolean; browser?: boolean }) => {
+    .option(
+      "--no-watch",
+      "Do not watch suite files / reload the suite catalog on change",
+    )
+    .action(async (opts: {
+      port?: number;
+      uiPort?: number;
+      ui?: boolean;
+      browser?: boolean;
+      watch?: boolean;
+    }) => {
       await openCommand({
         port: opts.port,
         uiPort: opts.uiPort,
         ui: opts.ui,
         openBrowser: opts.browser,
+        watch: opts.watch,
       });
       await new Promise(() => {});
     });

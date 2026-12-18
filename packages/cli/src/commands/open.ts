@@ -4,11 +4,11 @@ import { join } from "node:path";
 import {
   loadConfig,
   runTests,
-  discoverTests,
-  loadTestFiles,
-  stableTestId,
+  createSuiteCatalog,
   type RunResult,
   type TimelineEvent,
+  type SuiteCatalog,
+  type SuiteCatalogSnapshot,
 } from "@promptrun/core";
 import {
   DEFAULT_UI_PORT,
@@ -18,6 +18,7 @@ import {
   waitForHttpOk,
   type LaunchedUi,
 } from "./launch-ui.js";
+import { startSuiteWatch, type SuiteWatcher } from "./suite-watch.js";
 
 const DEFAULT_PORT = 4318;
 
@@ -48,13 +49,19 @@ export interface OpenOptions {
   ui?: boolean;
   /** Open the visual runner in a browser once healthy. Default true when UI starts. */
   openBrowser?: boolean;
+  /**
+   * Watch suite files and reload the catalog on change (default true).
+   * Pass false / `--no-watch` to disable.
+   */
+  watch?: boolean;
 }
 
 export interface OpenResult {
   engineUrl: string;
   engineHealthUrl: string;
+  watchMode: boolean;
   ui?: { uiUrl: string; healthUrl: string };
-  /** Stop the engine (and runner-ui child, if any). */
+  /** Stop the engine (and runner-ui child / file watchers, if any). */
   close: () => Promise<void>;
 }
 
@@ -62,9 +69,10 @@ export interface OpenResult {
  * HTTP API for runner-ui:
  * GET  /health
  * GET  /api/suites
+ * GET  /api/watch
  * POST /api/run/:testId
  * GET  /api/runs/latest
- * GET  /api/events (SSE live timeline)
+ * GET  /api/events (SSE live timeline + suites:reload)
  */
 export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
   const cwd = opts.cwd ?? process.cwd();
@@ -72,9 +80,13 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
   const uiPort = opts.uiPort ?? DEFAULT_UI_PORT;
   const startUi = opts.ui !== false;
   const shouldOpenBrowser = opts.openBrowser !== false;
+  const watchMode = opts.watch !== false;
   const sseClients = new Set<SseClient>();
   let latest: RunResult | null = null;
   let launched: LaunchedUi | null = null;
+  let suiteWatcher: SuiteWatcher | null = null;
+  let reloading = false;
+  let lastReloadError: string | undefined;
 
   const resultsDir = join(cwd, ".promptrun", "results");
   const latestPath = join(resultsDir, "latest.json");
@@ -86,10 +98,61 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
     }
   }
 
+  const initialConfig = await loadConfig(cwd);
+  let catalog: SuiteCatalog = createSuiteCatalog({
+    cwd,
+    testDir: initialConfig.testDir ?? "tests",
+  });
+  await catalog.reload();
+
   function broadcast(event: TimelineEvent): void {
     const payload = `data: ${JSON.stringify(event)}\n\n`;
     for (const client of sseClients) {
-      client.write(payload);
+      try {
+        client.write(payload);
+      } catch {
+        sseClients.delete(client);
+      }
+    }
+  }
+
+  async function reloadSuites(reason: string): Promise<SuiteCatalogSnapshot> {
+    reloading = true;
+    try {
+      const config = await loadConfig(cwd);
+      const testDir = config.testDir ?? "tests";
+      if (testDir !== catalog.getSnapshot().testDir) {
+        catalog = createSuiteCatalog({ cwd, testDir });
+      }
+      const snap = await catalog.reload();
+
+      lastReloadError = snap.ok ? undefined : snap.error;
+      const testCount = snap.suites.reduce((n, s) => n + s.tests.length, 0);
+      broadcast({
+        ts: Date.now(),
+        type: "suites:reload",
+        message: snap.ok
+          ? `Reloaded ${snap.suites.length} suite(s), ${testCount} test(s)`
+          : `Suite reload failed: ${snap.error ?? "unknown error"}`,
+        data: {
+          reason,
+          generation: snap.generation,
+          reloadedAt: snap.reloadedAt,
+          files: snap.files,
+          suiteCount: snap.suites.length,
+          testCount,
+          ok: snap.ok,
+          error: snap.error,
+        },
+      });
+      console.log(
+        snap.ok
+          ? `Watch: reloaded suites (gen ${snap.generation}, ${testCount} tests) — ${reason}`
+          : `Watch: reload error (gen ${snap.generation}) — ${snap.error}`,
+      );
+      return snap;
+    } finally {
+      reloading = false;
     }
   }
 
@@ -118,34 +181,51 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
 
     try {
       if (req.method === "GET" && (pathname === "/health" || pathname === "/api/health")) {
+        const snap = catalog.getSnapshot();
         json(res, 200, {
           ok: true,
           service: "promptrun-engine",
           port,
           uiPort,
+          watchMode,
+          watch: {
+            enabled: watchMode,
+            reloading,
+            generation: snap.generation,
+            reloadedAt: snap.reloadedAt,
+            suiteCount: snap.suites.length,
+            error: lastReloadError,
+          },
+        });
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/watch") {
+        const snap = catalog.getSnapshot();
+        json(res, 200, {
+          watchMode,
+          reloading,
+          generation: snap.generation,
+          reloadedAt: snap.reloadedAt,
+          files: snap.files,
+          suiteCount: snap.suites.length,
+          testCount: snap.suites.reduce((n, s) => n + s.tests.length, 0),
+          ok: snap.ok,
+          error: lastReloadError ?? snap.error,
+          roots: suiteWatcher?.roots ?? [],
         });
         return;
       }
 
       if (req.method === "GET" && pathname === "/api/suites") {
-        const config = await loadConfig(cwd);
-        const testDir = join(cwd, config.testDir ?? "tests");
-        const files = discoverTests(testDir);
-        const suites = await loadTestFiles(files);
-        json(
-          res,
-          200,
-          suites.map((s) => ({
-            title: s.title,
-            tags: s.tags,
-            tests: s.tests.map((t) => ({
-              id: stableTestId(t.suite, t.title, t.eachIndex),
-              title: t.title,
-              tags: t.tags,
-              suite: t.suite,
-            })),
-          })),
-        );
+        const snap = catalog.getSnapshot();
+        // Ensure at least one load; callers can force with ?reload=1
+        if (url.searchParams.get("reload") === "1") {
+          const fresh = await reloadSuites("api");
+          json(res, 200, fresh.suites);
+          return;
+        }
+        json(res, 200, snap.suites);
         return;
       }
 
@@ -167,7 +247,11 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
             }
           }
         }
-        json(res, 200, latest ?? { error: "no runs yet" });
+        if (!latest) {
+          json(res, 200, { error: "no runs yet", watchMode });
+          return;
+        }
+        json(res, 200, { ...latest, watchMode });
         return;
       }
 
@@ -178,7 +262,15 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
           Connection: "keep-alive",
           "Access-Control-Allow-Origin": "*",
         });
-        res.write(`data: ${JSON.stringify({ type: "log", message: "connected", ts: Date.now() })}\n\n`);
+        const snap = catalog.getSnapshot();
+        res.write(
+          `data: ${JSON.stringify({
+            type: "log",
+            message: "connected",
+            ts: Date.now(),
+            data: { watchMode, generation: snap.generation },
+          })}\n\n`,
+        );
         sseClients.add(res);
         req.on("close", () => sseClients.delete(res));
         return;
@@ -195,7 +287,7 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
           testId,
           onEvent: broadcast,
         });
-        json(res, 200, latest);
+        json(res, 200, { ...latest, watchMode });
         return;
       }
 
@@ -207,7 +299,7 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
           config,
           onEvent: broadcast,
         });
-        json(res, 200, latest);
+        json(res, 200, { ...latest, watchMode });
         return;
       }
 
@@ -217,14 +309,15 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
 <html><head><title>PromptRun API</title></head>
 <body style="font-family:system-ui;padding:2rem">
   <h1>PromptRun API</h1>
-  <p>Port ${port} — for runner-ui</p>
+  <p>Port ${port} — for runner-ui · watch ${watchMode ? "on" : "off"}</p>
   <ul>
     <li><code>GET /health</code></li>
     <li><code>GET /api/suites</code></li>
+    <li><code>GET /api/watch</code></li>
     <li><code>POST /api/run/:testId</code></li>
     <li><code>POST /api/run</code></li>
     <li><code>GET /api/runs/latest</code></li>
-    <li><code>GET /api/events</code> (SSE)</li>
+    <li><code>GET /api/events</code> (SSE · suites:reload)</li>
   </ul>
 </body></html>`);
         return;
@@ -248,7 +341,26 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
   console.log(`PromptRun engine listening on ${engineUrl}`);
   console.log(`Engine health: ${engineHealthUrl}`);
 
+  if (watchMode) {
+    const snap = catalog.getSnapshot();
+    suiteWatcher = startSuiteWatch({
+      cwd,
+      testDir: snap.testDir,
+      debounceMs: 200,
+      onChange: (info) => {
+        void reloadSuites(info.path);
+      },
+    });
+    console.log(
+      `Watch mode on — watching ${suiteWatcher.roots.length} root(s) under ${snap.testDir}/`,
+    );
+  } else {
+    console.log("Watch mode off (--no-watch)");
+  }
+
   const close = async (): Promise<void> => {
+    suiteWatcher?.close();
+    suiteWatcher = null;
     if (launched?.child && !launched.child.killed) {
       launched.child.kill("SIGTERM");
     }
@@ -260,6 +372,7 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
   const result: OpenResult = {
     engineUrl,
     engineHealthUrl,
+    watchMode,
     close,
   };
 
@@ -270,7 +383,9 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
   }
 
   if (!startUi) {
-    console.log("UI skipped (--no-ui). Endpoints: /health · /api/suites · /api/run · /api/events");
+    console.log(
+      "UI skipped (--no-ui). Endpoints: /health · /api/suites · /api/watch · /api/run · /api/events",
+    );
     return result;
   }
 

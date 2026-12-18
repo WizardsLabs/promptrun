@@ -169,7 +169,8 @@ interface AskImage {
     | "assert"
     | "log"
     | "ask" // multimodal ask summary (images not raw base64)
-    | "stream:chunk";
+    | "stream:chunk"
+    | "suites:reload";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -179,6 +180,8 @@ interface AskImage {
 ```
 
 `stream:chunk` is emitted per streaming delta (`data` includes `index`, `offsetMs`, `delta`, `textLength`).
+
+`suites:reload` is emitted by `promptrun open` watch mode after rediscovering suite files (`data` includes `generation`, `suiteCount`, `testCount`, `ok`).
 
 ## On-disk artifacts
 

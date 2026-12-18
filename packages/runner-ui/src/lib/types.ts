@@ -69,4 +69,31 @@ export interface EngineHealth {
   demo: boolean;
   engineUrl: string;
   message: string;
+  /** Engine is watching suite files and will emit `suites:reload` on change. */
+  watchMode?: boolean;
+  watch?: {
+    enabled: boolean;
+    reloading?: boolean;
+    generation?: number;
+    reloadedAt?: string;
+    suiteCount?: number;
+    error?: string;
+  };
+}
+
+/** SSE payload from engine `/api/events` (subset used by the visual runner). */
+export interface EngineSseEvent {
+  ts?: number;
+  type: string;
+  message?: string;
+  data?: {
+    reason?: string;
+    generation?: number;
+    reloadedAt?: string;
+    suiteCount?: number;
+    testCount?: number;
+    ok?: boolean;
+    error?: string;
+    watchMode?: boolean;
+  };
 }

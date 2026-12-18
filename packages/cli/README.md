@@ -13,7 +13,7 @@ promptrun open
 
 `promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). See the [dataset generator guide](../../docs/guide/dataset-generator.md).
 
-`promptrun open` starts the engine API on port **4318** and the visual runner on **4317** (when `@promptrun/runner-ui` is available). It prints the UI health deep-link (`/api/health`) and opens the browser once ready.
+`promptrun open` starts the engine API on port **4318** and the visual runner on **4317** (when `@promptrun/runner-ui` is available). It prints the UI health deep-link (`/api/health`) and opens the browser once ready. **Watch mode** (default) reloads the suite catalog when `*.llm.ts` files change and emits `suites:reload` over SSE; pass `--no-watch` to disable.
 
 | Flag | Meaning |
 |------|---------|
