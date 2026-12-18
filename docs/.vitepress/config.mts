@@ -73,6 +73,15 @@ export default defineConfig({
             { text: "RunResult", link: "/api/run-result" },
           ],
         },
+        {
+          text: "Examples",
+          items: [
+            {
+              text: "API surface (support-bot)",
+              link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts",
+            },
+          ],
+        },
       ],
     },
 
