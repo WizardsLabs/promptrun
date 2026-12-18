@@ -301,6 +301,81 @@ describe("expect assertions", () => {
     ).rejects.toThrow(AssertionError);
   });
 
+  it("not.toIgnoreImage passes when caption engages the image", () => {
+    const r = resp("Caption: a small red square graphic on a transparent background.", {
+      turns: [
+        {
+          role: "user",
+          content: "Describe this image briefly.",
+          images: [{ base64: "aaaa", mimeType: "image/png" }],
+        },
+        {
+          role: "assistant",
+          content: "Caption: a small red square graphic on a transparent background.",
+        },
+      ],
+    });
+    expect(r).not.toIgnoreImage();
+  });
+
+  it("not.toIgnoreImage fails when the reply ignores the image", () => {
+    const r = resp("I can't see the image you attached.", {
+      turns: [
+        {
+          role: "user",
+          content: "What do you see?",
+          images: [{ url: "https://cdn.example/red.png" }],
+        },
+        { role: "assistant", content: "I can't see the image you attached." },
+      ],
+    });
+    vitestExpect(() => expect(r).not.toIgnoreImage()).toThrow(AssertionError);
+  });
+
+  it("not.toIgnoreImage fails when no images are on turns", () => {
+    vitestExpect(() =>
+      expect(resp("A red square.")).not.toIgnoreImage(),
+    ).toThrow(AssertionError);
+  });
+
+  it("toSatisfy describe-the-image criterion passes with IMAGE_SUMMARY offline", async () => {
+    const r = resp("The image shows a small red square graphic.", {
+      turns: [
+        {
+          role: "user",
+          content: "Describe the image",
+          images: [{ base64: "bbbb", mimeType: "image/png" }],
+        },
+        {
+          role: "assistant",
+          content: "The image shows a small red square graphic.",
+        },
+      ],
+    });
+    await expect(r).toSatisfy(
+      "Describe the image — mention color and shape if visible",
+    );
+  });
+
+  it("toSatisfy describe-the-image criterion fails when image is ignored", async () => {
+    const r = resp("No image provided; I am a text-only model.", {
+      turns: [
+        {
+          role: "user",
+          content: "Describe the image",
+          images: [{ url: "https://cdn.example/x.png" }],
+        },
+        {
+          role: "assistant",
+          content: "No image provided; I am a text-only model.",
+        },
+      ],
+    });
+    await vitestExpect(
+      expect(r).toSatisfy("Describe the image as a red square"),
+    ).rejects.toThrow(AssertionError);
+  });
+
   it("toHaveTTFTBelow / toStreamMonotonically", () => {
     const r = resp("Hello world", {
       ttftMs: 12,

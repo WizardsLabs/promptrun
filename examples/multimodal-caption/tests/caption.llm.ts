@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { suite, test, expect, target } from "@promptrun/core";
+import {
+  suite,
+  test,
+  expect,
+  target,
+  looksLikeIgnoresImage,
+  hasAskImages,
+} from "@promptrun/core";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixturePng = readFileSync(join(root, "fixtures/red-square.png"));
@@ -41,6 +48,13 @@ const captionHttp = target.http({
   },
 });
 
+/** Provider that ignores attached images (negative path for not.toIgnoreImage). */
+const blind = target.provider({
+  name: "vision-blind",
+  model: "gpt-4o-mini",
+  mockReply: () => "I can't see the image you attached.",
+});
+
 suite("Multimodal caption (offline)", () => {
   test("provider captions fixture PNG via base64", async () => {
     const response = await vision.ask("Describe this image briefly.", {
@@ -72,5 +86,29 @@ suite("Multimodal caption (offline)", () => {
   test("ask without images stays text-only", async () => {
     const response = await vision.ask("Hello with no attachment");
     expect(response).toContain("No image provided");
+  });
+
+  test("mock judge: describe the image + not.toIgnoreImage", async () => {
+    const response = await vision.ask("Describe the image briefly.", {
+      images: [{ base64: fixtureBase64, mimeType: "image/png" }],
+    });
+    expect(response).not.toIgnoreImage();
+    await expect(response).toSatisfy(
+      "Describe the image — mentions red / square / geometric shape",
+    );
+  });
+
+  test("blind mock is detected as ignoring the image (heuristic)", async () => {
+    // Avoid expect().not.toIgnoreImage() here — a failed AssertionResult would
+    // mark the case failed even if we catch the throw. Unit tests cover that path.
+    const response = await blind.ask("What is in this picture?", {
+      images: [{ base64: fixtureBase64, mimeType: "image/png" }],
+    });
+    if (!hasAskImages(response)) {
+      throw new Error("expected images on user turn");
+    }
+    if (!looksLikeIgnoresImage(response.text)) {
+      throw new Error("expected ignore-image heuristic to fire on blind mock");
+    }
   });
 });

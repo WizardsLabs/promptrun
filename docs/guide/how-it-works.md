@@ -71,7 +71,7 @@ Assertions fall into three buckets:
 
 | Kind | Examples | When |
 |------|----------|------|
-| Deterministic | `toContain`, `toMatchSchema`, `toCallTool`, `toHaveToolResult`, `toFollowToolOrder`, `toHaveContextOverlap`, `toCiteContext`, `not.toContainPII` | Exact / structural / RAG overlap |
+| Deterministic | `toContain`, `toMatchSchema`, `toCallTool`, `toHaveToolResult`, `toFollowToolOrder`, `toHaveContextOverlap`, `toCiteContext`, `not.toContainPII`, `not.toIgnoreImage` | Exact / structural / RAG / vision heuristics |
 | Semantic | `toBeSimilarTo`, `toBeRelevant` | Meaning without brittle strings |
 | LLM judge | `toSatisfy`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `toBeGroundedIn`, `toBeFaithful`, `toHaveContextPrecision`, `toHaveContextRecall` | Soft criteria with mock or live models |
 

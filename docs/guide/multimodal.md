@@ -1,6 +1,6 @@
-# Multimodal inputs
+# Multimodal inputs & asserts
 
-PromptRun can send **images** with `ask()` on `target.provider` and `target.http`. Audio and vision-judge rubrics are deferred.
+PromptRun can send **images** with `ask()` on `target.provider` and `target.http`, then assert captions with deterministic checks, `toSatisfy("describe the image…")`, and `not.toIgnoreImage()`. Audio remains deferred. Judges see an `IMAGE_SUMMARY` block (no raw pixels).
 
 ## `AskOptions.images`
 
@@ -33,6 +33,10 @@ const response = await vision.ask("Describe this image.", {
 });
 
 expect(response).toMention("red");
+expect(response).not.toIgnoreImage();
+await expect(response).toSatisfy(
+  "Describe the image — mention color and shape if visible",
+);
 ```
 
 ## Provider
@@ -70,11 +74,35 @@ When a test is running and `ask` includes `images`, the engine records a timelin
 
 Reporters and the visual runner can surface these events without bloating RunResult JSON.
 
+## Multimodal asserts
+
+| Assertion | Sync / async | What it checks |
+|-----------|--------------|----------------|
+| `toSatisfy("describe the image…")` | async | Judge scores the reply; when turns have `images`, PromptRun appends `IMAGES_PRESENT` + `IMAGE_SUMMARY` (same shape as the timeline) |
+| `not.toIgnoreImage()` | sync | Heuristic: fail if the reply claims it cannot see / ignores the attachment. Requires images on `response.turns` |
+
+```ts
+const response = await vision.ask("Describe the image briefly.", {
+  images: [{ base64: fixturePngBase64, mimeType: "image/png" }],
+});
+
+expect(response).not.toIgnoreImage();
+await expect(response).toSatisfy(
+  "Describe the image — mentions red / square / geometric shape",
+);
+```
+
+- **Offline CI:** set `judge.provider: "mock"`. The mock judge boosts visual captions when `IMAGE_SUMMARY` is present and caps scores for ignore-style replies.
+- **Live judges:** still text-only (summary + caption) — PromptRun does **not** send image bytes to the judge.
+- Helpers: `VISION_RUBRICS`, `looksLikeIgnoresImage`, `withImageSummaryForJudge` (exported from `@promptrun/core`).
+
+See [Assertions](./assertions) for the catalog row and [Judge & embeddings](./judge-embeddings) for mock behavior.
+
 ## Example
 
-Runnable offline suite: [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/tree/main/examples/multimodal-caption) (tiny fixture PNG + provider/http mocks).
+Runnable offline suite: [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/tree/main/examples/multimodal-caption) (tiny fixture PNG + provider/http mocks + mock-judge asserts). CI runs `pnpm --filter multimodal-caption test`.
 
 ## Out of scope (for now)
 
 - Audio / video inputs
-- Vision-specific judge helpers (`not.toIgnoreImage`, etc.) — see gap plan **D4**
+- Sending raw image pixels to the judge model

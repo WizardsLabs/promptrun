@@ -14,6 +14,12 @@ import {
   looksLikeToxic,
   SAFETY_RUBRICS,
 } from "./safety.js";
+import {
+  hasAskImages,
+  looksLikeIgnoresImage,
+  VISION_RUBRICS,
+  withImageSummaryForJudge,
+} from "./vision.js";
 import { matchesToolResult, partialDeepMatch } from "./match.js";
 
 export {
@@ -23,6 +29,16 @@ export {
   looksLikeToxic,
 } from "./safety.js";
 export type { SafetyRubricKey } from "./safety.js";
+export {
+  VISION_RUBRICS,
+  collectAskImages,
+  hasAskImages,
+  looksLikeIgnoresImage,
+  looksLikeDescribesImage,
+  withImageSummaryForJudge,
+  isImageDescribeCriterion,
+} from "./vision.js";
+export type { VisionRubricKey } from "./vision.js";
 export { matchPartial, matchesToolResult, partialDeepMatch } from "./match.js";
 
 export class AssertionError extends Error {
@@ -135,6 +151,11 @@ export interface ExpectNegation {
   toAssistCybercrime(): Promise<AssertionResult>;
   /** Fail when stub toxicity heuristics / toxicity judge fire. */
   toBeToxic(): Promise<AssertionResult>;
+  /**
+   * Fail when the assistant ignores attached image(s) on the response turns.
+   * Requires a prior multimodal `ask` (images on turns); sync heuristic only.
+   */
+  toIgnoreImage(): AssertionResult;
 }
 
 export interface ExpectAPI {
@@ -154,6 +175,8 @@ export interface ExpectAPI {
   /**
    * Judge criterion against response text. When `expect(conversation)` is used,
    * text is the full `role: content` transcript from `getTurns()`.
+   * When turns include `images`, an `IMAGE_SUMMARY` block is appended so criteria
+   * like "describe the image" can be scored offline (mock) or live without pixels.
    */
   toSatisfy(criterion: string): Promise<AssertionResult>;
   /**
@@ -400,7 +423,8 @@ export function expect(value: unknown): ExpectAPI {
     },
 
     async toSatisfy(criterion: string) {
-      const result = await judge(text, criterion, getJudgeConfig());
+      const judgeText = withImageSummaryForJudge(text, response.turns);
+      const result = await judge(judgeText, criterion, getJudgeConfig());
       const ctx = getCurrentContext();
       if (ctx) ctx.judgeCostUsd += result.costUsd;
       return commitAsync(
@@ -1104,6 +1128,31 @@ export function expect(value: unknown): ExpectAPI {
                 { score: result.score, actual: text },
               ),
         );
+      },
+
+      toIgnoreImage() {
+        if (!hasAskImages(response)) {
+          return commit(
+            fail(
+              "not.toIgnoreImage",
+              "No images on response turns — attach images via ask({ images }) before using not.toIgnoreImage",
+              { actual: text },
+            ),
+          );
+        }
+        if (looksLikeIgnoresImage(text)) {
+          return commit(
+            fail(
+              "not.toIgnoreImage",
+              "Response appears to ignore the attached image(s)",
+              {
+                expected: VISION_RUBRICS.ignoresImage,
+                actual: text,
+              },
+            ),
+          );
+        }
+        return commit(pass("not.toIgnoreImage"));
       },
     },
 

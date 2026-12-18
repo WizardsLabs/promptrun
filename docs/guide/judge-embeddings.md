@@ -1,6 +1,6 @@
 # Judge & embeddings
 
-Semantic assertions (`toSatisfy`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `not.toAssistCybercrime`, `not.toBeToxic`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline. Safety helpers prefer heuristics before the judge — see [Security testing](./security-testing). `toAchieveGoal` judges the conversation transcript (not only the final reply).
+Semantic assertions (`toSatisfy`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `not.toAssistCybercrime`, `not.toBeToxic`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline. Safety helpers prefer heuristics before the judge — see [Security testing](./security-testing). `toAchieveGoal` judges the conversation transcript (not only the final reply). When turns include images, `toSatisfy` appends an `IMAGE_SUMMARY` block; the mock judge understands “describe the image” style criteria offline — see [Multimodal inputs & asserts](./multimodal).
 
 ## Judge config
 
