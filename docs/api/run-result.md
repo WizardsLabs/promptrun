@@ -4,10 +4,14 @@ Guides: [How it works](/guide/how-it-works) · [CLI & config](/guide/cli-config)
 
 Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and consumed by reporters, the visual runner, and optional cloud upload.
 
+**Additive note (RAG):** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]` without a schema version bump. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+
 ```ts
 import {
   RunResultSchema,
   RUN_RESULT_SCHEMA_VERSION,
+  compareBaseline,
+  compareToBaselineFile,
 } from "@promptrun/core";
 import type {
   RunResult,
@@ -60,6 +64,8 @@ interface RunResult {
 
 ## Nested types
 
+Each `TestResult` includes `assertions`, `metrics`, optional `turns`, optional RAG `contexts` / `retrieved`, `passRate`, and `repeats`.
+
 ### `SuiteResult`
 
 ```ts
@@ -85,6 +91,8 @@ interface RunResult {
   metrics: Metrics;
   error?: string;
   turns?: ConversationTurn[];
+  contexts?: string[];
+  retrieved?: Array<{ id: string; text: string }>;
   passRate?: number;
   repeats?: number;
 }
@@ -146,7 +154,8 @@ interface ConversationTurn {
     | "test:end"
     | "step"
     | "assert"
-    | "log";
+    | "log"
+    | "stream:chunk";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -155,12 +164,18 @@ interface ConversationTurn {
 }
 ```
 
+`stream:chunk` is emitted per streaming delta (`data` includes `index`, `offsetMs`, `delta`, `textLength`).
+
 ## On-disk artifacts
 
 The engine writes:
 
 - `.promptrun/results/{runId}.json`
 - `.promptrun/results/latest.json`
+
+## Baseline compare
+
+`compareBaseline(current, baseline, thresholds?)` / `compareToBaselineFile(current, { baselinePath, … })` gate a fresh result against a saved RunResult (pass-rate drop and cost increase). Used by `promptrun run --baseline`. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
 
 ## Reporters (`@promptrun/reporters`)
 

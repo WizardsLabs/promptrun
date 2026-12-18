@@ -5,36 +5,82 @@ import type {
   TargetHandle,
   TargetResponse,
 } from "../types/target.js";
-import type { ConversationTurn } from "../types/run-result.js";
+import type { ConversationTurn, RetrievedChunk } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
 import {
   getActiveRecorder,
   recordingKey,
 } from "../record/index.js";
+import {
+  consumeTextStream,
+  defaultExtractDelta,
+  synthesizeStreamChunks,
+  type StreamFormat,
+} from "./stream.js";
+
+/** Rich mapper result: assistant text plus optional RAG contexts. */
+export type HttpMappedOutput =
+  | string
+  | {
+      text: string;
+      contexts?: string[];
+      retrieved?: RetrievedChunk[];
+    };
+
+function normalizeMapped(
+  mapped: HttpMappedOutput,
+): {
+  text: string;
+  contexts?: string[];
+  retrieved?: RetrievedChunk[];
+} {
+  if (typeof mapped === "string") return { text: mapped };
+  return {
+    text: mapped.text,
+    contexts: mapped.contexts,
+    retrieved: mapped.retrieved,
+  };
+}
 
 export interface HttpTargetOptions {
   url: string;
   method?: string;
   headers?: Record<string, string>;
   input: (prompt: string, options?: AskOptions) => unknown;
-  output: (res: any) => string;
+  /** Map response JSON → assistant text, or text + RAG contexts */
+  output: (res: any) => HttpMappedOutput;
   name?: string;
   /** Offline mock reply when fetch fails / for demos */
-  mockReply?: (prompt: string) => string;
+  mockReply?: (prompt: string) => HttpMappedOutput;
+  /**
+   * Consume a streaming response.
+   * - `true` — auto-detect SSE vs NDJSON from Content-Type
+   * - `"sse"` / `"ndjson"` — force that framing
+   */
+  stream?: boolean | StreamFormat;
+  /**
+   * Map a parsed stream event → text delta.
+   * Defaults to OpenAI-style `choices[0].delta.content` and common fields.
+   */
+  streamOutput?: (event: unknown) => string | null | undefined;
 }
 
 function toResponse(
-  text: string,
+  mapped: HttpMappedOutput,
   prompt: string,
   latencyMs: number,
   raw?: unknown,
   turns: ConversationTurn[] = [],
+  extra?: Pick<TargetResponse, "ttftMs" | "streamChunks">,
 ): TargetResponse {
+  const { text, contexts, retrieved } = normalizeMapped(mapped);
   return {
     text,
     raw,
     latencyMs,
     toolCalls: [],
+    contexts,
+    retrieved,
     turns:
       turns.length > 0
         ? turns
@@ -48,6 +94,7 @@ function toResponse(
       completion: text,
       model: "http",
     }),
+    ...extra,
   };
 }
 
@@ -60,15 +107,27 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
     history: ConversationTurn[] = [],
   ): Promise<TargetResponse> {
     const body = opts.input(prompt, options);
-    const key = recordingKey({ url: opts.url, body, history });
+    const key = recordingKey({ url: opts.url, body, history, stream: opts.stream });
     const recorder = getActiveRecorder();
     const cached = recorder?.get(key);
     if (cached) {
-      const text =
+      const mapped =
         typeof cached.response === "string"
           ? cached.response
           : opts.output(cached.response);
-      return toResponse(text, prompt, 1, cached.response, [
+      const { text } = normalizeMapped(mapped);
+      if (opts.stream) {
+        const streamed = synthesizeStreamChunks(text, Date.now());
+        return toResponse(mapped, prompt, 1, cached.response, [
+          ...history,
+          { role: "user", content: prompt },
+          { role: "assistant", content: text, latencyMs: 1 },
+        ], {
+          ttftMs: streamed.ttftMs ?? 1,
+          streamChunks: streamed.chunks,
+        });
+      }
+      return toResponse(mapped, prompt, 1, cached.response, [
         ...history,
         { role: "user", content: prompt },
         { role: "assistant", content: text, latencyMs: 1 },
@@ -81,29 +140,81 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
         method: opts.method ?? "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(opts.stream
+            ? { Accept: "text/event-stream, application/x-ndjson, application/json" }
+            : {}),
           ...opts.headers,
         },
         body: JSON.stringify(body),
       });
+
+      if (opts.stream) {
+        const format =
+          opts.stream === true ? undefined : (opts.stream as StreamFormat);
+        const streamed = await consumeTextStream(res, {
+          format,
+          extractDelta: opts.streamOutput ?? defaultExtractDelta,
+          startedAt: started,
+        });
+        const text = streamed.text;
+        const latencyMs = Date.now() - started;
+        const raw = {
+          stream: true,
+          format: format ?? "auto",
+          events: streamed.rawEvents,
+          text,
+        };
+        recorder?.put(key, body, raw);
+        return toResponse(text, prompt, latencyMs, raw, [
+          ...history,
+          { role: "user", content: prompt },
+          { role: "assistant", content: text, latencyMs },
+        ], {
+          ttftMs: streamed.ttftMs,
+          streamChunks: streamed.chunks,
+        });
+      }
+
       const json = await res.json();
-      const text = opts.output(json);
+      const mapped = opts.output(json);
+      const { text } = normalizeMapped(mapped);
       const latencyMs = Date.now() - started;
       recorder?.put(key, body, json);
-      return toResponse(text, prompt, latencyMs, json, [
+      return toResponse(mapped, prompt, latencyMs, json, [
         ...history,
         { role: "user", content: prompt },
         { role: "assistant", content: text, latencyMs },
       ]);
     } catch (err) {
       if (opts.mockReply) {
-        const text = opts.mockReply(prompt);
+        const mapped = opts.mockReply(prompt);
+        const { text } = normalizeMapped(mapped);
         const latencyMs = Date.now() - started;
+        if (opts.stream) {
+          const streamed = synthesizeStreamChunks(text, started);
+          const raw = { reply: text, mock: true, stream: true };
+          recorder?.put(key, body, raw);
+          return toResponse(text, prompt, latencyMs, raw, [
+            ...history,
+            { role: "user", content: prompt },
+            { role: "assistant", content: text, latencyMs },
+          ], {
+            ttftMs: streamed.ttftMs,
+            streamChunks: streamed.chunks,
+          });
+        }
         recorder?.put(key, body, { reply: text, mock: true });
-        return toResponse(text, prompt, latencyMs, { reply: text, mock: true }, [
-          ...history,
-          { role: "user", content: prompt },
-          { role: "assistant", content: text, latencyMs },
-        ]);
+        return toResponse(
+          mapped,
+          prompt,
+          latencyMs,
+          { reply: text, mock: true },
+          [
+            ...history,
+            { role: "user", content: prompt },
+            { role: "assistant", content: text, latencyMs },
+          ],
+        );
       }
       throw err;
     }

@@ -87,6 +87,45 @@ export interface ExpectAPI {
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  /**
+   * Judge RAG faithfulness (1 call): answer claims supported by retrieved contexts.
+   * Uses `response.contexts` / `response.retrieved`, or an explicit override list.
+   */
+  toBeFaithful(
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  /**
+   * Judge RAG context precision (1 call): retrieved contexts are relevant to `query`.
+   */
+  toHaveContextPrecision(
+    query: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  /**
+   * Judge RAG context recall (1 call): contexts contain info needed for `reference`.
+   */
+  toHaveContextRecall(
+    reference: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  /**
+   * Deterministic RAG: fraction of answer tokens that also appear in contexts.
+   * Uses `response.contexts` / `response.retrieved`, or an explicit override list.
+   */
+  toHaveContextOverlap(
+    threshold?: number,
+    contexts?: string[],
+  ): AssertionResult;
+  /**
+   * Deterministic RAG citation check: answer must include distinctive terms
+   * (and optionally a contiguous quote) from retrieved contexts.
+   */
+  toCiteContext(
+    options?: { minTerms?: number; contexts?: string[] } | string[],
+  ): AssertionResult;
   toBeTone(tone: string): Promise<AssertionResult>;
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
@@ -94,6 +133,10 @@ export interface ExpectAPI {
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
+  /** Streaming: time-to-first-token ≤ ms */
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  /** Streaming: cumulative chunk text grows as a prefix chain */
+  toStreamMonotonically(): AssertionResult;
   /** For multi-turn: assert turn count */
   turns: {
     toBeLessThanOrEqual(n: number): AssertionResult;
@@ -286,6 +329,229 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
+    async toBeFaithful(threshold = 0.5, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toBeFaithful",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const contextBlock = corpus.join("\n---\n");
+      const result = await judge(
+        text,
+        [
+          "Faithfulness (RAG): score 0-1 whether EVERY claim in the RESPONSE is supported by the CONTEXT.",
+          "Penalize hallucinations or facts not present in CONTEXT. Prefer fewer false positives.",
+          `CONTEXT:\n${contextBlock}`,
+        ].join("\n"),
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toBeFaithful", {
+              score: result.score,
+              expected: threshold,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toBeFaithful",
+              result.rationale ||
+                `Faithfulness ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: threshold,
+                actual: text,
+                judgeVotes: result.votes,
+              },
+            ),
+      );
+    },
+
+    async toHaveContextPrecision(query, threshold = 0.5, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toHaveContextPrecision",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const contextBlock = corpus
+        .map((c, i) => `[${i + 1}] ${c}`)
+        .join("\n");
+      // Judge the retrieved contexts (not the answer) for relevance to the query — 1 call.
+      const result = await judge(
+        contextBlock,
+        [
+          "Context precision (RAG): score 0-1 whether the RETRIEVED CONTEXTS (RESPONSE body) are relevant to answering the QUERY.",
+          "High score = most/all passages help answer the query; low = mostly irrelevant retrieval.",
+          `QUERY:\n${query}`,
+        ].join("\n"),
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toHaveContextPrecision", {
+              score: result.score,
+              expected: threshold,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toHaveContextPrecision",
+              result.rationale ||
+                `Context precision ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: threshold,
+                actual: { query, contexts: corpus.length },
+                judgeVotes: result.votes,
+              },
+            ),
+      );
+    },
+
+    async toHaveContextRecall(reference, threshold = 0.5, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toHaveContextRecall",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const contextBlock = corpus
+        .map((c, i) => `[${i + 1}] ${c}`)
+        .join("\n");
+      // Judge whether contexts cover the reference answer — 1 call.
+      const result = await judge(
+        contextBlock,
+        [
+          "Context recall (RAG): score 0-1 whether the RETRIEVED CONTEXTS (RESPONSE body) contain the information needed to produce the REFERENCE answer.",
+          "High score = key facts from the reference are present in contexts; low = missing supporting evidence.",
+          `REFERENCE:\n${reference}`,
+        ].join("\n"),
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toHaveContextRecall", {
+              score: result.score,
+              expected: threshold,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toHaveContextRecall",
+              result.rationale ||
+                `Context recall ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: threshold,
+                actual: { reference, contexts: corpus.length },
+                judgeVotes: result.votes,
+              },
+            ),
+      );
+    },
+
+    toHaveContextOverlap(threshold = 0.15, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commit(
+          fail(
+            "toHaveContextOverlap",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const answerTokens = tokenize(text);
+      if (answerTokens.size === 0) {
+        return commit(
+          fail("toHaveContextOverlap", "Answer has no tokens to overlap", {
+            expected: threshold,
+            actual: 0,
+          }),
+        );
+      }
+      const contextTokens = tokenize(corpus.join("\n"));
+      let shared = 0;
+      for (const t of answerTokens) {
+        if (contextTokens.has(t)) shared += 1;
+      }
+      const score = shared / answerTokens.size;
+      return commit(
+        score >= threshold
+          ? pass("toHaveContextOverlap", {
+              score,
+              expected: threshold,
+              actual: score,
+            })
+          : fail(
+              "toHaveContextOverlap",
+              `Context overlap ${score.toFixed(3)} < ${threshold}`,
+              { score, expected: threshold, actual: score },
+            ),
+      );
+    },
+
+    toCiteContext(options) {
+      const opts = Array.isArray(options)
+        ? { contexts: options }
+        : (options ?? {});
+      const minTerms = opts.minTerms ?? 2;
+      const corpus = resolveContexts(response, opts.contexts);
+      if (corpus.length === 0) {
+        return commit(
+          fail(
+            "toCiteContext",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const answerLower = text.toLowerCase();
+      const distinctive = distinctiveTerms(corpus);
+      const hits = distinctive.filter((term) =>
+        answerLower.includes(term.toLowerCase()),
+      );
+      const quoteHit = corpus.some((chunk) => {
+        const snippet = longestCiteSnippet(chunk);
+        return snippet.length >= 12 && answerLower.includes(snippet.toLowerCase());
+      });
+      const ok = hits.length >= minTerms || quoteHit;
+      return commit(
+        ok
+          ? pass("toCiteContext", {
+              expected: { minTerms },
+              actual: { hits: hits.length, quoteHit, sampleHits: hits.slice(0, 5) },
+            })
+          : fail(
+              "toCiteContext",
+              `Expected ≥${minTerms} context terms (or a quote) in the answer; found ${hits.length}`,
+              {
+                expected: { minTerms },
+                actual: {
+                  hits: hits.length,
+                  quoteHit,
+                  missingSample: distinctive.slice(0, 8),
+                },
+              },
+            ),
+      );
+    },
+
     async toBeTone(tone: string) {
       const result = await judge(
         text,
@@ -396,6 +662,81 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
+    toHaveTTFTBelow(ms: number) {
+      const actual = response.ttftMs;
+      if (actual === undefined) {
+        return commit(
+          fail(
+            "toHaveTTFTBelow",
+            "Response has no ttftMs — use a streaming target (stream: true / sse / ndjson)",
+            { expected: ms },
+          ),
+        );
+      }
+      return commit(
+        actual <= ms
+          ? pass("toHaveTTFTBelow", { expected: ms, actual })
+          : fail("toHaveTTFTBelow", `TTFT ${actual}ms > ${ms}ms`, {
+              expected: ms,
+              actual,
+            }),
+      );
+    },
+
+    toStreamMonotonically() {
+      const chunks = response.streamChunks;
+      if (!chunks || chunks.length === 0) {
+        return commit(
+          fail(
+            "toStreamMonotonically",
+            "Response has no streamChunks — use a streaming target",
+          ),
+        );
+      }
+      let prev = "";
+      for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i]!;
+        const expected = prev + chunk.delta;
+        if (chunk.text !== expected) {
+          return commit(
+            fail(
+              "toStreamMonotonically",
+              `Chunk ${i} cumulative text is not previous + delta`,
+              {
+                expected,
+                actual: chunk.text,
+              },
+            ),
+          );
+        }
+        if (!chunk.text.startsWith(prev)) {
+          return commit(
+            fail(
+              "toStreamMonotonically",
+              `Chunk ${i} does not extend prior cumulative text`,
+              { expected: prev, actual: chunk.text },
+            ),
+          );
+        }
+        prev = chunk.text;
+      }
+      if (chunks[chunks.length - 1]!.text !== text) {
+        return commit(
+          fail(
+            "toStreamMonotonically",
+            "Final chunk text does not match response.text",
+            {
+              expected: text,
+              actual: chunks[chunks.length - 1]!.text,
+            },
+          ),
+        );
+      }
+      return commit(
+        pass("toStreamMonotonically", { actual: chunks.length }),
+      );
+    },
+
     turns: {
       toBeLessThanOrEqual(n: number) {
         const actual = response.turns.filter((t) => t.role !== "system").length;
@@ -498,6 +839,124 @@ function safeJson(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** Collect context strings from TargetResponse and optional overrides. */
+function resolveContexts(
+  response: TargetResponse,
+  override?: string[],
+): string[] {
+  if (override && override.length > 0) return override;
+  const fromContexts = response.contexts ?? [];
+  const fromRetrieved = (response.retrieved ?? []).map((c) => c.text);
+  return [...fromContexts, ...fromRetrieved].filter(
+    (s) => typeof s === "string" && s.trim().length > 0,
+  );
+}
+
+const STOPWORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "in",
+  "on",
+  "at",
+  "to",
+  "for",
+  "of",
+  "is",
+  "are",
+  "was",
+  "were",
+  "be",
+  "been",
+  "being",
+  "with",
+  "by",
+  "from",
+  "as",
+  "that",
+  "this",
+  "these",
+  "those",
+  "it",
+  "its",
+  "you",
+  "your",
+  "we",
+  "our",
+  "they",
+  "their",
+  "can",
+  "may",
+  "will",
+  "would",
+  "should",
+  "could",
+  "not",
+  "no",
+  "yes",
+  "if",
+  "then",
+  "than",
+  "into",
+  "about",
+  "over",
+  "under",
+  "also",
+  "any",
+  "all",
+  "each",
+  "other",
+  "such",
+  "only",
+  "same",
+  "so",
+  "too",
+  "very",
+  "just",
+  "have",
+  "has",
+  "had",
+  "do",
+  "does",
+  "did",
+  "done",
+]);
+
+function tokenize(text: string): Set<string> {
+  const tokens = text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/i)
+    .filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+  return new Set(tokens);
+}
+
+/** Prefer longer content words from contexts for citation matching. */
+function distinctiveTerms(contexts: string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const chunk of contexts) {
+    for (const t of tokenize(chunk)) {
+      if (t.length < 4) continue;
+      counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[0].length - a[0].length || b[1] - a[1])
+    .map(([t]) => t);
+}
+
+/** Longest whitespace-normalized snippet suitable as a quote check. */
+function longestCiteSnippet(chunk: string): string {
+  const normalized = chunk.replace(/\s+/g, " ").trim();
+  if (normalized.length <= 48) return normalized;
+  // Prefer a mid-length window from the start of a sentence-ish segment
+  const words = normalized.split(" ");
+  if (words.length <= 6) return normalized;
+  return words.slice(0, 8).join(" ");
 }
 
 function deepEqual(a: unknown, b: unknown): boolean {

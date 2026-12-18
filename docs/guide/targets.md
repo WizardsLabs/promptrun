@@ -25,7 +25,7 @@ interface AskOptions {
 }
 ```
 
-`TargetResponse` includes `text`, `toolCalls`, `turns`, `latencyMs`, and `metrics` (tokens, cost).
+`TargetResponse` includes `text`, `toolCalls`, `turns`, `latencyMs`, and `metrics` (tokens, cost). Streaming targets also set `ttftMs` (time to first token) and `streamChunks` (ordered deltas). For RAG apps, attach optional `contexts: string[]` and/or `retrieved: { id, text }[]` — see [RAG testing](./rag).
 
 ## HTTP — `target.http`
 
@@ -52,9 +52,32 @@ const response = await support.ask("Can I return this?");
 |--------|---------|
 | `url` | Endpoint |
 | `input` | Map prompt → JSON body |
-| `output` | Map response JSON → assistant text |
-| `mockReply` | Used when fetch fails or for offline runs |
+| `output` | Map response JSON → assistant text, or `{ text, contexts?, retrieved? }` for RAG |
+| `mockReply` | Used when fetch fails or for offline runs (same return shape as `output`) |
 | `headers` / `method` | Request shape |
+| `stream` | `true` (auto), `"sse"`, or `"ndjson"` — consume a chunked body |
+| `streamOutput` | Map a parsed stream event → text delta (defaults to OpenAI-style) |
+
+### Streaming HTTP (SSE / NDJSON)
+
+```ts
+const chat = target.http({
+  url: "http://localhost:3000/api/chat/stream",
+  stream: "sse", // or "ndjson" / true
+  input: (prompt) => ({ message: prompt }),
+  output: (res) => res.reply as string,
+  // optional: custom delta extractor
+  streamOutput: (event) =>
+    (event as { delta?: string }).delta ?? null,
+});
+
+const response = await chat.ask("Hello");
+// response.text — full assistant text
+// response.ttftMs — ms until first token
+// response.streamChunks — [{ index, delta, text, offsetMs }, ...]
+```
+
+Each chunk also emits a `stream:chunk` timeline event for the visual runner. See [`examples/streaming-chat`](../../examples/streaming-chat/) for an offline mock SSE server.
 
 ## Function — `target.fn`
 
@@ -68,6 +91,7 @@ const refund = target.fn({
       return {
         text: "Opening a refund ticket.",
         toolCalls: [{ name: "create_ticket", arguments: { type: "refund" } }],
+        // RAG: also allowed — contexts / retrieved on the same object
       };
     }
     return { text: "How can I help?" };
@@ -91,10 +115,11 @@ const gpt = target.provider({
   baseUrl: "https://api.openai.com/v1",
   system: "You are a helpful support agent.",
   mockReply: (prompt) => "Mocked provider reply",
+  stream: true, // OpenAI-compatible SSE; fills ttftMs + streamChunks
 });
 ```
 
-Without an API key (or on HTTP errors), the target falls back to `mockReply` or built-in heuristics so suites stay runnable offline.
+Without an API key (or on HTTP errors), the target falls back to `mockReply` or built-in heuristics so suites stay runnable offline. With `stream: true` and no key, PromptRun synthesizes monotonic `streamChunks` from the mock text so TTFT asserts still work offline.
 
 ## Agent — `target.agent`
 

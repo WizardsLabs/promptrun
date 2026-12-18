@@ -2,6 +2,7 @@ export type {
   AssertionResult,
   ConversationTurn,
   Metrics,
+  RetrievedChunk,
   RunResult,
   RunStatus,
   SuiteResult,
@@ -23,4 +24,5 @@ export type {
   AskOptions,
   ConversationHandle,
   SimulateUserOptions,
+  StreamChunk,
 } from "./target.js";

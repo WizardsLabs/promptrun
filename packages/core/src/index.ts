@@ -8,6 +8,21 @@ export {
   createFnTarget,
   createProviderTarget,
   createAgentTarget,
+  consumeTextStream,
+  defaultExtractDelta,
+  inferStreamFormat,
+  synthesizeStreamChunks,
+} from "./targets/index.js";
+export type {
+  HttpTargetOptions,
+  HttpMappedOutput,
+  FnTargetOptions,
+  FnHandlerResult,
+  ProviderTargetOptions,
+  AgentTargetOptions,
+  StreamFormat,
+  ConsumeStreamOptions,
+  ConsumedStream,
 } from "./targets/index.js";
 export { defineConfig, DEFAULT_CONFIG } from "./config/define-config.js";
 export { loadConfig } from "./config/load-config.js";
@@ -23,6 +38,21 @@ export {
   estimateTokens,
   PRICE_TABLE,
 } from "./engine/metrics.js";
+export {
+  compareBaseline,
+  compareToBaselineFile,
+  loadBaselineResult,
+  computePassRate,
+  computeTotalSpend,
+  metricsFromResult,
+  printBaselineCompare,
+  type BaselineThresholds,
+  type BaselineCompareOptions,
+  type BaselineCompareResult,
+  type BaselineMetrics,
+  type BaselineRegression,
+  type BaselineRegressionKind,
+} from "./engine/baseline.js";
 export { containsPII, findPII, maskPII } from "./engine/pii.js";
 export {
   judge,
@@ -60,6 +90,7 @@ export type {
   TimelineEvent,
   ToolCall,
   ConversationTurn,
+  RetrievedChunk,
 } from "./types/run-result.js";
 export type {
   PromptRunConfig,
@@ -67,6 +98,7 @@ export type {
   BudgetConfig,
   DefaultsConfig,
   CloudConfig,
+  BaselineConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,
@@ -74,4 +106,5 @@ export type {
   AskOptions,
   ConversationHandle,
   SimulateUserOptions,
+  StreamChunk,
 } from "./types/target.js";

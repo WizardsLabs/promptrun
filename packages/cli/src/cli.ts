@@ -32,12 +32,29 @@ export async function runCli(argv: string[]): Promise<void> {
       "--reporters <names...>",
       "Reporters to write (json junit markdown html)",
     )
+    .option(
+      "--baseline <path>",
+      "Compare this run to a saved RunResult JSON; fail on pass-rate or cost regression",
+    )
+    .option(
+      "--max-pass-rate-drop <n>",
+      "Allowed absolute pass-rate drop vs baseline (0–1, default 0)",
+      (v) => parseFloat(v),
+    )
+    .option(
+      "--max-cost-increase <n>",
+      "Allowed relative cost increase vs baseline (e.g. 0.1 = +10%, default 0)",
+      (v) => parseFloat(v),
+    )
     .action(async (opts: {
       tag?: string[];
       repeat?: number;
       record?: boolean;
       saveRecordings?: boolean;
       reporters?: string[];
+      baseline?: string;
+      maxPassRateDrop?: number;
+      maxCostIncrease?: number;
     }) => {
       const code = await runCommand({
         tag: opts.tag,
@@ -45,6 +62,9 @@ export async function runCli(argv: string[]): Promise<void> {
         record: opts.record,
         saveRecordings: opts.saveRecordings,
         reporters: opts.reporters,
+        baseline: opts.baseline,
+        maxPassRateDrop: opts.maxPassRateDrop,
+        maxCostIncrease: opts.maxCostIncrease,
       });
       process.exitCode = code;
     });

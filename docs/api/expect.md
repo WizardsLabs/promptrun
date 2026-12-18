@@ -1,6 +1,6 @@
 # expect
 
-Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-embeddings)
+Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-embeddings) · [RAG testing](/guide/rag)
 
 ```ts
 import { expect, AssertionError, registerAssertion } from "@promptrun/core";
@@ -12,7 +12,7 @@ expect(value: TargetResponse | string | unknown): ExpectAPI
 
 Async judge / embedding methods **must** be `await`ed.
 
-Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts).
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq).
 
 ## Deterministic content
 
@@ -32,6 +32,25 @@ Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](http
 | `toBeValidJson()` | yes | `JSON.parse` succeeds |
 | `toMatchSchema(schema)` | yes | Zod schema **or** JSON Schema object |
 | `toHaveFields(...fields)` | yes | Parsed object has each key |
+
+## RAG (deterministic)
+
+Uses `response.contexts` / `response.retrieved`, or an explicit contexts override. See [RAG testing](/guide/rag).
+
+| Method | Default | Notes |
+|--------|---------|-------|
+| `toHaveContextOverlap(threshold?, contexts?)` | threshold `0.15` | Fraction of answer tokens also in contexts |
+| `toCiteContext({ minTerms?, contexts? })` | `minTerms` `2` | Distinctive context terms or a contiguous quote in the answer |
+
+## RAG (named judge metrics)
+
+Each method is **one** judge call (not Ragas-style multi-call decomposition). Costs roll into `judgeCostUsd`; use `judge.provider: "mock"` offline. See [RAG testing](/guide/rag) for the cost callout.
+
+| Method | Default threshold | Notes |
+|--------|-------------------|-------|
+| `toBeFaithful(threshold?, contexts?)` | `0.5` | Answer claims supported by contexts |
+| `toHaveContextPrecision(query, threshold?, contexts?)` | `0.5` | Retrieved contexts relevant to `query` |
+| `toHaveContextRecall(reference, threshold?, contexts?)` | `0.5` | Contexts cover `reference` answer facts |
 
 ## Semantic / judge
 
@@ -56,6 +75,15 @@ Uses config `judge` (default `provider: "mock"` offline).
 | `toBeWithinLatency(ms)` | yes | `latencyMs ≤ ms` |
 | `toUseFewerTokensThan(n)` | yes | `metrics.totalTokens < n` |
 | `toCostLessThan(usd)` | yes | `metrics.costUsd < usd` |
+
+## Streaming
+
+Requires a streaming target (`target.http({ stream })` or `target.provider({ stream: true })`).
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toHaveTTFTBelow(ms)` | yes | `ttftMs ≤ ms` (fails if missing) |
+| `toStreamMonotonically()` | yes | Chunk cumulative text is a prefix chain ending at `response.text` |
 
 ## Turns
 
@@ -96,6 +124,21 @@ interface ExpectAPI {
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  toBeFaithful(threshold?: number, contexts?: string[]): Promise<AssertionResult>;
+  toHaveContextPrecision(
+    query: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  toHaveContextRecall(
+    reference: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  toHaveContextOverlap(threshold?: number, contexts?: string[]): AssertionResult;
+  toCiteContext(
+    options?: { minTerms?: number; contexts?: string[] } | string[],
+  ): AssertionResult;
   toBeTone(tone: string): Promise<AssertionResult>;
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
@@ -103,6 +146,8 @@ interface ExpectAPI {
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  toStreamMonotonically(): AssertionResult;
   turns: { toBeLessThanOrEqual(n: number): AssertionResult };
   not: {
     toContainPII(): AssertionResult;

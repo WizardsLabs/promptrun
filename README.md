@@ -47,6 +47,7 @@ pnpm docs:preview
 pnpm install
 pnpm build
 pnpm --filter support-bot test
+pnpm --filter streaming-chat test   # SSE/NDJSON + TTFT asserts
 ```
 
 Against the example suite — run tests, then open the visual runner (engine + UI):

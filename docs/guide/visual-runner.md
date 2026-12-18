@@ -49,6 +49,8 @@ Step rail for the selected test:
 
 `input` → `call` → `response` → `tool` → `assertion` → `metric`
 
+Engine timeline events also include `stream:chunk` when a streaming HTTP/provider target is used — one event per delta with `index`, `offsetMs`, `delta`, and cumulative `textLength`. Pair with `toHaveTTFTBelow` / `toStreamMonotonically` in suites (see [`examples/streaming-chat`](../../examples/streaming-chat/)).
+
 - **Back / Forward** along timeline events  
 - Assertion detail: score, expected / actual, criterion text  
 
