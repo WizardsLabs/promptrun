@@ -76,6 +76,15 @@ Uses config `judge` (default `provider: "mock"` offline).
 | `toUseFewerTokensThan(n)` | yes | `metrics.totalTokens < n` |
 | `toCostLessThan(usd)` | yes | `metrics.costUsd < usd` |
 
+## Streaming
+
+Requires a streaming target (`target.http({ stream })` or `target.provider({ stream: true })`).
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toHaveTTFTBelow(ms)` | yes | `ttftMs ≤ ms` (fails if missing) |
+| `toStreamMonotonically()` | yes | Chunk cumulative text is a prefix chain ending at `response.text` |
+
 ## Turns
 
 ```ts
@@ -137,6 +146,8 @@ interface ExpectAPI {
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  toStreamMonotonically(): AssertionResult;
   turns: { toBeLessThanOrEqual(n: number): AssertionResult };
   not: {
     toContainPII(): AssertionResult;

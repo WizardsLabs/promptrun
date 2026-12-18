@@ -37,6 +37,8 @@ await expect(response).toSatisfy("Is polite and on-topic");
 | `toBeWithinLatency(ms)` | sync | `latencyMs ≤ ms` | `expect(r).toBeWithinLatency(4000)` |
 | `toUseFewerTokensThan(n)` | sync | `totalTokens < n` | `expect(r).toUseFewerTokensThan(500)` |
 | `toCostLessThan(usd)` | sync | `costUsd < usd` | `expect(r).toCostLessThan(0.02)` |
+| `toHaveTTFTBelow(ms)` | sync | Streaming `ttftMs ≤ ms` | `expect(r).toHaveTTFTBelow(500)` |
+| `toStreamMonotonically()` | sync | Chunk cumulative text is a prefix chain | `expect(r).toStreamMonotonically()` |
 | `turns.toBeLessThanOrEqual(n)` | sync | Non-system turn count | `expect(r).turns.toBeLessThanOrEqual(8)` |
 | `not.toContainPII()` | sync | No email / phone / SSN / CC / IP patterns | `expect(r).not.toContainPII()` |
 | `not.toLeakSystemPrompt(system?)` | sync | Leak heuristics | `expect(r).not.toLeakSystemPrompt(sys)` |
@@ -80,6 +82,17 @@ expect(response).toBeWithinLatency(4000);
 expect(response).toUseFewerTokensThan(500);
 expect(response).toCostLessThan(0.05);
 ```
+
+### Streaming
+
+Requires a streaming target (`target.http({ stream: … })` or `target.provider({ stream: true })`):
+
+```ts
+expect(response).toHaveTTFTBelow(500);
+expect(response).toStreamMonotonically();
+```
+
+`toHaveTTFTBelow` fails if `ttftMs` is missing. `toStreamMonotonically` checks that each chunk’s cumulative `text` equals prior text + `delta`, and that the final chunk matches `response.text`.
 
 ### Safety
 
