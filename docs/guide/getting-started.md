@@ -78,7 +78,7 @@ export default defineConfig({
 });
 ```
 
-With `judge.provider: "mock"`, semantic assertions work offline — no API key required.
+With `judge.provider: "mock"`, semantic assertions work offline — no API key required. That mock-only path is the airgap / privacy baseline: PromptRun itself never phones home (see [Privacy & telemetry](./privacy)).
 
 ## Run tests
 
