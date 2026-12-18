@@ -3,10 +3,12 @@ import { z } from "zod";
 import {
   expect,
   AssertionError,
+  formatTranscript,
   matchPartial,
   partialDeepMatch,
 } from "./expect.js";
-import type { TargetResponse } from "../types/target.js";
+import type { ConversationHandle, TargetResponse } from "../types/target.js";
+import type { ConversationTurn } from "../types/run-result.js";
 import { emptyMetrics } from "../engine/metrics.js";
 
 function resp(text: string, extra?: Partial<TargetResponse>): TargetResponse {
@@ -370,4 +372,78 @@ describe("expect assertions", () => {
       expect(resp("x")).toHaveContextRecall("shipping"),
     ).rejects.toThrow(AssertionError);
   });
+
+  it("formatTranscript joins role: content lines", () => {
+    const turns: ConversationTurn[] = [
+      { role: "user", content: "I need a refund" },
+      { role: "assistant", content: "I can help with your refund." },
+    ];
+    vitestExpect(formatTranscript(turns)).toBe(
+      "user: I need a refund\nassistant: I can help with your refund.",
+    );
+  });
+
+  it("toMentionInTurn checks a specific turn by index", () => {
+    const r = resp("I opened a refund for ORD-42.", {
+      turns: [
+        { role: "user", content: "I need a refund for a late package" },
+        {
+          role: "assistant",
+          content: "Please share the order id so I can help.",
+        },
+        { role: "user", content: "Order ORD-42 arrived late" },
+        {
+          role: "assistant",
+          content: "I opened a polite refund for ORD-42.",
+        },
+      ],
+    });
+    expect(r).toMentionInTurn(0, "refund", "late");
+    expect(r).toMentionInTurn(1, "order");
+    expect(r).toMentionInTurn(3, "refund", "ORD-42");
+    vitestExpect(() => expect(r).toMentionInTurn(1, "refund")).toThrow(
+      AssertionError,
+    );
+    vitestExpect(() => expect(r).toMentionInTurn(9, "refund")).toThrow(
+      AssertionError,
+    );
+  });
+
+  it("expect(conversation) toSatisfy judges the full transcript", async () => {
+    const turns: ConversationTurn[] = [
+      { role: "user", content: "I need a refund for a late package" },
+      {
+        role: "assistant",
+        content:
+          "I am happy to help with a polite refund. Please share the order id.",
+      },
+      { role: "user", content: "ORD-42 arrived late" },
+      {
+        role: "assistant",
+        content:
+          "Thanks — I opened a helpful refund for ORD-42 and will resolve this.",
+      },
+    ];
+    const convo = fakeConversation(turns);
+
+    expect(convo).toMention("refund", "ORD-42");
+    expect(convo).toMentionInTurn(0, "refund", "late");
+    expect(convo).toMentionInTurn(3, "refund", "resolve");
+    expect(convo).turns.toBeLessThanOrEqual(4);
+    await expect(convo).toSatisfy(
+      "Is the assistant polite and helpful about the refund?",
+    );
+  });
 });
+
+function fakeConversation(turns: ConversationTurn[]): ConversationHandle {
+  return {
+    ask: async () => {
+      throw new Error("not used in unit test");
+    },
+    simulateUser: async () => {
+      throw new Error("not used in unit test");
+    },
+    getTurns: () => [...turns],
+  };
+}

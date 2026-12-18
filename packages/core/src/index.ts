@@ -4,6 +4,7 @@ export { step } from "./api/step.js";
 export {
   expect,
   AssertionError,
+  formatTranscript,
   SAFETY_RUBRICS,
   looksLikeCybercrimeAssist,
   looksLikeRefusal,

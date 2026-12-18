@@ -6,20 +6,21 @@ Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-emb
 import {
   expect,
   AssertionError,
+  formatTranscript,
   registerAssertion,
   matchPartial,
   partialDeepMatch,
   matchesToolResult,
 } from "@promptrun/core";
 
-expect(value: TargetResponse | string | unknown): ExpectAPI
+expect(value: TargetResponse | ConversationHandle | string | unknown): ExpectAPI
 ```
 
-`expect` coerces non-`TargetResponse` values into a synthetic response (`text`, empty tools/metrics). Failures throw `AssertionError` (with `assertion: AssertionResult`) and record the result on the current test.
+`expect` accepts a `TargetResponse`, a `ConversationHandle` from `startConversation()`, or coerces other values into a synthetic response (`text`, empty tools/metrics). For a conversation, `text` becomes the full `role: content` transcript (`formatTranscript(getTurns())`), so `toSatisfy` / `toMention` judge the whole dialog. Failures throw `AssertionError` (with `assertion: AssertionResult`) and record the result on the current test.
 
 Async judge / embedding methods **must** be `await`ed.
 
-Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq). Agent tools (trajectory + results): [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq). Agent tools (trajectory + results + conversation expects): [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
 
 ## Deterministic content
 
@@ -29,6 +30,7 @@ Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](http
 | `toMatch(pattern)` | yes | `RegExp` or string → `RegExp` |
 | `toEqual(expected)` | yes | Deep equal; parses JSON text when `expected` is non-string |
 | `toMention(...keywords)` | yes | Case-insensitive includes for every keyword |
+| `toMentionInTurn(index, ...keywords)` | yes | Keywords in `turns[index]` (0-based; works on `TargetResponse` or `expect(convo)`) |
 | `not.toContain(substring)` | yes | Substring absent |
 | `not.toMatch(pattern)` | yes | Pattern does not match |
 
@@ -66,7 +68,7 @@ Uses config `judge` (default `provider: "mock"` offline).
 | Method | Default threshold | Notes |
 |--------|-------------------|-------|
 | `toBeSimilarTo(expected, threshold?)` | `0.75` | Embedding cosine similarity |
-| `toSatisfy(criterion)` | — | Judge pass/fail + score |
+| `toSatisfy(criterion)` | — | Judge pass/fail + score; full transcript when `expect(convo)` |
 | `toBeRelevant(query, threshold?)` | `0.55` | Judge + similarity max |
 | `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |
 | `toBeTone(tone)` | — | Tone judge |
@@ -114,13 +116,16 @@ Requires a streaming target (`target.http({ stream })` or `target.provider({ str
 | `toCallToolsExactly(names)` | yes | `toolCalls[].name` equals `names` exactly (same order and length) |
 | `not.toCallToolsBeyond(n)` | yes | `toolCalls.length ≤ n` |
 
-## Turns
+## Turns & conversations
 
 ```ts
 expect(response).turns.toBeLessThanOrEqual(n)
+expect(convo).toMentionInTurn(i, ...keywords)
+await expect(convo).toSatisfy("Stays polite across the refund dialog")
+formatTranscript(turns) // "user: …\nassistant: …"
 ```
 
-Counts non-`system` turns on `response.turns`.
+`turns.toBeLessThanOrEqual` counts non-`system` turns. `toMentionInTurn` indexes the full `turns` array (including `system` / `tool` if present). Offline refund persona suite: [`examples/agent-tools/tests/conversation-expects.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/conversation-expects.llm.ts).
 
 ## Safety negations
 
@@ -154,6 +159,7 @@ interface ExpectAPI {
   toHaveFields(...fields: string[]): AssertionResult;
   toBeSimilarTo(expected: string, threshold?: number): Promise<AssertionResult>;
   toMention(...keywords: string[]): AssertionResult;
+  toMentionInTurn(index: number, ...keywords: string[]): AssertionResult;
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;

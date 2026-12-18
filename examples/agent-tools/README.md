@@ -19,6 +19,11 @@ Offline PromptRun suite for **agent tool-calling assertions** and **`mockTools`*
 
 - `mockTools({ name: () => fixed })` with `target.agent` / `target.http` (see `tests/mock-tools.llm.ts`)
 
+**Conversation expects (B4)**
+
+- `expect(convo).toSatisfy(...)` over the full multi-turn transcript
+- `toMentionInTurn(i, ...)` per-turn keywords (refund persona suite in `tests/conversation-expects.llm.ts`)
+
 ```bash
 pnpm install
 pnpm --filter agent-tools test

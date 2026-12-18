@@ -1,6 +1,6 @@
 # Assertions
 
-Use `expect(response)` on a `TargetResponse` from `ask()`, or on a string (coerced into a synthetic response). Failures throw `AssertionError` and record an `AssertionResult` on the test.
+Use `expect(response)` on a `TargetResponse` from `ask()`, a `ConversationHandle` from `startConversation()`, or a string (coerced into a synthetic response). Failures throw `AssertionError` and record an `AssertionResult` on the test.
 
 ```ts
 import { expect } from "@promptrun/core";
@@ -8,6 +8,10 @@ import { expect } from "@promptrun/core";
 expect(response).toMention("refund");
 expect(response).not.toContainPII();
 await expect(response).toSatisfy("Is polite and on-topic");
+
+// Full multi-turn transcript
+await expect(convo).toSatisfy("Stays polite while resolving the refund");
+expect(convo).toMentionInTurn(0, "refund");
 ```
 
 ## Assertion catalog
@@ -21,8 +25,9 @@ await expect(response).toSatisfy("Is polite and on-topic");
 | `toMatchSchema(schema)` | sync | Zod schema or JSON Schema | `expect(r).toMatchSchema(z.object({…}))` |
 | `toHaveFields(...fields)` | sync | JSON object has keys | `expect(r).toHaveFields("id", "status")` |
 | `toMention(...keywords)` | sync | Case-insensitive includes | `expect(r).toMention("refund", "30")` |
+| `toMentionInTurn(i, ...keywords)` | sync | Keywords in `turns[i]` (0-based) | `expect(convo).toMentionInTurn(1, "order")` |
 | `toBeSimilarTo(expected, threshold?)` | async | Embedding cosine similarity (default `0.75`) | `await expect(r).toBeSimilarTo(gold)` |
-| `toSatisfy(criterion)` | async | LLM / mock judge | `await expect(r).toSatisfy("Is polite")` |
+| `toSatisfy(criterion)` | async | LLM / mock judge (full transcript when `expect(convo)`) | `await expect(convo).toSatisfy("Is polite")` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |
 | `toBeFaithful(threshold?, contexts?)` | async | Judge RAG faithfulness — 1 call (default `0.5`) | `await expect(r).toBeFaithful()` |
@@ -188,6 +193,25 @@ await expect(response).toHaveContextRecall(
   0.5,
 );
 ```
+
+### Conversation-level (multi-turn)
+
+Pass a `ConversationHandle` from `startConversation()` to judge the **full transcript** (`role: content` lines via `formatTranscript`). `toMentionInTurn` indexes into `getTurns()` / `response.turns` (0-based).
+
+```ts
+const convo = support.startConversation();
+await convo.ask("I need a refund for a late package");
+await convo.ask("Order ORD-42");
+
+expect(convo).toMentionInTurn(0, "refund", "late");
+expect(convo).toMentionInTurn(3, "refund", "ORD-42");
+expect(convo).toMention("refund");
+await expect(convo).toSatisfy(
+  "Is the assistant polite and helpful about resolving the refund?",
+);
+```
+
+Also works on a `TargetResponse` that already carries `turns` (e.g. the last `ask` / `simulateUser` result). See [`examples/agent-tools/tests/conversation-expects.llm.ts`](../../examples/agent-tools/tests/conversation-expects.llm.ts).
 
 ### Semantic & judge
 

@@ -209,10 +209,14 @@ expect(first).toMention("refund");
 const second = await convo.ask("It arrived late");
 expect(second).turns.toBeLessThanOrEqual(8);
 
+// Conversation-level expects: full transcript + per-turn mentions
+expect(convo).toMentionInTurn(0, "refund");
+await expect(convo).toSatisfy("Stays polite while helping with the refund");
+
 console.log(convo.getTurns());
 ```
 
-With `target.agent`, later `convo.ask` / tool rounds see every earlier turn (including tool results). `getTurns()` returns the accumulated transcript.
+With `target.agent`, later `convo.ask` / tool rounds see every earlier turn (including tool results). `getTurns()` returns the accumulated transcript. Prefer `expect(convo)` when the quality criterion spans the whole dialog (not just the last reply).
 
 ### `simulateUser`
 
@@ -228,7 +232,8 @@ const last = await convo.simulateUser({
 });
 
 expect(last).turns.toBeLessThanOrEqual(8);
-await expect(last).toSatisfy("Helps resolve the refund request");
+await expect(convo).toSatisfy("Helps resolve the refund request");
+expect(convo).toMentionInTurn(1, "refund");
 ```
 
 ## Choosing a target
