@@ -97,6 +97,9 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
 - name: Record/replay example
   run: pnpm --filter record-replay test
 
+- name: RAG FAQ example
+  run: pnpm --filter rag-faq test
+
 - name: Upload reports
   if: always()
   uses: actions/upload-artifact@v4
@@ -105,6 +108,7 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
     path: |
       examples/support-bot/.promptrun/results/
       examples/record-replay/.promptrun/results/
+      examples/rag-faq/.promptrun/results/
     if-no-files-found: ignore
 ```
 
