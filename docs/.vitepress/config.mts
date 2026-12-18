@@ -62,6 +62,7 @@ export default defineConfig({
             { text: "Record & replay", link: "/guide/record-replay" },
             { text: "Visual runner", link: "/guide/visual-runner" },
             { text: "CI & GitHub Action", link: "/guide/ci" },
+            { text: "Privacy & telemetry", link: "/guide/privacy" },
             { text: "Python SDK", link: "/guide/python-sdk" },
           ],
         },

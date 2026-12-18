@@ -118,6 +118,22 @@ export type {
   RetrievedChunk,
   AskImage,
 } from "./types/run-result.js";
+export {
+  TRACE_SCHEMA_VERSION,
+  buildTraceFile,
+  exportTraceFile,
+  parseTraceFile,
+  TraceFileSchema,
+  PromptRunTraceSchema,
+  OtlpJsonTraceSchema,
+} from "./trace/export-trace.js";
+export type {
+  TraceFormat,
+  TraceExportOptions,
+  TraceFile,
+  PromptRunTrace,
+  OtlpJsonTrace,
+} from "./trace/export-trace.js";
 export type {
   PromptRunConfig,
   JudgeConfig,
@@ -126,6 +142,7 @@ export type {
   CloudConfig,
   BaselineConfig,
   ModelPriceConfig,
+  TraceConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,

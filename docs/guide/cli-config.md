@@ -8,6 +8,7 @@ promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--save-recordings] [--reporters <names...>]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
+              [--trace-file <path>] [--trace-format promptrun|otlp-json]
 promptrun comment-pr [--results <path>] [--dry-run] [--out <path>]
                      [--pr <n>] [--repo owner/name] [--title <text>] [--no-update]
 promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
@@ -23,8 +24,9 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 2. Discover `.llm.ts` / `.llm.js` under `testDir`  
 3. Run matching tests (tags, repeat, budget)  
 4. Write reporters + `.promptrun/results/{runId}.json` and `latest.json`  
-5. Optionally compare to `--baseline` (pass-rate / cost gates)  
-6. Optionally upload to cloud  
+5. Optionally write `--trace-file` (local JSON only; off by default)  
+6. Optionally compare to `--baseline` (pass-rate / cost gates)  
+7. Optionally upload to cloud  
 
 | Flag | Effect |
 |------|--------|
@@ -36,6 +38,8 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 | `--baseline <path>` | Compare this run to a saved RunResult JSON; fail on regression |
 | `--max-pass-rate-drop <n>` | Allowed absolute pass-rate drop vs baseline (`0`–`1`) |
 | `--max-cost-increase <n>` | Allowed relative cost increase vs baseline (e.g. `0.1` = +10%) |
+| `--trace-file <path>` | **Opt-in** local trace export (PromptRun or OTLP-ish JSON). No network; no global `TracerProvider` |
+| `--trace-format` | `promptrun` (default) or `otlp-json` |
 
 
 Exit codes: `failed` / `error` / baseline regression → `1`; `passed` / `flaky` / `skipped` → `0`.
@@ -118,6 +122,8 @@ export default defineConfig({
     // apiKey: "…"
   },
   reporters: ["json", "junit", "markdown", "html"],
+  // Opt-in local traces (inactive unless file is set; prefer --trace-file)
+  // trace: { file: ".promptrun/trace.json", format: "promptrun", maskPii: true },
   // plugins: ["./plugins/my-assert.ts"],
 });
 ```
@@ -141,7 +147,19 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `prices` | built-in `PRICE_TABLE` | USD / 1M token rates; overrides merge on top |
 | `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
 | `reporters` | all four | Report formats |
+| `trace.file` | — | Opt-in local trace path (CLI `--trace-file` wins) |
+| `trace.format` | `promptrun` | `promptrun` \| `otlp-json` |
+| `trace.maskPii` | `true` | Mask emails/phones/etc. in exported timeline |
 | `cloud.upload` | `results-only` | Upload payload mode |
+
+### Trace export (opt-in)
+
+```bash
+promptrun run --trace-file .promptrun/trace.json
+promptrun run --trace-file .promptrun/trace.otlp.json --trace-format otlp-json
+```
+
+Nothing is written unless you pass `--trace-file` (or set `trace.file`). Export is a pure JSON transform of the run timeline — see [Privacy](./privacy#opt-in-local-traces) and [RunResult](/api/run-result#trace-export). Schema check: `examples/support-bot/scripts/validate-trace.mjs`.
 
 ### Custom model prices
 

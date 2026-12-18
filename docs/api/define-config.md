@@ -11,6 +11,7 @@ import type {
   BudgetConfig,
   BaselineConfig,
   CloudConfig,
+  TraceConfig,
 } from "@promptrun/core";
 ```
 
@@ -57,11 +58,15 @@ export default defineConfig({
     upload: "results-only", // "none" | "results-only" | "full"
   },
   reporters: ["json", "junit", "markdown", "html"],
+  // Opt-in local traces — inactive unless `file` is set
+  // trace: { file: ".promptrun/trace.json", format: "promptrun", maskPii: true },
   plugins: undefined,
 });
 ```
 
 `baseline` supplies defaults for `promptrun run --baseline <path>` (pass-rate / cost regression). CLI `--max-pass-rate-drop` / `--max-cost-increase` override config. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
+
+`trace` is **opt-in**: no file is written unless `trace.file` or CLI `--trace-file` is set. Never registers a global OpenTelemetry `TracerProvider`.
 
 ### Field reference
 
@@ -84,6 +89,9 @@ export default defineConfig({
 | `cloud.endpoint` | `string` | `"http://127.0.0.1:4320"` |
 | `cloud.projectId` | `string` | `"default"` |
 | `reporters` | `string[]` | Names consumed by `@promptrun/reporters` |
+| `trace.file` | `string` | Opt-in local trace path (CLI `--trace-file` wins) |
+| `trace.format` | `"promptrun" \| "otlp-json"` | Default `promptrun` |
+| `trace.maskPii` | `boolean` | Default `true` |
 | `plugins` | `string[]` | Plugin module ids (optional) |
 
 ### Custom prices
