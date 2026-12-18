@@ -1,0 +1,46 @@
+# Example consumer workflow: shows how an app repo uses the official
+# PromptRun composite action after installing/building dependencies.
+# In a real consumer repo, skip the monorepo build and keep PromptRun
+# as a normal dependency (or pass `version` to the action to install it).
+name: Example consumer (PromptRun Action)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  promptrun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      # Consumer apps normally only need `pnpm install` (or npm install).
+      # This repo builds workspace packages first so the local CLI is available.
+      - name: Install and build PromptRun
+        run: |
+          pnpm install
+          pnpm build
+
+      - name: Run suite via official Action
+        id: promptrun
+        uses: ./actions/promptrun
+        with:
+          working-directory: examples/support-bot
+          reporters: json junit markdown html
+          artifact-name: example-consumer-promptrun-reports
+
+      - name: Show Action outputs
+        if: always()
+        run: |
+          echo "exit-code=${{ steps.promptrun.outputs.exit-code }}"
+          echo "results-path=${{ steps.promptrun.outputs.results-path }}"

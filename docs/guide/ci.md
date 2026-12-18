@@ -2,9 +2,9 @@
 
 PromptRun fits standard Node CI: install, build, run suites, upload artifacts. Flaky tests exit `0` by default — tighten `passRate` if you want soft failures to fail the job.
 
-## GitHub Actions example
+## Official GitHub Action
 
-This matches the workflow in this repository (`.github/workflows/promptrun.yml`):
+Use the in-repo composite action [`actions/promptrun`](https://github.com/WizardsLabs/promptrun/tree/main/actions/promptrun) to run suites, upload reports, and fail the job from PromptRun’s exit code.
 
 ```yaml
 name: PromptRun
@@ -20,50 +20,90 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
+          cache: npm
 
-      - name: Install
-        run: pnpm install
+      - run: npm ci
 
-      - name: Build
-        run: pnpm build
-
-      - name: Unit tests (core)
-        run: pnpm --filter @promptrun/core test
-
-      - name: Example suite
-        run: pnpm --filter support-bot test
-
-      - name: Build runner UI
-        run: pnpm build:ui
-
-      - name: Upload reports
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: PromptRun
+        uses: WizardsLabs/promptrun/actions/promptrun@main
         with:
-          name: promptrun-reports
-          path: examples/support-bot/.promptrun/results/
-          if-no-files-found: ignore
-
-      - name: Record to cloud (optional)
-        if: ${{ env.PROMPTRUN_CLOUD_TOKEN != '' }}
-        working-directory: examples/support-bot
-        run: pnpm exec promptrun run --record
-        env:
-          PROMPTRUN_CLOUD_TOKEN: ${{ secrets.PROMPTRUN_CLOUD_TOKEN }}
-          PROMPTRUN_CLOUD_URL: ${{ secrets.PROMPTRUN_CLOUD_URL }}
+          working-directory: .
+          args: --tag smoke
+          reporters: json junit markdown html
 ```
 
-## Minimal consumer project
+Pin to a tag or commit SHA in production (`@v1`, `@<sha>`) once you depend on a release.
 
-If PromptRun is a dependency of your app (not this monorepo):
+### Inputs
+
+| Input | Default | Description |
+|-------|---------|-------------|
+| `working-directory` | `.` | Directory with `promptrun.config.ts` / tests |
+| `args` | _(empty)_ | Extra flags for `promptrun run` (e.g. `--tag smoke`) |
+| `reporters` | _(config)_ | Space-separated reporters: `json`, `junit`, `markdown`, `html` |
+| `version` | _(empty)_ | Install `@promptrun/{cli,core,reporters}@<version>` before running |
+| `package-manager` | `npm` | `npm`, `pnpm`, `yarn`, or `bun` (only when `version` is set) |
+| `results-path` | `.promptrun/results` | Results dir relative to `working-directory` |
+| `upload-artifact` | `true` | Upload reports as a workflow artifact |
+| `artifact-name` | `promptrun-reports` | Artifact name |
+
+### Outputs
+
+| Output | Description |
+|--------|-------------|
+| `exit-code` | `0` if passed / flaky; `1` if failed / error |
+| `results-path` | Absolute path to the results directory |
+
+The Action fails the step when `exit-code` is non-zero, and still uploads artifacts (`if: always()`).
+
+### Install modes
+
+1. **Already a dependency** (recommended) — install your app as usual; leave `version` empty. The Action finds `node_modules/.bin/promptrun`.
+2. **Action installs PromptRun** — set `version: "1.0.0"` (or another published version) and optionally `package-manager: pnpm`.
+
+### Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | All tests passed, or only flaky soft-fails (`passRate` met) |
+| `1` | Failed or errored suite (`status` is `failed` / `error`) |
+
+## Example consumer workflow
+
+This repository ships a runnable example at [`.github/workflows/example-consumer.yml`](https://github.com/WizardsLabs/promptrun/blob/main/.github/workflows/example-consumer.yml). It builds the monorepo, then invokes the Action against `examples/support-bot`:
+
+```yaml
+- name: Run suite via official Action
+  uses: ./actions/promptrun
+  with:
+    working-directory: examples/support-bot
+    reporters: json junit markdown html
+    artifact-name: example-consumer-promptrun-reports
+```
+
+In your own app, replace `./actions/promptrun` with `WizardsLabs/promptrun/actions/promptrun@main` (or a pinned ref) and point `working-directory` at your suite root.
+
+## Monorepo workflow (this repository)
+
+The framework’s own CI still builds packages and runs unit tests explicitly (`.github/workflows/promptrun.yml`). Prefer the Action for **consumer** jobs; keep package builds in the framework workflow.
+
+```yaml
+- name: Example suite
+  run: pnpm --filter support-bot test
+
+- name: Upload reports
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: promptrun-reports
+    path: examples/support-bot/.promptrun/results/
+    if-no-files-found: ignore
+```
+
+## Minimal consumer project (without the Action)
 
 ```yaml
 - name: PromptRun suite
@@ -87,5 +127,6 @@ If PromptRun is a dependency of your app (not this monorepo):
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
 | Cloud | Gate `--record` on `PROMPTRUN_CLOUD_TOKEN` so forks don’t fail |
+| Action | Pin the Action ref; use `args: --tag smoke` on PRs |
 
 See [CLI & config](./cli-config) for upload modes and [Judge & embeddings](./judge-embeddings) for offline vs live judges.
