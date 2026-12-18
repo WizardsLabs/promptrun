@@ -330,3 +330,99 @@ export function adaptEngineRun(raw: EngineRunResult | RunResult): RunResult {
     totals,
   };
 }
+
+/** True when the payload is a core/engine run (or already-adapted UI run). */
+export function tryAdaptEngineRun(raw: unknown): RunResult | null {
+  if (!raw || typeof raw !== "object") return null;
+  if ("error" in raw && !("suites" in raw)) return null;
+  try {
+    return adaptEngineRun(raw as EngineRunResult | RunResult);
+  } catch {
+    return null;
+  }
+}
+
+/** Patch a case status to `running` while a live rerun is in flight. */
+export function markTestRunning(
+  run: RunResult,
+  testId: string,
+): RunResult {
+  return {
+    ...run,
+    status: "running",
+    suites: run.suites.map((suite) => ({
+      ...suite,
+      tests: suite.tests.map((t) =>
+        t.id === testId ? { ...t, status: "running" as const } : t,
+      ),
+    })),
+  };
+}
+
+/** Merge a single-case result into the previous UI run (preserve siblings). */
+export function mergeSingleCaseRun(
+  previous: RunResult,
+  next: RunResult,
+  testId: string,
+): RunResult {
+  const nextCase = next.suites
+    .flatMap((s) => s.tests)
+    .find((t) => t.id === testId);
+
+  if (!nextCase) {
+    return next.suites.some((s) => s.tests.length > 0) ? next : previous;
+  }
+
+  let found = false;
+  const suites = previous.suites.map((suite) => ({
+    ...suite,
+    tests: suite.tests.map((t) => {
+      if (t.id !== testId) return t;
+      found = true;
+      return nextCase;
+    }),
+  }));
+
+  if (!found) {
+    const suiteName = nextCase.suite;
+    const existing = suites.find((s) => s.name === suiteName);
+    if (existing) {
+      existing.tests = [...existing.tests, nextCase];
+    } else {
+      suites.push({ name: suiteName, tests: [nextCase] });
+    }
+  }
+
+  const all = suites.flatMap((s) => s.tests);
+  const passed = all.filter((t) => t.status === "passed").length;
+  const failed = all.filter((t) => t.status === "failed").length;
+  const flaky = all.filter((t) => t.status === "flaky").length;
+  const pending = all.filter(
+    (t) => t.status === "pending" || t.status === "running",
+  ).length;
+
+  return {
+    ...previous,
+    id: next.id,
+    startedAt: next.startedAt,
+    finishedAt: next.finishedAt,
+    status:
+      failed > 0
+        ? "failed"
+        : flaky > 0
+          ? "flaky"
+          : pending > 0
+            ? "pending"
+            : "passed",
+    suites,
+    totals: {
+      passed,
+      failed,
+      flaky,
+      pending,
+      costUsd: all.reduce((s, t) => s + t.metrics.costUsd, 0),
+      judgeCostUsd: all.reduce((s, t) => s + (t.metrics.judgeCostUsd ?? 0), 0),
+      latencyMs: all.reduce((s, t) => s + t.metrics.latencyMs, 0),
+    },
+  };
+}

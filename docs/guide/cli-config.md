@@ -119,9 +119,11 @@ Engine routes:
 | `GET /api/suites` | Discovered suites (catalog; `?reload=1` forces reload) |
 | `GET /api/watch` | Watch status (generation, files, roots) |
 | `POST /api/run` | Run all / filtered |
-| `POST /api/run/:testId` | Run one test |
+| `POST /api/run/:testId` | Run one test (404 if id unknown); broadcasts SSE while running |
 | `GET /api/runs/latest` | Latest `RunResult` (includes `watchMode`) |
 | `GET /api/events` | SSE timeline + `suites:reload` |
+
+The visual runner proxies `POST /api/run/:testId` and `GET /api/events` same-origin so the browser can **Rerun** a case with live progress. See [Visual runner — Live single-case rerun](./visual-runner#live-single-case-rerun) and `pnpm --filter support-bot smoke:rerun`.
 
 If the UI package cannot be resolved, the CLI prints the one-liner to start it manually (`pnpm --filter @promptrun/runner-ui serve` / `dev`). Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
 

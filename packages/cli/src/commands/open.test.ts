@@ -5,10 +5,77 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { openCommand } from "./open.js";
 import { resolveRunnerUiDir } from "./resolve-runner-ui.js";
 import { waitForHttpOk } from "./launch-ui.js";
+import { stableTestId } from "@promptrun/core";
+import { request as httpRequest } from "node:http";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..", "..", "..");
 const supportBot = join(repoRoot, "examples", "support-bot");
+
+/** SSE via node:http so undici fetch POST is not blocked by a held connection. */
+function collectSseEvents(
+  engineUrl: string,
+  minEvents: number,
+  timeoutMs = 15_000,
+): Promise<Array<{ type?: string; testId?: string; message?: string }>> {
+  const url = new URL("/api/events", engineUrl);
+  const events: Array<{ type?: string; testId?: string; message?: string }> = [];
+
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      req.destroy();
+      reject(new Error(`SSE timeout after ${events.length} events`));
+    }, timeoutMs);
+
+    const req = httpRequest(
+      {
+        hostname: url.hostname,
+        port: url.port,
+        path: url.pathname,
+        method: "GET",
+        headers: { Accept: "text/event-stream" },
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          clearTimeout(timer);
+          reject(new Error(`SSE status ${res.statusCode}`));
+          return;
+        }
+        let buffer = "";
+        res.on("data", (chunk: Buffer) => {
+          buffer += chunk.toString("utf8");
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() ?? "";
+          for (const block of parts) {
+            const line = block.split("\n").find((l) => l.startsWith("data: "));
+            if (!line) continue;
+            try {
+              events.push(JSON.parse(line.slice(6)) as (typeof events)[number]);
+            } catch {
+              /* ignore */
+            }
+          }
+          if (events.length >= minEvents) {
+            clearTimeout(timer);
+            req.destroy();
+            resolve(events);
+          }
+        });
+        res.on("error", (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+      },
+    );
+    req.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    req.end();
+  });
+}
+
+
 
 describe("resolveRunnerUiDir", () => {
   it("finds packages/runner-ui from the monorepo root", () => {
@@ -149,4 +216,70 @@ describe("openCommand engine", () => {
       await result.close();
     }
   }, 20_000);
+
+  it("streams SSE and reruns a single case via POST /api/run/:testId", async () => {
+    const port = 18433;
+    const result = await openCommand({
+      cwd: supportBot,
+      port,
+      ui: false,
+      openBrowser: false,
+      watch: false,
+    });
+
+    try {
+      const ok = await waitForHttpOk(result.engineHealthUrl, {
+        timeoutMs: 5_000,
+        intervalMs: 100,
+      });
+      expect(ok).toBe(true);
+
+      // Prefer a known support-bot case id — avoid GET /api/suites first under Vitest,
+      // where a second loadTestFiles() can see an empty registry (query-bust ignored).
+      const testId = stableTestId(
+        "Support agent tools",
+        "fn target captures tool calls",
+      );
+
+      const ssePromise = collectSseEvents(result.engineUrl, 3);
+      await new Promise((r) => setTimeout(r, 100));
+
+      const runRes = await fetch(
+        `${result.engineUrl}/api/run/${encodeURIComponent(testId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        },
+      );
+      expect(runRes.status).toBe(200);
+      const runBody = (await runRes.json()) as {
+        id: string;
+        schemaVersion: string;
+        suites: Array<{ tests: Array<{ id: string }> }>;
+      };
+      expect(runBody.schemaVersion).toBe("1.0.0");
+      expect(
+        runBody.suites.some((s) => s.tests.some((t) => t.id === testId)),
+      ).toBe(true);
+
+      const events = await ssePromise;
+      expect(events.length).toBeGreaterThanOrEqual(1);
+      expect(
+        events.some((e) => e.type === "log" || e.type === "test:start"),
+      ).toBe(true);
+
+      const missing = await fetch(
+        `${result.engineUrl}/api/run/${encodeURIComponent("no-such-test-id")}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        },
+      );
+      expect(missing.status).toBe(404);
+    } finally {
+      await result.close();
+    }
+  }, 60_000);
 });

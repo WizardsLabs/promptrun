@@ -7,6 +7,7 @@
   "scripts": {
     "test": "promptrun run",
     "test:record": "promptrun run --record",
+    "smoke:rerun": "node ./scripts/rerun-smoke.mjs",
     "test:trace": "promptrun run --trace-file .promptrun/trace.json --trace-format promptrun && promptrun run --trace-file .promptrun/trace.otlp.json --trace-format otlp-json && node scripts/validate-trace.mjs .promptrun/trace.json .promptrun/trace.otlp.json"
   },
   "dependencies": {

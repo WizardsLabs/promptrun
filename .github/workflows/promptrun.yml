@@ -44,6 +44,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Live single-case rerun smoke (SSE)
+        run: pnpm --filter support-bot smoke:rerun
+
       - name: Trace export example (opt-in, offline)
         run: pnpm --filter support-bot test:trace
 
