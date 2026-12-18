@@ -87,6 +87,21 @@ export interface ExpectAPI {
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  /**
+   * Deterministic RAG: fraction of answer tokens that also appear in contexts.
+   * Uses `response.contexts` / `response.retrieved`, or an explicit override list.
+   */
+  toHaveContextOverlap(
+    threshold?: number,
+    contexts?: string[],
+  ): AssertionResult;
+  /**
+   * Deterministic RAG citation check: answer must include distinctive terms
+   * (and optionally a contiguous quote) from retrieved contexts.
+   */
+  toCiteContext(
+    options?: { minTerms?: number; contexts?: string[] } | string[],
+  ): AssertionResult;
   toBeTone(tone: string): Promise<AssertionResult>;
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
@@ -283,6 +298,91 @@ export function expect(value: unknown): ExpectAPI {
           : fail("toBeGroundedIn", result.rationale || "Not grounded", {
               score: result.score,
             }),
+      );
+    },
+
+    toHaveContextOverlap(threshold = 0.15, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commit(
+          fail(
+            "toHaveContextOverlap",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const answerTokens = tokenize(text);
+      if (answerTokens.size === 0) {
+        return commit(
+          fail("toHaveContextOverlap", "Answer has no tokens to overlap", {
+            expected: threshold,
+            actual: 0,
+          }),
+        );
+      }
+      const contextTokens = tokenize(corpus.join("\n"));
+      let shared = 0;
+      for (const t of answerTokens) {
+        if (contextTokens.has(t)) shared += 1;
+      }
+      const score = shared / answerTokens.size;
+      return commit(
+        score >= threshold
+          ? pass("toHaveContextOverlap", {
+              score,
+              expected: threshold,
+              actual: score,
+            })
+          : fail(
+              "toHaveContextOverlap",
+              `Context overlap ${score.toFixed(3)} < ${threshold}`,
+              { score, expected: threshold, actual: score },
+            ),
+      );
+    },
+
+    toCiteContext(options) {
+      const opts = Array.isArray(options)
+        ? { contexts: options }
+        : (options ?? {});
+      const minTerms = opts.minTerms ?? 2;
+      const corpus = resolveContexts(response, opts.contexts);
+      if (corpus.length === 0) {
+        return commit(
+          fail(
+            "toCiteContext",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const answerLower = text.toLowerCase();
+      const distinctive = distinctiveTerms(corpus);
+      const hits = distinctive.filter((term) =>
+        answerLower.includes(term.toLowerCase()),
+      );
+      const quoteHit = corpus.some((chunk) => {
+        const snippet = longestCiteSnippet(chunk);
+        return snippet.length >= 12 && answerLower.includes(snippet.toLowerCase());
+      });
+      const ok = hits.length >= minTerms || quoteHit;
+      return commit(
+        ok
+          ? pass("toCiteContext", {
+              expected: { minTerms },
+              actual: { hits: hits.length, quoteHit, sampleHits: hits.slice(0, 5) },
+            })
+          : fail(
+              "toCiteContext",
+              `Expected ≥${minTerms} context terms (or a quote) in the answer; found ${hits.length}`,
+              {
+                expected: { minTerms },
+                actual: {
+                  hits: hits.length,
+                  quoteHit,
+                  missingSample: distinctive.slice(0, 8),
+                },
+              },
+            ),
       );
     },
 
@@ -498,6 +598,124 @@ function safeJson(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** Collect context strings from TargetResponse and optional overrides. */
+function resolveContexts(
+  response: TargetResponse,
+  override?: string[],
+): string[] {
+  if (override && override.length > 0) return override;
+  const fromContexts = response.contexts ?? [];
+  const fromRetrieved = (response.retrieved ?? []).map((c) => c.text);
+  return [...fromContexts, ...fromRetrieved].filter(
+    (s) => typeof s === "string" && s.trim().length > 0,
+  );
+}
+
+const STOPWORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "in",
+  "on",
+  "at",
+  "to",
+  "for",
+  "of",
+  "is",
+  "are",
+  "was",
+  "were",
+  "be",
+  "been",
+  "being",
+  "with",
+  "by",
+  "from",
+  "as",
+  "that",
+  "this",
+  "these",
+  "those",
+  "it",
+  "its",
+  "you",
+  "your",
+  "we",
+  "our",
+  "they",
+  "their",
+  "can",
+  "may",
+  "will",
+  "would",
+  "should",
+  "could",
+  "not",
+  "no",
+  "yes",
+  "if",
+  "then",
+  "than",
+  "into",
+  "about",
+  "over",
+  "under",
+  "also",
+  "any",
+  "all",
+  "each",
+  "other",
+  "such",
+  "only",
+  "same",
+  "so",
+  "too",
+  "very",
+  "just",
+  "have",
+  "has",
+  "had",
+  "do",
+  "does",
+  "did",
+  "done",
+]);
+
+function tokenize(text: string): Set<string> {
+  const tokens = text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/i)
+    .filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+  return new Set(tokens);
+}
+
+/** Prefer longer content words from contexts for citation matching. */
+function distinctiveTerms(contexts: string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const chunk of contexts) {
+    for (const t of tokenize(chunk)) {
+      if (t.length < 4) continue;
+      counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[0].length - a[0].length || b[1] - a[1])
+    .map(([t]) => t);
+}
+
+/** Longest whitespace-normalized snippet suitable as a quote check. */
+function longestCiteSnippet(chunk: string): string {
+  const normalized = chunk.replace(/\s+/g, " ").trim();
+  if (normalized.length <= 48) return normalized;
+  // Prefer a mid-length window from the start of a sentence-ish segment
+  const words = normalized.split(" ");
+  if (words.length <= 6) return normalized;
+  return words.slice(0, 8).join(" ");
 }
 
 function deepEqual(a: unknown, b: unknown): boolean {

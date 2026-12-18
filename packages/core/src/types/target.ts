@@ -1,4 +1,11 @@
-import type { ConversationTurn, Metrics, ToolCall } from "./run-result.js";
+import type {
+  ConversationTurn,
+  Metrics,
+  RetrievedChunk,
+  ToolCall,
+} from "./run-result.js";
+
+export type { RetrievedChunk } from "./run-result.js";
 
 export interface AskOptions {
   system?: string;
@@ -26,6 +33,13 @@ export interface TargetResponse {
   turns: ConversationTurn[];
   /** Wall-clock latency for this ask */
   latencyMs: number;
+  /**
+   * Retrieved context passages used to answer (RAG).
+   * Prefer plain strings when ids are not needed; use `retrieved` for id+text.
+   */
+  contexts?: string[];
+  /** Retrieved chunks with stable ids (RAG). */
+  retrieved?: RetrievedChunk[];
 }
 
 export interface SimulateUserOptions {
