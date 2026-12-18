@@ -10,6 +10,8 @@ Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and co
 import {
   RunResultSchema,
   RUN_RESULT_SCHEMA_VERSION,
+  compareBaseline,
+  compareToBaselineFile,
 } from "@promptrun/core";
 import type {
   RunResult,
@@ -167,6 +169,10 @@ The engine writes:
 
 - `.promptrun/results/{runId}.json`
 - `.promptrun/results/latest.json`
+
+## Baseline compare
+
+`compareBaseline(current, baseline, thresholds?)` / `compareToBaselineFile(current, { baselinePath, … })` gate a fresh result against a saved RunResult (pass-rate drop and cost increase). Used by `promptrun run --baseline`. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
 
 ## Reporters (`@promptrun/reporters`)
 
