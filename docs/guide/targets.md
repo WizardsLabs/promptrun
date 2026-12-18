@@ -25,7 +25,7 @@ interface AskOptions {
 }
 ```
 
-`TargetResponse` includes `text`, `toolCalls`, `turns`, `latencyMs`, and `metrics` (tokens, cost). Streaming targets also set `ttftMs` (time to first token) and `streamChunks` (ordered deltas).
+`TargetResponse` includes `text`, `toolCalls`, `turns`, `latencyMs`, and `metrics` (tokens, cost). Streaming targets also set `ttftMs` (time to first token) and `streamChunks` (ordered deltas). For RAG apps, attach optional `contexts: string[]` and/or `retrieved: { id, text }[]` — see [RAG testing](./rag).
 
 ## HTTP — `target.http`
 
@@ -52,8 +52,8 @@ const response = await support.ask("Can I return this?");
 |--------|---------|
 | `url` | Endpoint |
 | `input` | Map prompt → JSON body |
-| `output` | Map response JSON → assistant text |
-| `mockReply` | Used when fetch fails or for offline runs |
+| `output` | Map response JSON → assistant text, or `{ text, contexts?, retrieved? }` for RAG |
+| `mockReply` | Used when fetch fails or for offline runs (same return shape as `output`) |
 | `headers` / `method` | Request shape |
 | `stream` | `true` (auto), `"sse"`, or `"ndjson"` — consume a chunked body |
 | `streamOutput` | Map a parsed stream event → text delta (defaults to OpenAI-style) |
@@ -91,6 +91,7 @@ const refund = target.fn({
       return {
         text: "Opening a refund ticket.",
         toolCalls: [{ name: "create_ticket", arguments: { type: "refund" } }],
+        // RAG: also allowed — contexts / retrieved on the same object
       };
     }
     return { text: "How can I help?" };

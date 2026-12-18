@@ -118,4 +118,63 @@ describe("expect assertions", () => {
       AssertionError,
     );
   });
+
+  it("toHaveContextOverlap uses response contexts", () => {
+    const r = resp(
+      "You may request a refund within 30 days with your receipt.",
+      {
+        contexts: [
+          "Refund policy: customers may request a refund within 30 days when they keep the receipt.",
+        ],
+      },
+    );
+    expect(r).toHaveContextOverlap(0.3);
+    vitestExpect(() =>
+      expect(
+        resp("Totally unrelated astronomy facts about nebulae.", {
+          contexts: ["Refund policy: customers may request a refund."],
+        }),
+      ).toHaveContextOverlap(0.5),
+    ).toThrow(AssertionError);
+  });
+
+  it("toHaveContextOverlap accepts explicit contexts override", () => {
+    expect(resp("shipping takes three business days")).toHaveContextOverlap(
+      0.4,
+      ["Standard shipping takes three business days after payment clears."],
+    );
+  });
+
+  it("toCiteContext checks distinctive terms from retrieved chunks", () => {
+    const r = resp(
+      "Per doc faq-returns, refunds are available within thirty days.",
+      {
+        retrieved: [
+          {
+            id: "faq-returns",
+            text: "Refunds are available within thirty days of purchase for unused items.",
+          },
+        ],
+      },
+    );
+    expect(r).toCiteContext({ minTerms: 2 });
+    vitestExpect(() =>
+      expect(
+        resp("Hello there.", {
+          contexts: [
+            "Photovoltaic inverters require torque specifications during installation.",
+          ],
+        }),
+      ).toCiteContext({ minTerms: 2 }),
+    ).toThrow(AssertionError);
+  });
+
+  it("toCiteContext / toHaveContextOverlap fail without contexts", () => {
+    vitestExpect(() => expect(resp("hi")).toCiteContext()).toThrow(
+      AssertionError,
+    );
+    vitestExpect(() => expect(resp("hi")).toHaveContextOverlap()).toThrow(
+      AssertionError,
+    );
+  });
 });

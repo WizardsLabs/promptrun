@@ -8,15 +8,24 @@ import type {
 import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
 
+export type FnHandlerResult =
+  | string
+  | {
+      text: string;
+      toolCalls?: ToolCall[];
+      raw?: unknown;
+      /** RAG context passages attached to the response */
+      contexts?: string[];
+      /** RAG chunks with ids */
+      retrieved?: Array<{ id: string; text: string }>;
+    };
+
 export interface FnTargetOptions {
   name?: string;
   handler: (
     prompt: string,
     options?: AskOptions & { history?: ConversationTurn[] },
-  ) =>
-    | Promise<string | { text: string; toolCalls?: ToolCall[]; raw?: unknown }>
-    | string
-    | { text: string; toolCalls?: ToolCall[]; raw?: unknown };
+  ) => Promise<FnHandlerResult> | FnHandlerResult;
 }
 
 export function createFnTarget(opts: FnTargetOptions): TargetHandle {
@@ -34,11 +43,17 @@ export function createFnTarget(opts: FnTargetOptions): TargetHandle {
     const toolCalls =
       typeof result === "string" ? [] : (result.toolCalls ?? []);
     const raw = typeof result === "string" ? undefined : result.raw;
+    const contexts =
+      typeof result === "string" ? undefined : result.contexts;
+    const retrieved =
+      typeof result === "string" ? undefined : result.retrieved;
     return {
       text,
       raw,
       latencyMs,
       toolCalls,
+      contexts,
+      retrieved,
       turns: [
         ...history,
         { role: "user", content: prompt },

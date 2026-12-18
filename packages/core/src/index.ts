@@ -15,7 +15,9 @@ export {
 } from "./targets/index.js";
 export type {
   HttpTargetOptions,
+  HttpMappedOutput,
   FnTargetOptions,
+  FnHandlerResult,
   ProviderTargetOptions,
   AgentTargetOptions,
   StreamFormat,
@@ -73,6 +75,7 @@ export type {
   TimelineEvent,
   ToolCall,
   ConversationTurn,
+  RetrievedChunk,
 } from "./types/run-result.js";
 export type {
   PromptRunConfig,

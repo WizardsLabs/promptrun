@@ -48,6 +48,7 @@ export default defineConfig({
             { text: "Writing tests", link: "/guide/writing-tests" },
             { text: "Targets", link: "/guide/targets" },
             { text: "Assertions", link: "/guide/assertions" },
+            { text: "RAG testing", link: "/guide/rag" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
           ],
         },

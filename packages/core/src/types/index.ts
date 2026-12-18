@@ -2,6 +2,7 @@ export type {
   AssertionResult,
   ConversationTurn,
   Metrics,
+  RetrievedChunk,
   RunResult,
   RunStatus,
   SuiteResult,

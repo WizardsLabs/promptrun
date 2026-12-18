@@ -22,6 +22,12 @@ export interface ToolCall {
   result?: unknown;
 }
 
+/** Retrieved document/chunk for RAG (optional id for citation). */
+export interface RetrievedChunk {
+  id: string;
+  text: string;
+}
+
 export interface ConversationTurn {
   role: "user" | "assistant" | "system" | "tool";
   content: string;
@@ -68,6 +74,10 @@ export interface TestResult {
   metrics: Metrics;
   error?: string;
   turns?: ConversationTurn[];
+  /** RAG contexts from the last TargetResponse (optional; additive in 1.0.0). */
+  contexts?: string[];
+  /** RAG retrieved chunks from the last TargetResponse (optional; additive in 1.0.0). */
+  retrieved?: RetrievedChunk[];
   passRate?: number;
   repeats?: number;
 }
@@ -158,6 +168,11 @@ const TimelineEventSchema = z.object({
   data: z.unknown().optional(),
 });
 
+const RetrievedChunkSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+});
+
 const TestResultSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -169,6 +184,8 @@ const TestResultSchema = z.object({
   metrics: MetricsSchema,
   error: z.string().optional(),
   turns: z.array(ConversationTurnSchema).optional(),
+  contexts: z.array(z.string()).optional(),
+  retrieved: z.array(RetrievedChunkSchema).optional(),
   passRate: z.number().optional(),
   repeats: z.number().optional(),
 });
