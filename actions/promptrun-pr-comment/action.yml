@@ -29,16 +29,16 @@ inputs:
     required: false
     default: "PromptRun"
   github-token:
-    description: Token with `pull-requests: write` (defaults to GITHUB_TOKEN)
+    description: "Token with pull-requests write permission (defaults to GITHUB_TOKEN)"
     required: false
-    default: ${{ github.token }}
+    default: "${{ github.token }}"
 
 outputs:
   body-path:
     description: Path to the written Markdown comment body
     value: ${{ steps.post.outputs.body-path }}
   action:
-    description: `dry-run`, `created`, or `updated`
+    description: "dry-run, created, or updated"
     value: ${{ steps.post.outputs.action }}
 
 runs:
