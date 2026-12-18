@@ -33,6 +33,8 @@ const TimelineEventSchema = z.object({
     "log",
     "ask",
     "stream:chunk",
+    "tool:call",
+    "tool:result",
     "suites:reload",
   ]),
   suite: z.string().optional(),
