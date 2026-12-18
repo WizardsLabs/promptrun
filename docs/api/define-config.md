@@ -45,6 +45,10 @@ export default defineConfig({
     maxPassRateDrop: 0, // any drop vs --baseline fails
     maxCostIncrease: 0, // any cost increase fails
   },
+  prices: {
+    // Optional: merge over built-in PRICE_TABLE (USD per 1M tokens)
+    // "acme-xl": { prompt: 10, completion: 30 },
+  },
   cloud: {
     enabled: undefined,
     projectId: "default",
@@ -75,11 +79,32 @@ export default defineConfig({
 | `budget.maxCostUsd` | `number` | Abort run when cumulative cost exceeds |
 | `baseline.maxPassRateDrop` | `number` | `0` — allowed absolute pass-rate drop vs `--baseline` |
 | `baseline.maxCostIncrease` | `number` | `0` — allowed relative cost increase vs baseline |
+| `prices` | `Record<string, { prompt, completion }>` | Merged over built-in `PRICE_TABLE` (USD / 1M tokens) |
 | `cloud.upload` | `"none" \| "results-only" \| "full"` | `"results-only"` |
 | `cloud.endpoint` | `string` | `"http://127.0.0.1:4320"` |
 | `cloud.projectId` | `string` | `"default"` |
 | `reporters` | `string[]` | Names consumed by `@promptrun/reporters` |
 | `plugins` | `string[]` | Plugin module ids (optional) |
+
+### Custom prices
+
+Provider list prices change faster than package releases. Pass `prices` to override or extend the built-in table without republishing:
+
+```ts
+export default defineConfig({
+  prices: {
+    "acme-xl": { prompt: 10, completion: 30 },
+    "gpt-4o-mini": { prompt: 0.1, completion: 0.4 }, // override built-in
+  },
+});
+```
+
+- Values are **USD per 1M tokens** (`prompt` / `completion`).
+- Your keys **merge over** `PRICE_TABLE`; longer substring matches still win (e.g. `gpt-4o-mini` over `gpt-4o`).
+- Models that do not match any key fall back to `default` and emit a **one-time console warning** suggesting you add them under `prices`.
+- The runner installs the merged table for the duration of `runTests` (targets + judge cost estimates).
+
+Runnable example: [`examples/support-bot/tests/custom-prices.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/custom-prices.llm.ts) with prices in [`promptrun.config.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/promptrun.config.ts).
 
 `DEFAULT_CONFIG` is `defineConfig({})`.
 

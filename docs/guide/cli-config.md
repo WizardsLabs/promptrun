@@ -90,6 +90,8 @@ export default defineConfig({
     maxPassRateDrop: 0, // any drop vs --baseline fails
     maxCostIncrease: 0.1, // allow +10% spend
   },
+  // Optional: custom / updated model prices (USD per 1M tokens), merged over PRICE_TABLE
+  // prices: { "acme-xl": { prompt: 10, completion: 30 } },
   cloud: {
     enabled: false,
     projectId: "default",
@@ -118,9 +120,23 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `budget.maxCostUsd` | — | Skip remaining tests when exceeded |
 | `baseline.maxPassRateDrop` | `0` | Allowed pass-rate drop when using `--baseline` |
 | `baseline.maxCostIncrease` | `0` | Allowed relative cost increase vs baseline |
+| `prices` | built-in `PRICE_TABLE` | USD / 1M token rates; overrides merge on top |
 | `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
 | `reporters` | all four | Report formats |
 | `cloud.upload` | `results-only` | Upload payload mode |
+
+### Custom model prices
+
+```ts
+export default defineConfig({
+  prices: {
+    "acme-xl": { prompt: 10, completion: 30 },
+    "gpt-4o-mini": { prompt: 0.1, completion: 0.4 },
+  },
+});
+```
+
+Unknown model ids warn once and fall back to the `default` rate. Full details: [defineConfig](/api/define-config#custom-prices). Offline demo: `examples/support-bot/tests/custom-prices.llm.ts`.
 
 ## Cloud upload modes
 

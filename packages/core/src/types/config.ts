@@ -47,6 +47,12 @@ export interface BaselineConfig {
   maxCostIncrease?: number;
 }
 
+/** USD per 1M tokens for a model id (or substring match key). */
+export interface ModelPriceConfig {
+  prompt: number;
+  completion: number;
+}
+
 export interface PromptRunConfig {
   testDir?: string;
   judge?: JudgeConfig;
@@ -59,4 +65,10 @@ export interface PromptRunConfig {
   plugins?: string[];
   recordDir?: string;
   resultsDir?: string;
+  /**
+   * Custom / updated model prices (USD per 1M tokens).
+   * Merged over the built-in `PRICE_TABLE`; keys you set win.
+   * Unknown models at estimate time warn and fall back to `default`.
+   */
+  prices?: Record<string, ModelPriceConfig>;
 }
