@@ -90,7 +90,12 @@ In your own app, replace `./actions/promptrun` with `WizardsLabs/promptrun/actio
 
 The framework’s own CI still builds packages and runs unit tests explicitly (`.github/workflows/promptrun.yml`). Prefer the Action for **consumer** jobs; keep package builds in the framework workflow.
 
-Before the build, CI runs `pnpm check:telemetry` (`scripts/check-no-telemetry.mjs`) so analytics SDKs cannot land as silent dependencies. Mock-only example suites are the airgap path — see [Privacy & telemetry](./privacy).
+Before the build, CI runs:
+
+- `pnpm check:telemetry` (`scripts/check-no-telemetry.mjs`) — no analytics SDKs
+- `pnpm check:lean-deps` (`scripts/check-lean-deps.mjs`) — published packages stay on a small allow-list and CI logs a packed-tarball **install-size note**
+
+Consumer CI should install only `@promptrun/core` + `@promptrun/cli` + `@promptrun/reporters` (skip `@promptrun/runner-ui`). Mock-only example suites are the airgap path — see [Privacy & telemetry](./privacy) and [Lean install](./getting-started#lean-install--optional-packages).
 
 ```yaml
 - name: Example suite

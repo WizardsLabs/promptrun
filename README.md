@@ -37,11 +37,13 @@ pnpm docs:preview
 
 | Package | Description | License |
 |---------|-------------|---------|
-| [`@promptrun/core`](./packages/core) | Test engine: `suite`, `test`, `expect`, `target`, judges, metrics | AGPL-3.0 |
+| [`@promptrun/core`](./packages/core) | Test engine: `suite`, `test`, `expect`, `target`, judges, metrics (`zod` only) | AGPL-3.0 |
 | [`@promptrun/cli`](./packages/cli) | CLI: `promptrun init \| run \| open` | AGPL-3.0 |
 | [`@promptrun/reporters`](./packages/reporters) | JUnit, JSON, Markdown, HTML reporters | AGPL-3.0 |
-| [`@promptrun/runner-ui`](./packages/runner-ui) | Local visual runner (timeline, assertions, metrics) | AGPL-3.0 |
+| [`@promptrun/runner-ui`](./packages/runner-ui) | Local visual runner (optional — Next.js; skip in CI) | AGPL-3.0 |
 | [`promptrun` (Python)](./packages/python) | Python SDK emitting the same `RunResult` JSON | AGPL-3.0 |
+
+Lean consumer install: `pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters`. Provider SDKs are not required (native `fetch`). See [docs/guide/getting-started.md](./docs/guide/getting-started.md#lean-install--optional-packages).
 
 ## Quick start
 

@@ -34,13 +34,15 @@ Network traffic only happens for targets, judges, and optional `--record` you co
 
 ## Packages
 
-| Package | Role |
-|---------|------|
-| `@promptrun/core` | Engine: `suite`, `test`, `expect`, `target`, judges, metrics |
-| `@promptrun/cli` | `promptrun init \| run \| open` |
-| `@promptrun/reporters` | JUnit, JSON, Markdown, HTML |
-| `@promptrun/runner-ui` | Local visual runner |
-| `promptrun` (Python) | SDK that emits compatible `RunResult` JSON |
+| Package | Role | Consumer install |
+|---------|------|------------------|
+| `@promptrun/core` | Engine: `suite`, `test`, `expect`, `target`, judges, metrics | **Required** (runtime dep: `zod` only) |
+| `@promptrun/cli` | `promptrun init \| run \| open` | **Required** for CLI |
+| `@promptrun/reporters` | JUnit, JSON, Markdown, HTML | **Required** for reports |
+| `@promptrun/runner-ui` | Local visual runner (Next.js) | **Optional** — skip in CI |
+| `promptrun` (Python) | SDK that emits compatible `RunResult` JSON | Optional |
+
+Provider SDKs are **not** PromptRun dependencies — see [Lean install](./getting-started#lean-install--optional-packages).
 
 ## Next steps
 

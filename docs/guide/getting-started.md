@@ -21,8 +21,30 @@ pnpm build
 ### In your own project
 
 ```bash
+# Lean / CI path — no Next.js, no provider SDKs
 pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters
 ```
+
+## Lean install & optional packages
+
+PromptRun is intentionally **slim**. Published packages do **not** bundle OpenAI/Anthropic SDKs, LangChain, Playwright, or Chromium. Judges and `target.provider` talk HTTP via native `fetch`.
+
+| What you need | Install |
+|---------------|---------|
+| Headless CI / `promptrun run` | `@promptrun/core` + `@promptrun/cli` + `@promptrun/reporters` |
+| Visual runner (`promptrun open` UI) | Optional `@promptrun/runner-ui` (Next.js — **skip in CI**; monorepo / workspace only today) |
+| Live OpenAI / Anthropic judge | **No npm package** — set `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (or `judge.apiKey`) |
+| Local Ollama judge | **No npm package** — run Ollama; set `judge.provider: "ollama"` |
+| Your app’s own SDK | Install `openai` / `@anthropic-ai/sdk` / etc. for **your** code only — not peers of PromptRun |
+
+Treat provider SDKs and the visual runner as **optional peers of your app**, not of the lean CLI install. From this monorepo:
+
+```bash
+pnpm --filter @promptrun/runner-ui build   # only when you want the UI
+pnpm exec promptrun open                   # attaches UI when packages/runner-ui resolves
+```
+
+CI in this repo also runs `pnpm check:lean-deps` so core/cli/reporters stay on a small allow-list and logs a packed-tarball size note.
 
 ## Scaffold with `promptrun init`
 
@@ -126,8 +148,21 @@ pnpm exec promptrun run
 pnpm exec promptrun open
 ```
 
+## Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| `Cannot find package '@promptrun/…'` | Install the lean trio: `pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters`, then `pnpm exec promptrun …`. |
+| Install feels huge / Next.js appeared | You pulled `@promptrun/runner-ui` or the full monorepo. For CI use only core + cli + reporters — the UI is **optional**. |
+| Prompted to install `openai` / Anthropic SDK | Not required for PromptRun. Use env keys + `judge.provider`, or stay on `mock`. Install SDKs only if *your* app imports them. |
+| Live judge fails with auth / network errors | Check `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`, or switch to `judge: { provider: "mock" }` for offline CI. |
+| `promptrun open` has no UI | Engine still starts on `:4318`. Build `packages/runner-ui` in the monorepo, or use `--no-ui` and attach the UI separately (see [Visual runner](./visual-runner)). |
+| `tsx` / TypeScript suite won’t load | `@promptrun/cli` depends on `tsx` to run `.llm.ts`. Ensure the CLI package installed cleanly; Node **≥ 20**. |
+| Unexpected analytics / telemetry packages | PromptRun ships none. CI runs `pnpm check:telemetry` — see [Privacy & telemetry](./privacy). |
+
 ## Next steps
 
 - [Writing tests](./writing-tests) — suites, tags, parametrization, flaky thresholds
 - [Targets](./targets) — HTTP, fn, provider, agent, multi-turn
 - [Assertions](./assertions) — full assertion catalog
+- [Privacy & telemetry](./privacy) — zero silent egress
