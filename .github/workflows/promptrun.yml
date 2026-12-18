@@ -31,6 +31,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Safety smoke example
+        run: pnpm --filter safety-smoke test
+
       - name: Streaming example
         run: pnpm --filter streaming-chat test
 
@@ -53,6 +56,9 @@ jobs:
           name: promptrun-reports
           path: |
             examples/support-bot/.promptrun/results/
+            examples/safety-smoke/.promptrun/results/
+            examples/streaming-chat/.promptrun/results/
+            examples/ci-baseline/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
           if-no-files-found: ignore
