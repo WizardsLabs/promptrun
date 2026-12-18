@@ -4,51 +4,64 @@ Guides: [Targets](/guide/targets)
 
 ```ts
 import { target } from "@promptrun/core";
+// also: createHttpTarget, createFnTarget, createProviderTarget, createAgentTarget
+```
 
+## Factories
+
+```ts
 target.http(options: HttpTargetOptions): TargetHandle
 target.fn(options: FnTargetOptions): TargetHandle
-target.provider(options: ProviderTargetOptions): TargetHandle
+target.provider(options?: ProviderTargetOptions): TargetHandle
 target.agent(options: AgentTargetOptions): TargetHandle
 ```
 
-```ts
-handle.ask(prompt, options?): Promise<TargetResponse>
-handle.startConversation(options?): ConversationHandle
+| Factory | `kind` | Use |
+|---------|--------|-----|
+| `http` | `"http"` | Your app’s HTTP API via `fetch` |
+| `fn` | `"fn"` | In-process deterministic handler |
+| `provider` | `"provider"` | OpenAI-compatible chat completions |
+| `agent` | `"agent"` | Provider + local tool execution with full multi-turn / tool history |
 
-conversation.ask(prompt, options?)
-conversation.simulateUser({ goal, persona?, maxTurns? })
-conversation.getTurns()
-```
+### `HttpTargetOptions`
 
-| Factory | Use |
-|---------|-----|
-| `http` | Your app’s HTTP API |
-| `fn` | In-process deterministic handler |
-| `provider` | OpenAI-compatible chat completions |
-| `agent` | Provider + local tool execution with full multi-turn / tool history |
+| Field | Type | Notes |
+|-------|------|-------|
+| `url` | `string` | Required endpoint |
+| `input` | `(prompt, options?) => unknown` | Map prompt → JSON body |
+| `output` | `(res) => string` | Map JSON → assistant text |
+| `method` | `string` | Default `"POST"` |
+| `headers` | `Record<string, string>` | Optional |
+| `name` | `string` | Default `` `http:${url}` `` |
+| `mockReply` | `(prompt) => string` | Used when fetch fails / offline |
 
-## `target.agent`
+### `FnTargetOptions`
 
-```ts
-target.agent({
-  name?: string
-  model?: string
-  apiKey?: string
-  baseUrl?: string
-  system?: string
-  tools: Array<{
-    name: string
-    description?: string
-    parameters?: Record<string, unknown>
-    execute: (args) => unknown | Promise<unknown>
-  }>
-  maxToolRounds?: number // default 3
-  mockReply?: (
-    prompt: string,
-    history: ConversationTurn[],
-  ) => string | { text: string; toolCalls?: ToolCall[] }
-}): TargetHandle
-```
+| Field | Type | Notes |
+|-------|------|-------|
+| `handler` | `(prompt, options?) => string \| { text, toolCalls?, raw? }` | Sync or async |
+| `name` | `string` | Default `"fn"` |
+
+`options` may include `history` when called from a conversation.
+
+### `ProviderTargetOptions`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `name` | `string` | Default `"provider"` |
+| `model` | `string` | Default `"gpt-4o-mini"` |
+| `apiKey` / `baseUrl` | `string` | OpenAI-compatible |
+| `system` | `string` | Default system message |
+| `mockReply` | `(prompt, history) => string \| { text, toolCalls? }` | Offline / error fallback; object form drives tool loops |
+
+### `AgentTargetOptions`
+
+Extends `ProviderTargetOptions` with:
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `tools` | `AgentTool[]` | Required; each has `name`, optional `description` / `parameters`, and `execute` |
+| `maxToolRounds` | `number` | Default `3` |
 
 Behavior:
 
@@ -57,6 +70,52 @@ Behavior:
 - `startConversation().ask` and `simulateUser` reuse the same growing history.
 - Without an API key (or on HTTP errors), `mockReply` drives the loop offline — return `{ text, toolCalls }` to exercise tools in CI.
 
-## `AskOptions.messages`
+## Shared handle
 
-Advanced: pass a full `ConversationTurn[]` transcript on `ask` so the provider uses that list as the chat `messages` body instead of building a one-shot `[system?, user(prompt)]` request. `target.agent` sets this internally each round.
+```ts
+interface TargetHandle {
+  ask(prompt: string, options?: AskOptions): Promise<TargetResponse>;
+  startConversation(options?: AskOptions): ConversationHandle;
+  readonly name: string;
+  readonly kind: "http" | "fn" | "provider" | "agent";
+}
+
+interface AskOptions {
+  system?: string;
+  tools?: Array<{ name: string; description?: string; parameters?: Record<string, unknown> }>;
+  temperature?: number;
+  maxTokens?: number;
+  metadata?: Record<string, unknown>;
+  /** Full chat transcript; when set, used as the provider `messages` body. */
+  messages?: ConversationTurn[];
+}
+
+interface TargetResponse {
+  text: string;
+  raw?: unknown;
+  metrics: Metrics;
+  toolCalls: ToolCall[];
+  turns: ConversationTurn[];
+  latencyMs: number;
+}
+```
+
+`AskOptions.messages` is advanced: pass a full `ConversationTurn[]` so the provider uses that list instead of building a one-shot `[system?, user(prompt)]` request. `target.agent` sets this internally each round.
+
+## Conversations
+
+```ts
+const convo = handle.startConversation(options?);
+
+await convo.ask(prompt, options?)
+await convo.simulateUser({ goal, persona?, maxTurns? })
+convo.getTurns()
+```
+
+| Method | Role |
+|--------|------|
+| `ask` | User turn; keeps history |
+| `simulateUser` | Mock “user” loop toward `goal` (capped by `maxTurns`) |
+| `getTurns` | Full `ConversationTurn[]` so far |
+
+Example: [`examples/support-bot/tests/agent-tools.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/agent-tools.llm.ts).

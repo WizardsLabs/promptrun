@@ -1,16 +1,18 @@
 # API reference
 
-Stub pages for the public `@promptrun/core` surface. Prefer the guides for tutorials; use these pages as a quick index into concepts.
+Public surface of `@promptrun/core`. Guides cover workflows; these pages are the typed contract for what you import in `.llm.ts` files and reporters.
 
-| Page | Concepts |
-|------|----------|
-| [suite / test / step](./test-api) | Suites, tests, steps, tags, `test.each`, repeat / flaky |
-| [target](./target) | `http`, `fn`, `provider`, `agent`, conversations |
-| [expect](./expect) | Assertion catalog |
-| [defineConfig](./define-config) | Config, budget, cloud, judge |
-| [RunResult](./run-result) | Result schema, reporters, timeline |
+| Page | Exports |
+|------|---------|
+| [suite / test / step](./test-api) | `suite`, `test`, `test.each`, `step` |
+| [target](./target) | `target.http` / `.fn` / `.provider` / `.agent`, conversation handles |
+| [expect](./expect) | `expect`, `AssertionError`, `registerAssertion` |
+| [defineConfig](./define-config) | `defineConfig`, `loadConfig`, `DEFAULT_CONFIG` |
+| [RunResult](./run-result) | `RunResult`, `RunResultSchema`, reporters |
 
-Package entry:
+Runnable coverage of every `expect` family (offline, mock judge): [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts).
+
+## Package entry
 
 ```ts
 import {
@@ -18,18 +20,81 @@ import {
   test,
   step,
   expect,
+  AssertionError,
   target,
   defineConfig,
   loadConfig,
+  DEFAULT_CONFIG,
   runTests,
+  discoverTests,
+  loadTestFiles,
+  printSummary,
   judge,
+  mockJudgeScore,
+  mockJudgePass,
   embed,
   similarity,
+  cosineSimilarity,
+  mockEmbed,
   registerAssertion,
   registerReporter,
+  getAssertion,
+  getReporter,
+  plugins,
+  createRecorder,
+  setActiveRecorder,
+  getActiveRecorder,
+  recordingKey,
+  containsPII,
+  findPII,
+  maskPII,
+  emptyMetrics,
+  mergeMetrics,
+  buildMetrics,
+  estimateCostUsd,
+  estimateTokens,
+  PRICE_TABLE,
   RunResultSchema,
+  RUN_RESULT_SCHEMA_VERSION,
+  createHttpTarget,
+  createFnTarget,
+  createProviderTarget,
+  createAgentTarget,
+} from "@promptrun/core";
+
+import type {
+  RunResult,
+  RunStatus,
+  TestResult,
+  SuiteResult,
+  AssertionResult,
+  Metrics,
+  TimelineEvent,
+  ToolCall,
+  ConversationTurn,
+  PromptRunConfig,
+  JudgeConfig,
+  BudgetConfig,
+  DefaultsConfig,
+  CloudConfig,
+  TargetHandle,
+  TargetResponse,
+  AskOptions,
+  ConversationHandle,
+  SimulateUserOptions,
+  RunOptions,
 } from "@promptrun/core";
 ```
 
-CLI: see [CLI & config](/guide/cli-config).  
-Python: see [Python SDK](/guide/python-sdk).
+Schema-only import (Zod schema + types):
+
+```ts
+import { RunResultSchema, RUN_RESULT_SCHEMA_VERSION } from "@promptrun/core/schema";
+import type { RunResult } from "@promptrun/core/schema";
+```
+
+## Related
+
+- CLI: [CLI & config](/guide/cli-config)
+- Python: [Python SDK](/guide/python-sdk)
+- Engine overview: [How it works](/guide/how-it-works)
