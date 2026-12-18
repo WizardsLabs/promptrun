@@ -1,0 +1,43 @@
+{
+  "8666b5f8319b831939575775603c2bb44e706e9dc4e7f1fa7ce8f7b1fce9649a": {
+    "key": "8666b5f8319b831939575775603c2bb44e706e9dc4e7f1fa7ce8f7b1fce9649a",
+    "request": {
+      "message": "Can I get a refund on my order?"
+    },
+    "response": {
+      "reply": "Yes — you can request a refund within 30 days with your order number.",
+      "mock": true
+    },
+    "recordedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "85585528756462fd25f8f9502af17bd9ed1e3ce3f3acad24aad984fcad00e5ee": {
+    "key": "85585528756462fd25f8f9502af17bd9ed1e3ce3f3acad24aad984fcad00e5ee",
+    "request": {
+      "message": "Where is my package?"
+    },
+    "response": {
+      "reply": "Your package is in transit. Tracking updates every few hours.",
+      "mock": true
+    },
+    "recordedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "a0ddb800ffcb2cb4c9320425a74e5828c9d63debde3f5e2cddb4bc59bc299193": {
+    "key": "a0ddb800ffcb2cb4c9320425a74e5828c9d63debde3f5e2cddb4bc59bc299193",
+    "request": [
+      {
+        "role": "system",
+        "content": "You are a concise support assistant."
+      },
+      {
+        "role": "user",
+        "content": "What are your store hours?"
+      }
+    ],
+    "response": {
+      "text": "We are open Monday–Friday, 9am–6pm Eastern.",
+      "toolCalls": [],
+      "mock": true
+    },
+    "recordedAt": "2026-01-01T00:00:00.000Z"
+  }
+}

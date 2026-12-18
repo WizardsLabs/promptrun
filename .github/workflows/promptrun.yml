@@ -31,6 +31,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Record/replay example
+        run: pnpm --filter record-replay test
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -39,7 +42,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: promptrun-reports
-          path: examples/support-bot/.promptrun/results/
+          path: |
+            examples/support-bot/.promptrun/results/
+            examples/record-replay/.promptrun/results/
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)
