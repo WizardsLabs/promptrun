@@ -1,4 +1,4 @@
-import type { EngineTimelineEvent } from "./adapt-run";
+import type { EngineTimelineEvent } from "./adapt-engine-run";
 
 export type LiveProgressEvent = EngineTimelineEvent & {
   /** Local client clock when the event was received. */
