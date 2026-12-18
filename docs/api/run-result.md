@@ -4,6 +4,8 @@ Guides: [How it works](/guide/how-it-works) · [CLI & config](/guide/cli-config)
 
 Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and consumed by reporters, the visual runner, and optional cloud upload.
 
+**Additive note (RAG):** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]` without a schema version bump. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+
 ```ts
 import {
   RunResultSchema,
@@ -62,6 +64,8 @@ interface RunResult {
 
 ## Nested types
 
+Each `TestResult` includes `assertions`, `metrics`, optional `turns`, optional RAG `contexts` / `retrieved`, `passRate`, and `repeats`.
+
 ### `SuiteResult`
 
 ```ts
@@ -87,6 +91,8 @@ interface RunResult {
   metrics: Metrics;
   error?: string;
   turns?: ConversationTurn[];
+  contexts?: string[];
+  retrieved?: Array<{ id: string; text: string }>;
   passRate?: number;
   repeats?: number;
 }
