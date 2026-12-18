@@ -28,6 +28,7 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toMentionInTurn(i, ...keywords)` | sync | Keywords in `turns[i]` (0-based) | `expect(convo).toMentionInTurn(1, "order")` |
 | `toBeSimilarTo(expected, threshold?)` | async | Embedding cosine similarity (default `0.75`) | `await expect(r).toBeSimilarTo(gold)` |
 | `toSatisfy(criterion)` | async | LLM / mock judge (full transcript when `expect(convo)`) | `await expect(convo).toSatisfy("Is polite")` |
+| `toAchieveGoal(goal)` | async | Judge over transcript (goal success) | `await expect(r).toAchieveGoal("Get a refund")` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |
 | `toBeFaithful(threshold?, contexts?)` | async | Judge RAG faithfulness — 1 call (default `0.5`) | `await expect(r).toBeFaithful()` |
@@ -225,6 +226,23 @@ await expect(response).toBeRelevant("return policy");
 await expect(response).toBeGroundedIn(policyDoc);
 await expect(response).toBeTone("professional");
 ```
+
+### Plan / goal success (lightweight)
+
+`toAchieveGoal` judges the **conversation transcript** (`response.turns`), not just the final assistant string. Pair it with `simulateUser` for dialog-level goal checks. This is intentionally lighter than TruLens-style plan metrics — one judge call over the transcript.
+
+```ts
+const convo = support.startConversation();
+const last = await convo.simulateUser({
+  goal: "Get a refund for a late package",
+  persona: "impatient customer",
+  maxTurns: 2,
+});
+
+await expect(last).toAchieveGoal("Get a refund for a late package");
+```
+
+Use `judge.provider: "mock"` in CI (see [`examples/agent-tools/tests/goal-success.llm.ts`](../../examples/agent-tools/tests/goal-success.llm.ts)).
 
 Async assertions must be `await`ed. Forgetting `await` can mark a test passed before the judge finishes.
 

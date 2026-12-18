@@ -24,9 +24,14 @@ Offline PromptRun suite for **agent tool-calling assertions** and **`mockTools`*
 - `expect(convo).toSatisfy(...)` over the full multi-turn transcript
 - `toMentionInTurn(i, ...)` per-turn keywords (refund persona suite in `tests/conversation-expects.llm.ts`)
 
+**Goal success (B5)**
+
+- `toAchieveGoal(goal)` — mock judge over the conversation transcript
+- `simulateUser({ goal, persona })` case in `tests/goal-success.llm.ts`
+
 ```bash
 pnpm install
 pnpm --filter agent-tools test
 ```
 
-Uses `target.fn` / `target.agent` + `mockTools` + mock judge so CI stays offline (no LLM network).
+Uses `target.fn` / `target.agent` / `target.http` + `mockTools` + mock judge so CI stays offline (no LLM network).

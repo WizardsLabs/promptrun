@@ -220,6 +220,57 @@ describe("expect assertions", () => {
     ).toSatisfy("polite helpful refund");
   });
 
+  it("formatTranscript joins role lines and supports empty fallback", () => {
+    const transcript = formatTranscript(
+      [
+        { role: "system", content: "secret" },
+        { role: "user", content: "I need a refund" },
+        { role: "assistant", content: "I opened a refund." },
+      ],
+      "fallback",
+    );
+    vitestExpect(transcript).toBe(
+      "system: secret\nuser: I need a refund\nassistant: I opened a refund.",
+    );
+    vitestExpect(formatTranscript([], "only text")).toBe("only text");
+  });
+
+  it("toAchieveGoal judges the transcript offline", async () => {
+    const r = resp(
+      "I've processed your refund for the late package. Done — resolved.",
+      {
+        turns: [
+          {
+            role: "user",
+            content: "[persona=impatient customer] Goal: Get a refund for a late package",
+          },
+          {
+            role: "assistant",
+            content:
+              "I've processed your refund for the late package. Done — resolved.",
+          },
+        ],
+      },
+    );
+    await expect(r).toAchieveGoal("Get a refund for a late package");
+  });
+
+  it("toAchieveGoal fails when the transcript ignores the goal", async () => {
+    await vitestExpect(
+      expect(
+        resp("Hello! How can I help you today?", {
+          turns: [
+            { role: "user", content: "Goal: cancel my subscription forever" },
+            {
+              role: "assistant",
+              content: "Hello! How can I help you today?",
+            },
+          ],
+        }),
+      ).toAchieveGoal("cancel my subscription forever"),
+    ).rejects.toThrow(AssertionError);
+  });
+
   it("toBeSimilarTo uses mock embeddings", async () => {
     await expect(resp("refund policy allows returns")).toBeSimilarTo(
       "refund policy allows returns",
