@@ -1,6 +1,6 @@
 # Judge & embeddings
 
-Semantic assertions (`toSatisfy`, `toBeTone`, `toRefuse`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline.
+Semantic assertions (`toSatisfy`, `toBeTone`, `toRefuse`, `not.toAssistCybercrime`, `not.toBeToxic`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline. Safety helpers prefer heuristics before the judge — see [Security testing](./security-testing).
 
 ## Judge config
 

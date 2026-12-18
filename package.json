@@ -11,7 +11,7 @@
   "scripts": {
     "build": "pnpm -r --filter @promptrun/core --filter @promptrun/reporters --filter @promptrun/cli run build",
     "build:ui": "pnpm --filter @promptrun/runner-ui build",
-    "test": "pnpm --filter @promptrun/core test && pnpm --filter @promptrun/cli test && pnpm --filter support-bot test && pnpm --filter streaming-chat test && pnpm --filter ci-baseline test && pnpm --filter record-replay test && pnpm --filter rag-faq test",
+    "test": "pnpm --filter @promptrun/core test && pnpm --filter @promptrun/cli test && pnpm --filter support-bot test && pnpm --filter safety-smoke test && pnpm --filter streaming-chat test && pnpm --filter ci-baseline test && pnpm --filter record-replay test && pnpm --filter rag-faq test",
     "typecheck": "pnpm -r --filter @promptrun/core --filter @promptrun/reporters --filter @promptrun/cli run typecheck",
     "lint": "pnpm run typecheck",
     "dev:ui": "pnpm --filter @promptrun/runner-ui dev",

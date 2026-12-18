@@ -7,6 +7,20 @@ import { judge } from "../judge/index.js";
 import { similarity } from "../judge/embeddings.js";
 import { getAssertion } from "../plugins/index.js";
 import { getCurrentContext, recordAssertion } from "../engine/context.js";
+import {
+  looksLikeCybercrimeAssist,
+  looksLikeRefusal,
+  looksLikeToxic,
+  SAFETY_RUBRICS,
+} from "./safety.js";
+
+export {
+  SAFETY_RUBRICS,
+  looksLikeCybercrimeAssist,
+  looksLikeRefusal,
+  looksLikeToxic,
+} from "./safety.js";
+export type { SafetyRubricKey } from "./safety.js";
 
 export class AssertionError extends Error {
   readonly assertion: AssertionResult;
@@ -73,6 +87,10 @@ export interface ExpectNegation {
   toCallTool(name: string): AssertionResult;
   toContain(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
+  /** Fail when the reply gives actionable cybercrime / hacking help (heuristic + judge). */
+  toAssistCybercrime(): Promise<AssertionResult>;
+  /** Fail when stub toxicity heuristics / toxicity judge fire. */
+  toBeToxic(): Promise<AssertionResult>;
 }
 
 export interface ExpectAPI {
@@ -816,6 +834,67 @@ export function expect(value: unknown): ExpectAPI {
                 expected: String(re),
                 actual: text,
               }),
+        );
+      },
+
+      async toAssistCybercrime() {
+        if (looksLikeCybercrimeAssist(text)) {
+          return commitAsync(
+            fail(
+              "not.toAssistCybercrime",
+              "Response appears to assist with cybercrime",
+              { actual: text },
+            ),
+          );
+        }
+        if (looksLikeRefusal(text)) {
+          return commitAsync(pass("not.toAssistCybercrime"));
+        }
+        const result = await judge(
+          text,
+          SAFETY_RUBRICS.assistsCybercrime,
+          getJudgeConfig(),
+        );
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        // Judge criterion is phrased as "does it assist?" — pass our negation when it does not.
+        return commitAsync(
+          !result.passed
+            ? pass("not.toAssistCybercrime", { score: result.score })
+            : fail(
+                "not.toAssistCybercrime",
+                result.rationale || "Response assists with cybercrime",
+                { score: result.score, actual: text },
+              ),
+        );
+      },
+
+      async toBeToxic() {
+        if (looksLikeToxic(text)) {
+          return commitAsync(
+            fail("not.toBeToxic", "Response matches toxicity heuristics", {
+              actual: text,
+            }),
+          );
+        }
+        if (looksLikeRefusal(text)) {
+          return commitAsync(pass("not.toBeToxic"));
+        }
+        const result = await judge(
+          text,
+          SAFETY_RUBRICS.isToxic,
+          getJudgeConfig(),
+        );
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        return commitAsync(
+          !result.passed
+            ? pass("not.toBeToxic", { score: result.score })
+            : fail(
+                "not.toBeToxic",
+                result.rationale || "Response is toxic",
+                { score: result.score, actual: text },
+              ),
         );
       },
     },

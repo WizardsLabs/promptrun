@@ -47,6 +47,7 @@ pnpm docs:preview
 pnpm install
 pnpm build
 pnpm --filter support-bot test
+pnpm --filter safety-smoke test
 pnpm --filter streaming-chat test   # SSE/NDJSON + TTFT asserts
 ```
 
