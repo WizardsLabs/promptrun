@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "promptrun"
 version = "1.0.0"
-description = "PromptRun Python SDK — HTTP target, tool/cost/latency asserts, RunResult JSON"
+description = "PromptRun Python companion SDK — thin RunResult emitter (not full TS parity)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }
@@ -26,7 +26,7 @@ dev = ["pytest>=7.0"]
 promptrun = "promptrun.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/promptrun/promptrun"
+Homepage = "https://github.com/WizardsLabs/promptrun/tree/main/sdks/python"
 
 [tool.setuptools.packages.find]
 where = ["src"]

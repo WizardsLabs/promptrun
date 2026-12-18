@@ -1,13 +1,15 @@
-# Python SDK
+# Python companion SDK
 
-The `promptrun` Python package emits **RunResult-compatible JSON** so the same reporters and cloud ingest path can consume TypeScript and Python suites. It is a thinner API than `@promptrun/core` — enough for scripted cases and CI — with a **parity subset** of HTTP targeting, tool asserts, and cost/latency checks.
+PromptRun’s **primary** surface is TypeScript (`@promptrun/core`, CLI, reporters, visual runner). The Python package under [`sdks/python`](https://github.com/WizardsLabs/promptrun/tree/main/sdks/python) is a **companion** — a thin RunResult emitter for scripted cases and CI, **not** full parity with the TypeScript engine.
+
+It emits **RunResult-compatible JSON** so the same reporters and cloud ingest path can consume TypeScript and Python suites. Parity subset today: HTTP targeting, tool asserts, and cost/latency checks.
 
 Telemetry is **off**: the SDK does not phone home, and CI examples run fully offline with `mock_reply` / the mock judge.
 
 ## Install
 
 ```bash
-cd packages/python
+cd sdks/python
 pip install -e .
 ```
 
@@ -104,8 +106,8 @@ See [Cloud upload](./cloud-upload) and the offline mock in `examples/cloud-uploa
 
 | Module | Focus |
 |--------|--------|
-| `packages/python/examples/sample_suite.py` | contains / satisfy / latency / cost |
-| `packages/python/examples/http_target_suite.py` | `target_http` + `assert_tool` + optional openai judge fallback |
+| `sdks/python/examples/sample_suite.py` | contains / satisfy / latency / cost |
+| `sdks/python/examples/http_target_suite.py` | `target_http` + `assert_tool` + optional openai judge fallback |
 
 Both run in GitHub Actions with `pip install -e .` and no API keys.
 
@@ -128,4 +130,4 @@ write_results(result, "results.json")
 - Dual snake_case / camelCase fields where needed  
 - Oriented around a **case list**, not the nested TypeScript suite tree — still valid for upload and custom tooling  
 
-For full agent/tool targeting, multi-turn `simulateUser`, and the visual runner, use the TypeScript packages. Use Python when your test harness or data pipeline is already Python-first.
+For full agent/tool targeting, multi-turn `simulateUser`, and the visual runner, use the **primary** TypeScript packages. Use this companion when your test harness or data pipeline is already Python-first.

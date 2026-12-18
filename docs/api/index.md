@@ -105,5 +105,5 @@ import type { RunResult } from "@promptrun/core/schema";
 ## Related
 
 - CLI: [CLI & config](/guide/cli-config)
-- Python: [Python SDK](/guide/python-sdk)
+- Python companion (thin RunResult emitter): [Python companion SDK](/guide/python-sdk)
 - Engine overview: [How it works](/guide/how-it-works)

@@ -1,13 +1,13 @@
-# promptrun (Python SDK)
+# promptrun (Python companion SDK)
 
-Minimal Python SDK for writing prompt tests and emitting **RunResult 1.0.0** JSON compatible with PromptRun Cloud (`@promptrun/cloud`).
+**Companion** (not primary): a thin Python SDK for writing prompt tests and emitting **RunResult 1.0.0** JSON compatible with PromptRun Cloud. The **primary** framework is TypeScript (`@promptrun/core` under `packages/`).
 
-Parity subset (I1): `target_http`, `assert_tool` / `assert_not_tool`, `assert_cost` / `assert_latency`, and an **optional** real judge (`judge="openai"`). No telemetry; CI examples stay offline via `mock_reply` + mock judge.
+Parity subset: `target_http`, `assert_tool` / `assert_not_tool`, `assert_cost` / `assert_latency`, and an **optional** real judge (`judge="openai"`). No telemetry; CI examples stay offline via `mock_reply` + mock judge.
 
 ## Install
 
 ```bash
-cd packages/python
+cd sdks/python
 pip install -e .
 ```
 
@@ -54,13 +54,10 @@ python -m promptrun run examples/http_target_suite.py -o results-http.json
 # or: promptrun run examples/sample_suite.py
 ```
 
-Writes `results.json` (RunResult schema 1.0.0). Upload to Cloud:
+Writes `results.json` (RunResult schema 1.0.0). Prefer the TypeScript CLI upload helper over curl:
 
 ```bash
-curl -s http://127.0.0.1:4320/api/v1/runs \
-  -H "Authorization: Bearer promptrun_dev_token" \
-  -H "Content-Type: application/json" \
-  --data-binary @results.json
+promptrun upload results.json --endpoint http://127.0.0.1:4320 --token promptrun_dev_token
 ```
 
 ## Programmatic API

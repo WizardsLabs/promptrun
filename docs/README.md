@@ -35,8 +35,8 @@ pnpm docs:preview  # preview production build on :4321
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |
 | CI | `guide/ci.md` |
-| Python SDK | `guide/python-sdk.md` |
+| Python companion SDK | `guide/python-sdk.md` (`sdks/python`) |
 | API reference | `api/` (`expect`, `target`, `defineConfig`, `RunResult`, …) |
 
-Source of truth for APIs: `@promptrun/core` in `packages/core`.  
+**Primary** APIs: `@promptrun/core` in `packages/core`. **Companion**: thin Python emitter in `sdks/python` (not full parity).  
 GitHub: https://github.com/WizardsLabs/promptrun

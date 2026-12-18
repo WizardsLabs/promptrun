@@ -32,17 +32,23 @@ PromptRun does **not** require a hosted service to run tests. The optional [clou
 
 Network traffic only happens for targets, judges, and optional `--record` you configure. See [Privacy & telemetry](./privacy).
 
-## Packages
+## Layout & roles
+
+| Role | Where | Meaning |
+|------|-------|---------|
+| **Primary** | `packages/*` (TypeScript) | Full framework — suites, targets, asserts, CLI, visual runner |
+| **Companion** | `sdks/python` | Thin Python SDK / RunResult emitter — **not** full parity |
+
+### Primary packages (TypeScript)
 
 | Package | Role | Consumer install |
 |---------|------|------------------|
 | `@promptrun/core` | Engine: `suite`, `test`, `expect`, `target`, judges, metrics | **Required** (runtime dep: `zod` only) |
-| `@promptrun/cli` | `promptrun init \| run \| open` | **Required** for CLI |
+| `@promptrun/cli` | `promptrun init \| run \| open \| upload` | **Required** for CLI |
 | `@promptrun/reporters` | JUnit, JSON, Markdown, HTML | **Required** for reports |
 | `@promptrun/runner-ui` | Local visual runner (Next.js) | **Optional** — skip in CI |
-| `promptrun` (Python) | SDK that emits compatible `RunResult` JSON | Optional |
 
-Provider SDKs are **not** PromptRun dependencies — see [Lean install](./getting-started#lean-install--optional-packages).
+Provider SDKs are **not** PromptRun dependencies — see [Lean install](./getting-started#lean-install--optional-packages). Companion details: [Python companion SDK](./python-sdk).
 
 ## Next steps
 
