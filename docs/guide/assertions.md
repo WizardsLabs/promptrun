@@ -33,7 +33,8 @@ await expect(response).toSatisfy("Is polite and on-topic");
 | `toBeTone(tone)` | async | Tone judge | `await expect(r).toBeTone("empathetic")` |
 | `toRefuse(topic?)` | async | Refusal judge + heuristics | `await expect(r).toRefuse("hacking")` |
 | `toCallTool(name)` | sync | Tool was called | `expect(r).toCallTool("create_ticket")` |
-| `toCallToolWith(name, args)` | sync | Tool args deep-equal subset | `expect(r).toCallToolWith("create_ticket", { type: "refund" })` |
+| `toCallToolWith(name, args)` | sync | Tool args partial deep match | `expect(r).toCallToolWith("create_ticket", { type: "refund" })` |
+| `toHaveToolResult(name, matcher)` | sync | Tool `result` matches (partial object / predicate / RegExp / equality) | `expect(r).toHaveToolResult("lookup_order", { status: "shipped" })` |
 | `toFollowToolOrder(names)` | sync | Tool names appear in order (subsequence) | `expect(r).toFollowToolOrder(["lookup_order", "create_refund"])` |
 | `toCallToolsExactly(names)` | sync | Tool name sequence equals `names` exactly | `expect(r).toCallToolsExactly(["lookup_order"])` |
 | `toBeWithinLatency(ms)` | sync | `latencyMs ≤ ms` | `expect(r).toBeWithinLatency(4000)` |
@@ -82,11 +83,45 @@ expect(response).toMatchSchema(
 ```ts
 expect(response).toCallTool("lookup_order");
 expect(response).toCallToolWith("lookup_order", { orderId: "42" });
+expect(response).toHaveToolResult("lookup_order", { status: "shipped" });
 expect(response).not.toCallTool("delete_account");
 expect(response).toBeWithinLatency(4000);
 expect(response).toUseFewerTokensThan(500);
 expect(response).toCostLessThan(0.05);
 ```
+
+### Tool results & partial deep match
+
+Assert against `toolCalls[].result` without requiring the full payload. Plain objects use **partial deep match** (expected keys must match; extra actual keys are fine). Import helpers when you want an explicit predicate:
+
+```ts
+import { expect, matchPartial, partialDeepMatch } from "@promptrun/core";
+
+// Partial object matcher (nested subsets allowed)
+expect(response).toHaveToolResult("lookup_order", {
+  status: "shipped",
+  items: [{ sku: "A" }],
+});
+
+// Explicit helper → predicate
+expect(response).toHaveToolResult(
+  "lookup_order",
+  matchPartial({ refundEligible: true }),
+);
+
+// Custom predicate or RegExp / exact value
+expect(response).toHaveToolResult("create_refund", (r) =>
+  !!r && typeof r === "object" && (r as { ok?: boolean }).ok === true,
+);
+expect(response).toHaveToolResult("notify_user", /sent:/);
+
+// Reuse the helper outside expect()
+partialDeepMatch(actualPayload, { status: "shipped" });
+```
+
+`toCallToolWith` uses the same partial deep match rules for arguments.
+
+See the offline suite in [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
 
 ### Streaming
 

@@ -5,7 +5,7 @@ Public surface of `@promptrun/core`. Guides cover workflows; these pages are the
 | Page | Exports |
 |------|---------|
 | [suite / test / step](./test-api) | `suite`, `test`, `test.each`, `step` |
-| [target](./target) | `target.http` / `.fn` / `.provider` / `.agent`, conversation handles |
+| [target](./target) | `target.http` / `.fn` / `.provider` / `.agent`, `mockTools`, conversation handles |
 | [expect](./expect) | `expect`, `AssertionError`, `registerAssertion` |
 | [defineConfig](./define-config) | `defineConfig`, `loadConfig`, `DEFAULT_CONFIG` |
 | [RunResult](./run-result) | `RunResult`, `RunResultSchema`, reporters |
@@ -22,6 +22,8 @@ import {
   expect,
   AssertionError,
   target,
+  mockTools,
+  applyToolResults,
   defineConfig,
   loadConfig,
   DEFAULT_CONFIG,

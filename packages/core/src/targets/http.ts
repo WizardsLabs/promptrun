@@ -5,7 +5,11 @@ import type {
   TargetHandle,
   TargetResponse,
 } from "../types/target.js";
-import type { ConversationTurn, RetrievedChunk } from "../types/run-result.js";
+import type {
+  ConversationTurn,
+  RetrievedChunk,
+  ToolCall,
+} from "../types/run-result.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
 import { recordAsk } from "../engine/context.js";
 import {
@@ -18,15 +22,19 @@ import {
   synthesizeStreamChunks,
   type StreamFormat,
 } from "./stream.js";
+import type { AgentTool } from "./agent.js";
+import { applyToolResults } from "./mock-tools.js";
 import { userTurn } from "./multimodal.js";
 
-/** Rich mapper result: assistant text plus optional RAG contexts. */
+/** Rich mapper result: assistant text plus optional RAG contexts / tool calls. */
 export type HttpMappedOutput =
   | string
   | {
       text: string;
       contexts?: string[];
       retrieved?: RetrievedChunk[];
+      /** Tool calls from the app; filled with `result` when `tools` / `mockTools` is set */
+      toolCalls?: ToolCall[];
     };
 
 function normalizeMapped(
@@ -35,12 +43,14 @@ function normalizeMapped(
   text: string;
   contexts?: string[];
   retrieved?: RetrievedChunk[];
+  toolCalls?: ToolCall[];
 } {
   if (typeof mapped === "string") return { text: mapped };
   return {
     text: mapped.text,
     contexts: mapped.contexts,
     retrieved: mapped.retrieved,
+    toolCalls: mapped.toolCalls,
   };
 }
 
@@ -49,7 +59,7 @@ export interface HttpTargetOptions {
   method?: string;
   headers?: Record<string, string>;
   input: (prompt: string, options?: AskOptions) => unknown;
-  /** Map response JSON → assistant text, or text + RAG contexts */
+  /** Map response JSON → assistant text, or text + RAG contexts / toolCalls */
   output: (res: any) => HttpMappedOutput;
   name?: string;
   /**
@@ -57,6 +67,12 @@ export interface HttpTargetOptions {
    * Receives ask options so multimodal `images` are available offline.
    */
   mockReply?: (prompt: string, options?: AskOptions) => HttpMappedOutput;
+  /**
+   * Local tool mocks (prefer `mockTools({ name: () => fixed })`).
+   * When the mapped response includes `toolCalls`, each call is executed and
+   * `result` is attached — no live side effects, no ad-hoc `target.fn` stubs.
+   */
+  tools?: AgentTool[];
   /**
    * Consume a streaming response.
    * - `true` — auto-detect SSE vs NDJSON from Content-Type
@@ -70,20 +86,27 @@ export interface HttpTargetOptions {
   streamOutput?: (event: unknown) => string | null | undefined;
 }
 
-function toResponse(
+async function toResponse(
   mapped: HttpMappedOutput,
   prompt: string,
   latencyMs: number,
+  tools: AgentTool[] | undefined,
   raw?: unknown,
   turns: ConversationTurn[] = [],
   extra?: Pick<TargetResponse, "ttftMs" | "streamChunks">,
-): TargetResponse {
-  const { text, contexts, retrieved } = normalizeMapped(mapped);
+): Promise<TargetResponse> {
+  const { text, contexts, retrieved, toolCalls: rawCalls } = normalizeMapped(
+    mapped,
+  );
+  const toolCalls =
+    rawCalls?.length && tools?.length
+      ? await applyToolResults(tools, rawCalls)
+      : (rawCalls ?? []);
   return {
     text,
     raw,
     latencyMs,
-    toolCalls: [],
+    toolCalls,
     contexts,
     retrieved,
     turns:
@@ -91,7 +114,12 @@ function toResponse(
         ? turns
         : [
             { role: "user", content: prompt },
-            { role: "assistant", content: text, latencyMs },
+            {
+              role: "assistant",
+              content: text,
+              toolCalls: toolCalls.length ? toolCalls : undefined,
+              latencyMs,
+            },
           ],
     metrics: buildMetrics({
       latencyMs,
@@ -125,16 +153,24 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
       const { text } = normalizeMapped(mapped);
       if (opts.stream) {
         const streamed = synthesizeStreamChunks(text, Date.now());
-        return toResponse(mapped, prompt, 1, cached.response, [
-          ...history,
-          user,
-          { role: "assistant", content: text, latencyMs: 1 },
-        ], {
-          ttftMs: streamed.ttftMs ?? 1,
-          streamChunks: streamed.chunks,
-        });
+        return toResponse(
+          mapped,
+          prompt,
+          1,
+          opts.tools,
+          cached.response,
+          [
+            ...history,
+            user,
+            { role: "assistant", content: text, latencyMs: 1 },
+          ],
+          {
+            ttftMs: streamed.ttftMs ?? 1,
+            streamChunks: streamed.chunks,
+          },
+        );
       }
-      return toResponse(mapped, prompt, 1, cached.response, [
+      return toResponse(mapped, prompt, 1, opts.tools, cached.response, [
         ...history,
         user,
         { role: "assistant", content: text, latencyMs: 1 },
@@ -172,14 +208,22 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
           text,
         };
         recorder?.put(key, body, raw);
-        return toResponse(text, prompt, latencyMs, raw, [
-          ...history,
-          user,
-          { role: "assistant", content: text, latencyMs },
-        ], {
-          ttftMs: streamed.ttftMs,
-          streamChunks: streamed.chunks,
-        });
+        return toResponse(
+          text,
+          prompt,
+          latencyMs,
+          opts.tools,
+          raw,
+          [
+            ...history,
+            user,
+            { role: "assistant", content: text, latencyMs },
+          ],
+          {
+            ttftMs: streamed.ttftMs,
+            streamChunks: streamed.chunks,
+          },
+        );
       }
 
       const json = await res.json();
@@ -187,7 +231,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
       const { text } = normalizeMapped(mapped);
       const latencyMs = Date.now() - started;
       recorder?.put(key, body, json);
-      return toResponse(mapped, prompt, latencyMs, json, [
+      return toResponse(mapped, prompt, latencyMs, opts.tools, json, [
         ...history,
         user,
         { role: "assistant", content: text, latencyMs },
@@ -201,20 +245,29 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
           const streamed = synthesizeStreamChunks(text, started);
           const raw = { reply: text, mock: true, stream: true };
           recorder?.put(key, body, raw);
-          return toResponse(text, prompt, latencyMs, raw, [
-            ...history,
-            user,
-            { role: "assistant", content: text, latencyMs },
-          ], {
-            ttftMs: streamed.ttftMs,
-            streamChunks: streamed.chunks,
-          });
+          return toResponse(
+            text,
+            prompt,
+            latencyMs,
+            opts.tools,
+            raw,
+            [
+              ...history,
+              user,
+              { role: "assistant", content: text, latencyMs },
+            ],
+            {
+              ttftMs: streamed.ttftMs,
+              streamChunks: streamed.chunks,
+            },
+          );
         }
         recorder?.put(key, body, { reply: text, mock: true });
         return toResponse(
           mapped,
           prompt,
           latencyMs,
+          opts.tools,
           { reply: text, mock: true },
           [
             ...history,

@@ -3,8 +3,9 @@
 Guides: [Targets](/guide/targets)
 
 ```ts
-import { target } from "@promptrun/core";
-// also: createHttpTarget, createFnTarget, createProviderTarget, createAgentTarget
+import { target, mockTools } from "@promptrun/core";
+// also: createHttpTarget, createFnTarget, createProviderTarget, createAgentTarget,
+//       applyToolResults
 ```
 
 ## Factories
@@ -23,17 +24,30 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `provider` | `"provider"` | OpenAI-compatible chat completions |
 | `agent` | `"agent"` | Provider + local tool execution with full multi-turn / tool history |
 
+### `mockTools`
+
+```ts
+mockTools(defs: Record<string, MockToolDefinition>): MockTools
+```
+
+`MockToolDefinition` is either `(args) => fixed` or `{ description?, parameters?, execute }`.
+
+Returns an `AgentTool[]` (plus `.specs`, `.apply(calls)`, `.get(name)`) for `target.agent` / `target.http`. Prefer this over ad-hoc `target.fn` stubs when you need real tool results offline.
+
+Example: [`examples/agent-tools/tests/mock-tools.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/mock-tools.llm.ts).
+
 ### `HttpTargetOptions`
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `url` | `string` | Required endpoint |
 | `input` | `(prompt, options?) => unknown` | Map prompt → JSON body |
-| `output` | `(res) => string \| { text, contexts?, retrieved? }` | Map JSON → assistant text (+ optional RAG) |
+| `output` | `(res) => string \| { text, contexts?, retrieved?, toolCalls? }` | Map JSON → assistant text (+ optional RAG / tools) |
 | `method` | `string` | Default `"POST"` |
 | `headers` | `Record<string, string>` | Optional |
 | `name` | `string` | Default `` `http:${url}` `` |
-| `mockReply` | `(prompt, options?) => string \| { text, contexts?, retrieved? }` | Used when fetch fails / offline; `options.images` available |
+| `mockReply` | `(prompt, options?) => string \| { text, contexts?, retrieved?, toolCalls? }` | Used when fetch fails / offline; `options.images` available |
+| `tools` | `AgentTool[]` | Prefer `mockTools({…})`; fills `toolCalls[].result` when mapped output includes calls |
 | `stream` | `true \| "sse" \| "ndjson"` | Consume SSE/NDJSON; fills `ttftMs` + `streamChunks` |
 | `streamOutput` | `(event) => string \| null` | Optional delta extractor (OpenAI-style default) |
 
@@ -63,7 +77,7 @@ Extends `ProviderTargetOptions` with:
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `tools` | `AgentTool[]` | Required; each has `name`, optional `description` / `parameters`, and `execute` |
+| `tools` | `AgentTool[]` | Required; prefer `mockTools({ name: () => fixed })` |
 | `maxToolRounds` | `number` | Default `3` |
 
 Behavior:

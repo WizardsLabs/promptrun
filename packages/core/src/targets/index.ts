@@ -9,7 +9,11 @@ import {
   type FnHandlerResult,
 } from "./fn.js";
 import { createProviderTarget, type ProviderTargetOptions } from "./provider.js";
-import { createAgentTarget, type AgentTargetOptions } from "./agent.js";
+import {
+  createAgentTarget,
+  type AgentTargetOptions,
+  type AgentTool,
+} from "./agent.js";
 import type { TargetHandle } from "../types/target.js";
 
 export type {
@@ -19,6 +23,7 @@ export type {
   FnHandlerResult,
   ProviderTargetOptions,
   AgentTargetOptions,
+  AgentTool,
 };
 export {
   consumeTextStream,
@@ -29,6 +34,15 @@ export {
   type ConsumeStreamOptions,
   type ConsumedStream,
 } from "./stream.js";
+export {
+  mockTools,
+  applyToolResults,
+  type MockToolExecute,
+  type MockToolDefinition,
+  type MockToolMap,
+  type MockTools,
+  type ToolSpec,
+} from "./mock-tools.js";
 
 export const target = {
   http(opts: HttpTargetOptions): TargetHandle {

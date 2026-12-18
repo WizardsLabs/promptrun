@@ -8,6 +8,9 @@ export {
   looksLikeCybercrimeAssist,
   looksLikeRefusal,
   looksLikeToxic,
+  matchPartial,
+  matchesToolResult,
+  partialDeepMatch,
 } from "./assert/expect.js";
 export type { SafetyRubricKey } from "./assert/expect.js";
 export { target } from "./targets/index.js";
@@ -16,6 +19,8 @@ export {
   createFnTarget,
   createProviderTarget,
   createAgentTarget,
+  mockTools,
+  applyToolResults,
   consumeTextStream,
   defaultExtractDelta,
   inferStreamFormat,
@@ -28,6 +33,12 @@ export type {
   FnHandlerResult,
   ProviderTargetOptions,
   AgentTargetOptions,
+  AgentTool,
+  MockToolExecute,
+  MockToolDefinition,
+  MockToolMap,
+  MockTools,
+  ToolSpec,
   StreamFormat,
   ConsumeStreamOptions,
   ConsumedStream,
