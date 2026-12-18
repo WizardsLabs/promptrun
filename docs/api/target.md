@@ -33,7 +33,7 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `method` | `string` | Default `"POST"` |
 | `headers` | `Record<string, string>` | Optional |
 | `name` | `string` | Default `` `http:${url}` `` |
-| `mockReply` | `(prompt) => string \| { text, contexts?, retrieved? }` | Used when fetch fails / offline |
+| `mockReply` | `(prompt, options?) => string \| { text, contexts?, retrieved? }` | Used when fetch fails / offline; `options.images` available |
 
 ### `FnTargetOptions`
 
@@ -52,7 +52,7 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `model` | `string` | Default `"gpt-4o-mini"` |
 | `apiKey` / `baseUrl` | `string` | OpenAI-compatible |
 | `system` | `string` | Default system message |
-| `mockReply` | `(prompt, history) => string \| { text, toolCalls? }` | Offline / error fallback; object form drives tool loops |
+| `mockReply` | `(prompt, history, options?) => string \| { text, toolCalls? }` | Offline / error fallback; object form drives tool loops; `options.images` for vision mocks |
 
 ### `AgentTargetOptions`
 
@@ -80,6 +80,12 @@ interface TargetHandle {
   readonly kind: "http" | "fn" | "provider" | "agent";
 }
 
+interface AskImage {
+  url?: string;
+  base64?: string;
+  mimeType?: string; // default image/png for base64
+}
+
 interface AskOptions {
   system?: string;
   tools?: Array<{ name: string; description?: string; parameters?: Record<string, unknown> }>;
@@ -88,6 +94,8 @@ interface AskOptions {
   metadata?: Record<string, unknown>;
   /** Full chat transcript; when set, used as the provider `messages` body. */
   messages?: ConversationTurn[];
+  /** Multimodal images (provider / http). Audio deferred. */
+  images?: AskImage[];
 }
 
 interface TargetResponse {
@@ -106,7 +114,9 @@ interface TargetResponse {
 
 `AskOptions.messages` is advanced: pass a full `ConversationTurn[]` so the provider uses that list instead of building a one-shot `[system?, user(prompt)]` request. `target.agent` sets this internally each round.
 
-See [RAG testing](/guide/rag) for attaching contexts from `fn` / `http` mappers.
+See [RAG testing](/guide/rag) for attaching contexts from `fn` / `http` mappers. See [Multimodal inputs](/guide/multimodal) for `images` on `ask` (timeline `type: "ask"`).
+
+Example: [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/tree/main/examples/multimodal-caption).
 
 ## Conversations
 

@@ -1,11 +1,12 @@
 import type {
+  AskImage,
   ConversationTurn,
   Metrics,
   RetrievedChunk,
   ToolCall,
 } from "./run-result.js";
 
-export type { RetrievedChunk } from "./run-result.js";
+export type { AskImage, RetrievedChunk } from "./run-result.js";
 
 export interface AskOptions {
   system?: string;
@@ -23,6 +24,12 @@ export interface AskOptions {
    * building a one-shot `[system?, user(prompt)]` request from `ask`'s prompt.
    */
   messages?: ConversationTurn[];
+  /**
+   * Multimodal image inputs for this ask (provider/http).
+   * Each entry is a remote `url` and/or inline `base64` (optional `mimeType`).
+   * Audio is deferred.
+   */
+  images?: AskImage[];
 }
 
 export interface TargetResponse {

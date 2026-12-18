@@ -37,6 +37,9 @@ jobs:
       - name: RAG FAQ example
         run: pnpm --filter rag-faq test
 
+      - name: Multimodal caption example
+        run: pnpm --filter multimodal-caption test
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -49,6 +52,7 @@ jobs:
             examples/support-bot/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
+            examples/multimodal-caption/.promptrun/results/
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

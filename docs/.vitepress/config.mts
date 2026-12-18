@@ -49,6 +49,7 @@ export default defineConfig({
             { text: "Targets", link: "/guide/targets" },
             { text: "Assertions", link: "/guide/assertions" },
             { text: "RAG testing", link: "/guide/rag" },
+            { text: "Multimodal inputs", link: "/guide/multimodal" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
           ],
         },

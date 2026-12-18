@@ -28,11 +28,24 @@ export interface RetrievedChunk {
   text: string;
 }
 
+/**
+ * Multimodal image input for `ask` (provider / http).
+ * Provide `url` and/or `base64` (with optional `mimeType`, default `image/png`).
+ */
+export interface AskImage {
+  url?: string;
+  base64?: string;
+  /** MIME type for base64 payloads (default `image/png`). */
+  mimeType?: string;
+}
+
 export interface ConversationTurn {
   role: "user" | "assistant" | "system" | "tool";
   content: string;
   toolCalls?: ToolCall[];
   latencyMs?: number;
+  /** Images attached to this user turn (multimodal). */
+  images?: AskImage[];
 }
 
 export interface AssertionResult {
@@ -47,7 +60,16 @@ export interface AssertionResult {
 
 export interface TimelineEvent {
   ts: number;
-  type: "suite:start" | "suite:end" | "test:start" | "test:end" | "step" | "assert" | "log";
+  type:
+    | "suite:start"
+    | "suite:end"
+    | "test:start"
+    | "test:end"
+    | "step"
+    | "assert"
+    | "log"
+    /** Multimodal / ask input recorded by targets (images summarized, not raw base64). */
+    | "ask";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -124,11 +146,18 @@ const ToolCallSchema = z.object({
   result: z.unknown().optional(),
 });
 
+const AskImageSchema = z.object({
+  url: z.string().optional(),
+  base64: z.string().optional(),
+  mimeType: z.string().optional(),
+});
+
 const ConversationTurnSchema = z.object({
   role: z.enum(["user", "assistant", "system", "tool"]),
   content: z.string(),
   toolCalls: z.array(ToolCallSchema).optional(),
   latencyMs: z.number().optional(),
+  images: z.array(AskImageSchema).optional(),
 });
 
 const AssertionResultSchema = z.object({
@@ -151,6 +180,7 @@ const TimelineEventSchema = z.object({
     "step",
     "assert",
     "log",
+    "ask",
   ]),
   suite: z.string().optional(),
   testId: z.string().optional(),

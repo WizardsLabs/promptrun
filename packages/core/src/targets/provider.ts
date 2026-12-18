@@ -7,7 +7,9 @@ import type {
 } from "../types/target.js";
 import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics, estimateTokens } from "../engine/metrics.js";
+import { recordAsk } from "../engine/context.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
+import { askImageToUrl, userTurn, withAskImages } from "./multimodal.js";
 
 export type ProviderMockReply =
   | string
@@ -19,8 +21,15 @@ export interface ProviderTargetOptions {
   apiKey?: string;
   baseUrl?: string;
   system?: string;
-  /** Offline mock when no key / fetch fails. May return tool calls for agent loops. */
-  mockReply?: (prompt: string, history: ConversationTurn[]) => ProviderMockReply;
+  /**
+   * Offline mock when no key / fetch fails. May return tool calls for agent loops.
+   * Third arg is the ask options (incl. multimodal `images`).
+   */
+  mockReply?: (
+    prompt: string,
+    history: ConversationTurn[],
+    options?: AskOptions,
+  ) => ProviderMockReply;
 }
 
 function mockDefault(prompt: string): string {
@@ -35,16 +44,23 @@ function resolveMock(
   mockReply: ProviderTargetOptions["mockReply"],
   prompt: string,
   messages: ConversationTurn[],
+  options?: AskOptions,
 ): { text: string; toolCalls: ToolCall[] } {
-  const raw = (mockReply ?? ((p) => mockDefault(p)))(prompt, messages);
+  const raw = (mockReply ?? ((p) => mockDefault(p)))(
+    prompt,
+    messages,
+    options,
+  );
   if (typeof raw === "string") {
     return { text: raw, toolCalls: [] };
   }
   return { text: raw.text, toolCalls: raw.toolCalls ?? [] };
 }
 
-/** Map PromptRun turns to OpenAI-compatible chat messages (incl. tool rounds). */
-function toOpenAiMessages(messages: ConversationTurn[]): Array<Record<string, unknown>> {
+/** Map PromptRun turns to OpenAI-compatible chat messages (incl. tool rounds + images). */
+export function toOpenAiMessages(
+  messages: ConversationTurn[],
+): Array<Record<string, unknown>> {
   const out: Array<Record<string, unknown>> = [];
   for (const m of messages) {
     if (m.role === "tool") {
@@ -69,6 +85,19 @@ function toOpenAiMessages(messages: ConversationTurn[]): Array<Record<string, un
           },
         })),
       });
+      continue;
+    }
+    if (m.role === "user" && m.images?.length) {
+      const parts: Array<Record<string, unknown>> = [
+        { type: "text", text: m.content },
+      ];
+      for (const img of m.images) {
+        const url = askImageToUrl(img);
+        if (url) {
+          parts.push({ type: "image_url", image_url: { url } });
+        }
+      }
+      out.push({ role: "user", content: parts });
       continue;
     }
     out.push({ role: m.role, content: m.content });
@@ -119,7 +148,12 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
       messages.filter((m) => m.role === "user").at(-1)?.content ?? "";
 
     if (!apiKey) {
-      const { text, toolCalls } = resolveMock(opts.mockReply, lastUser, messages);
+      const { text, toolCalls } = resolveMock(
+        opts.mockReply,
+        lastUser,
+        messages,
+        options,
+      );
       const latencyMs = Date.now() - started;
       const payload = { text, toolCalls, mock: true };
       recorder?.put(key, messages, payload);
@@ -232,7 +266,12 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
         }),
       };
     } catch {
-      const { text, toolCalls } = resolveMock(opts.mockReply, lastUser, messages);
+      const { text, toolCalls } = resolveMock(
+        opts.mockReply,
+        lastUser,
+        messages,
+        options,
+      );
       const latencyMs = Date.now() - started;
       return {
         text,
@@ -257,13 +296,14 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
   }
 
   async function ask(prompt: string, options?: AskOptions): Promise<TargetResponse> {
+    recordAsk(prompt, options);
     if (options?.messages?.length) {
-      return chat(options.messages, options);
+      return chat(withAskImages(options.messages, options.images), options);
     }
     const messages: ConversationTurn[] = [];
     const system = options?.system ?? opts.system;
     if (system) messages.push({ role: "system", content: system });
-    messages.push({ role: "user", content: prompt });
+    messages.push(userTurn(prompt, options));
     return chat(messages, options);
   }
 
@@ -274,8 +314,10 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
 
     return {
       async ask(prompt, askOpts) {
-        turns.push({ role: "user", content: prompt });
-        const response = await chat([...turns], askOpts ?? options);
+        const merged = askOpts ?? options;
+        recordAsk(prompt, merged);
+        turns.push(userTurn(prompt, merged));
+        const response = await chat([...turns], merged);
         const assistant = response.turns.at(-1);
         if (assistant) turns.push(assistant);
         return { ...response, turns: [...turns] };

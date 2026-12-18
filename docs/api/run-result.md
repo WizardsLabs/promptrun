@@ -4,7 +4,10 @@ Guides: [How it works](/guide/how-it-works) · [CLI & config](/guide/cli-config)
 
 Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and consumed by reporters, the visual runner, and optional cloud upload.
 
-**Additive note (RAG):** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]` without a schema version bump. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+**Additive notes (no schema version bump):**
+
+- **RAG:** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]`. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+- **Multimodal:** `ConversationTurn` may include optional `images?: AskImage[]`. Timeline may include `type: "ask"` events that summarize image inputs (see [Multimodal inputs](/guide/multimodal)).
 
 ```ts
 import {
@@ -137,6 +140,13 @@ interface ConversationTurn {
   content: string;
   toolCalls?: ToolCall[];
   latencyMs?: number;
+  images?: AskImage[]; // multimodal user turns
+}
+
+interface AskImage {
+  url?: string;
+  base64?: string;
+  mimeType?: string;
 }
 ```
 
@@ -152,7 +162,8 @@ interface ConversationTurn {
     | "test:end"
     | "step"
     | "assert"
-    | "log";
+    | "log"
+    | "ask"; // multimodal ask summary (images not raw base64)
   suite?: string;
   testId?: string;
   testTitle?: string;
