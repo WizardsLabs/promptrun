@@ -26,7 +26,7 @@ export async function runCli(argv: string[]): Promise<void> {
     .option("--record", "Upload the run to PromptRun Cloud (requires token)")
     .option(
       "--save-recordings",
-      "Save provider/tool responses under .promptrun/recordings for replay",
+      "Enable local VCR: load existing fixtures from recordDir and save new provider/HTTP/agent responses",
     )
     .option(
       "--reporters <names...>",

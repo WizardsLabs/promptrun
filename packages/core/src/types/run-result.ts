@@ -15,6 +15,8 @@ export interface Metrics {
 }
 
 export interface ToolCall {
+  /** Provider tool_call id when present (links assistant ↔ tool turns). */
+  id?: string;
   name: string;
   arguments: Record<string, unknown>;
   result?: unknown;
@@ -106,6 +108,7 @@ const MetricsSchema = z.object({
 });
 
 const ToolCallSchema = z.object({
+  id: z.string().optional(),
   name: z.string(),
   arguments: z.record(z.unknown()),
   result: z.unknown().optional(),
