@@ -123,11 +123,11 @@ const score = await similarity(
 
 ## Cost awareness
 
-Live judges add `judgeCostUsd` to metrics (separate from app `costUsd`). Cap spend with:
+Live judges add `judgeCostUsd` to metrics (kept separate from app `costUsd`). Markdown/HTML reporters and the visual runner metrics panel show **App**, **Judge**, and **Total**. Cap spend with:
 
 ```ts
 export default defineConfig({
-  budget: { maxCostUsd: 0.5 },
+  budget: { maxCostUsd: 0.5 }, // app + judge
 });
 ```
 

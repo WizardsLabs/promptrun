@@ -22,14 +22,21 @@ jobs:
       - name: Install
         run: pnpm install
 
+      - name: No silent telemetry / analytics SDKs
+        run: pnpm check:telemetry
+
       - name: Build
         run: pnpm build
 
       - name: Unit tests (core)
         run: pnpm --filter @promptrun/core test
 
+      - name: Unit tests (reporters)
+        run: pnpm --filter @promptrun/reporters test
+
       - name: Unit tests (cli)
         run: pnpm --filter @promptrun/cli test
+
 
       - name: Example suite
         run: pnpm --filter support-bot test
@@ -52,6 +59,10 @@ jobs:
       - name: Agent-tools example
         run: pnpm --filter agent-tools test
 
+      - name: Multimodal caption example
+        run: pnpm --filter multimodal-caption test
+
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -68,6 +79,8 @@ jobs:
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
             examples/agent-tools/.promptrun/results/
+            examples/multimodal-caption/.promptrun/results/
+
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

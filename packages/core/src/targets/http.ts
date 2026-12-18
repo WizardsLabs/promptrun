@@ -11,6 +11,7 @@ import type {
   ToolCall,
 } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
+import { recordAsk } from "../engine/context.js";
 import {
   getActiveRecorder,
   recordingKey,
@@ -23,6 +24,7 @@ import {
 } from "./stream.js";
 import type { AgentTool } from "./agent.js";
 import { applyToolResults } from "./mock-tools.js";
+import { userTurn } from "./multimodal.js";
 
 /** Rich mapper result: assistant text plus optional RAG contexts / tool calls. */
 export type HttpMappedOutput =
@@ -60,8 +62,11 @@ export interface HttpTargetOptions {
   /** Map response JSON → assistant text, or text + RAG contexts / toolCalls */
   output: (res: any) => HttpMappedOutput;
   name?: string;
-  /** Offline mock reply when fetch fails / for demos */
-  mockReply?: (prompt: string) => HttpMappedOutput;
+  /**
+   * Offline mock reply when fetch fails / for demos.
+   * Receives ask options so multimodal `images` are available offline.
+   */
+  mockReply?: (prompt: string, options?: AskOptions) => HttpMappedOutput;
   /**
    * Local tool mocks (prefer `mockTools({ name: () => fixed })`).
    * When the mapped response includes `toolCalls`, each call is executed and
@@ -134,9 +139,11 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
     options?: AskOptions,
     history: ConversationTurn[] = [],
   ): Promise<TargetResponse> {
+    recordAsk(prompt, options);
     const body = opts.input(prompt, options);
     const key = recordingKey({ url: opts.url, body, history, stream: opts.stream });
     const recorder = getActiveRecorder();
+    const user = userTurn(prompt, options);
     const cached = recorder?.get(key);
     if (cached) {
       const mapped =
@@ -154,7 +161,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
           cached.response,
           [
             ...history,
-            { role: "user", content: prompt },
+            user,
             { role: "assistant", content: text, latencyMs: 1 },
           ],
           {
@@ -165,7 +172,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
       }
       return toResponse(mapped, prompt, 1, opts.tools, cached.response, [
         ...history,
-        { role: "user", content: prompt },
+        user,
         { role: "assistant", content: text, latencyMs: 1 },
       ]);
     }
@@ -209,7 +216,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
           raw,
           [
             ...history,
-            { role: "user", content: prompt },
+            user,
             { role: "assistant", content: text, latencyMs },
           ],
           {
@@ -226,12 +233,12 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
       recorder?.put(key, body, json);
       return toResponse(mapped, prompt, latencyMs, opts.tools, json, [
         ...history,
-        { role: "user", content: prompt },
+        user,
         { role: "assistant", content: text, latencyMs },
       ]);
     } catch (err) {
       if (opts.mockReply) {
-        const mapped = opts.mockReply(prompt);
+        const mapped = opts.mockReply(prompt, options);
         const { text } = normalizeMapped(mapped);
         const latencyMs = Date.now() - started;
         if (opts.stream) {
@@ -246,7 +253,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
             raw,
             [
               ...history,
-              { role: "user", content: prompt },
+              user,
               { role: "assistant", content: text, latencyMs },
             ],
             {
@@ -264,7 +271,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
           { reply: text, mock: true },
           [
             ...history,
-            { role: "user", content: prompt },
+            user,
             { role: "assistant", content: text, latencyMs },
           ],
         );

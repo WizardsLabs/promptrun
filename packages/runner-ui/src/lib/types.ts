@@ -56,7 +56,10 @@ export interface RunResult {
     failed: number;
     flaky: number;
     pending: number;
+    /** App / target cost (excludes judge). */
     costUsd: number;
+    /** Judge LLM spend for the run. */
+    judgeCostUsd?: number;
     latencyMs: number;
   };
 }

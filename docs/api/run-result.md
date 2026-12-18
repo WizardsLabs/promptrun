@@ -4,7 +4,11 @@ Guides: [How it works](/guide/how-it-works) · [CLI & config](/guide/cli-config)
 
 Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and consumed by reporters, the visual runner, and optional cloud upload.
 
-**Additive note (RAG):** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]` without a schema version bump. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+**Additive notes (no schema version bump):**
+
+- **RAG:** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]`. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
+- **Streaming:** `TargetResponse` may include `ttftMs` / `streamChunks`; timeline may include `type: "stream:chunk"`.
+- **Multimodal:** `ConversationTurn` may include optional `images?: AskImage[]`. Timeline may include `type: "ask"` events that summarize image inputs (see [Multimodal inputs](/guide/multimodal)).
 
 ```ts
 import {
@@ -120,10 +124,12 @@ Each `TestResult` includes `assertions`, `metrics`, optional `turns`, optional R
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
-  costUsd: number;
-  judgeCostUsd: number;
+  costUsd: number;       // app / target under test
+  judgeCostUsd: number;  // eval LLM only (not included in costUsd)
 }
 ```
+
+`summary.totalCostUsd` / `summary.totalJudgeCostUsd` are the run-level sums of those fields. Reporters and the visual runner show **App**, **Judge**, and **Total** (`app + judge`) so CI budgets stay honest — see [CI](/guide/ci#cost-breakdown-in-reports) and [Visual runner](/guide/visual-runner#case-metrics).
 
 ### `ToolCall` / `ConversationTurn`
 
@@ -139,6 +145,13 @@ interface ConversationTurn {
   content: string;
   toolCalls?: ToolCall[];
   latencyMs?: number;
+  images?: AskImage[]; // multimodal user turns
+}
+
+interface AskImage {
+  url?: string;
+  base64?: string;
+  mimeType?: string;
 }
 ```
 
@@ -155,6 +168,7 @@ interface ConversationTurn {
     | "step"
     | "assert"
     | "log"
+    | "ask" // multimodal ask summary (images not raw base64)
     | "stream:chunk";
   suite?: string;
   testId?: string;
@@ -189,7 +203,7 @@ await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
 |------|------|
 | `json` | `report.json` |
 | `junit` | `junit.xml` |
-| `markdown` | `report.md` |
-| `html` | `report.html` |
+| `markdown` | `report.md` (App / Judge / Total table + per-case costs) |
+| `html` | `report.html` (App / Judge / Total cards + columns) |
 
 Custom reporters: `registerReporter(name, fn)` from `@promptrun/core`.

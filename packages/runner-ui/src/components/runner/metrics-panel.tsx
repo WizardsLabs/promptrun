@@ -31,10 +31,12 @@ export function CaseMetrics({
   className?: string;
 }) {
   const tokens = metrics.inputTokens + metrics.outputTokens;
+  const judge = metrics.judgeCostUsd ?? 0;
+  const combined = metrics.costUsd + judge;
   return (
     <dl
       className={cn(
-        "grid grid-cols-2 gap-3 sm:grid-cols-4",
+        "grid grid-cols-2 gap-3 sm:grid-cols-5",
         className,
       )}
     >
@@ -43,22 +45,30 @@ export function CaseMetrics({
         value={formatTokens(tokens)}
         hint={`${formatTokens(metrics.inputTokens)} in / ${formatTokens(metrics.outputTokens)} out`}
       />
-      <Metric label="Cost" value={formatUsd(metrics.costUsd)} />
-      <Metric label="Latency" value={formatMs(metrics.latencyMs)} />
       <Metric
-        label="Judge"
-        value={
-          metrics.judgeCostUsd != null
-            ? formatUsd(metrics.judgeCostUsd)
-            : "—"
-        }
+        label="App cost"
+        value={formatUsd(metrics.costUsd)}
+        hint="Target / model under test (excludes judge)"
       />
+      <Metric
+        label="Judge cost"
+        value={formatUsd(judge)}
+        hint="Eval LLM spend (toSatisfy, grounded, …)"
+      />
+      <Metric
+        label="Total $"
+        value={formatUsd(combined)}
+        hint="App + judge"
+      />
+      <Metric label="Latency" value={formatMs(metrics.latencyMs)} />
     </dl>
   );
 }
 
 export function RunTotalsBar({ run }: { run: RunResult }) {
   const { totals } = run;
+  const judge = totals.judgeCostUsd ?? 0;
+  const combined = totals.costUsd + judge;
   return (
     <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-600">
       <div className="flex items-center gap-1.5">
@@ -78,7 +88,11 @@ export function RunTotalsBar({ run }: { run: RunResult }) {
         <span>pending</span>
       </div>
       <div className="h-3 w-px bg-slate-300" aria-hidden />
-      <div>{formatUsd(totals.costUsd)}</div>
+      <div title="App (target) cost">app {formatUsd(totals.costUsd)}</div>
+      <div title="Judge cost">judge {formatUsd(judge)}</div>
+      <div title="App + judge" className="text-slate-800">
+        Σ {formatUsd(combined)}
+      </div>
       <div>{formatMs(totals.latencyMs)}</div>
     </dl>
   );
