@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "run-cloud-upload-fixture",
+  "startedAt": "2026-12-18T22:00:00.000Z",
+  "finishedAt": "2026-12-18T22:00:02.500Z",
+  "durationMs": 2500,
+  "status": "passed",
+  "suites": [
+    {
+      "title": "Cloud upload smoke",
+      "durationMs": 2400,
+      "status": "passed",
+      "tests": [
+        {
+          "id": "cloud-upload-smoke-greeting",
+          "title": "greeting is polite",
+          "suite": "Cloud upload smoke",
+          "tags": ["smoke", "upload"],
+          "status": "passed",
+          "durationMs": 1200,
+          "assertions": [{ "name": "toMention", "passed": true }],
+          "metrics": {
+            "latencyMs": 35,
+            "promptTokens": 10,
+            "completionTokens": 20,
+            "totalTokens": 30,
+            "costUsd": 0.0001,
+            "judgeCostUsd": 0
+          }
+        },
+        {
+          "id": "cloud-upload-smoke-refund",
+          "title": "refund mentions policy",
+          "suite": "Cloud upload smoke",
+          "tags": ["smoke", "upload"],
+          "status": "passed",
+          "durationMs": 1100,
+          "assertions": [{ "name": "toContain", "passed": true }],
+          "metrics": {
+            "latencyMs": 40,
+            "promptTokens": 12,
+            "completionTokens": 24,
+            "totalTokens": 36,
+            "costUsd": 0.00012,
+            "judgeCostUsd": 0
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "error": 0,
+    "totalCostUsd": 0.00022,
+    "totalJudgeCostUsd": 0
+  },
+  "timeline": [],
+  "config": {
+    "testDir": "tests",
+    "tags": ["smoke"],
+    "repeat": 1,
+    "record": false
+  }
+}
