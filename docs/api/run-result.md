@@ -5,54 +5,179 @@ Guides: [How it works](/guide/how-it-works) · [CLI & config](/guide/cli-config)
 Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and consumed by reporters, the visual runner, and optional cloud upload.
 
 ```ts
-import { RunResultSchema, RUN_RESULT_SCHEMA_VERSION } from "@promptrun/core";
-// or: import type { RunResult } from "@promptrun/core/schema"
+import {
+  RunResultSchema,
+  RUN_RESULT_SCHEMA_VERSION,
+} from "@promptrun/core";
+import type {
+  RunResult,
+  RunStatus,
+  SuiteResult,
+  TestResult,
+  AssertionResult,
+  Metrics,
+  TimelineEvent,
+  ToolCall,
+  ConversationTurn,
+} from "@promptrun/core";
+
+// Schema-only package path:
+import { RunResultSchema } from "@promptrun/core/schema";
 ```
 
-Shape (simplified):
+`RUN_RESULT_SCHEMA_VERSION` is `"1.0.0"`. `RunResultSchema` is the Zod schema used to validate serialized runs.
+
+## Top-level shape
 
 ```ts
-{
-  schemaVersion: "1.0.0"
-  id: string
-  startedAt: string
-  finishedAt: string
-  durationMs: number
-  status: "passed" | "failed" | "flaky" | "skipped" | "error"
-  suites: Array<{
-    title: string
-    status: string
-    durationMs: number
-    tests: TestResult[]
-  }>
+interface RunResult {
+  schemaVersion: "1.0.0";
+  id: string;
+  startedAt: string;   // ISO
+  finishedAt: string;
+  durationMs: number;
+  status: RunStatus;   // "passed" | "failed" | "flaky" | "skipped" | "error"
+  suites: SuiteResult[];
   summary: {
-    total: number
-    passed: number
-    failed: number
-    flaky: number
-    skipped: number
-    error: number
-    totalCostUsd: number
-    totalJudgeCostUsd: number
-  }
-  timeline: TimelineEvent[]
-  config?: { testDir?, tags?, repeat?, record? }
+    total: number;
+    passed: number;
+    failed: number;
+    flaky: number;
+    skipped: number;
+    error: number;
+    totalCostUsd: number;
+    totalJudgeCostUsd: number;
+  };
+  timeline: TimelineEvent[];
+  config?: {
+    testDir?: string;
+    tags?: string[];
+    repeat?: number;
+    record?: boolean;
+  };
 }
 ```
 
-`TimelineEvent.type` includes suite/test lifecycle, `step`, `assert`, `log`, and `stream:chunk` (emitted per streaming delta with `index` / `offsetMs` / `delta`).
+## Nested types
 
-Each `TestResult` includes `assertions`, `metrics`, optional `turns`, `passRate`, and `repeats`.
+### `SuiteResult`
 
-## Reporters
+```ts
+{
+  title: string;
+  tests: TestResult[];
+  durationMs: number;
+  status: RunStatus;
+}
+```
 
-`@promptrun/reporters` writes:
+### `TestResult`
 
-| Name | Output |
-|------|--------|
+```ts
+{
+  id: string;
+  title: string;
+  suite: string;
+  tags: string[];
+  status: RunStatus;
+  durationMs: number;
+  assertions: AssertionResult[];
+  metrics: Metrics;
+  error?: string;
+  turns?: ConversationTurn[];
+  passRate?: number;
+  repeats?: number;
+}
+```
+
+### `AssertionResult`
+
+```ts
+{
+  name: string;
+  passed: boolean;
+  message?: string;
+  expected?: unknown;
+  actual?: unknown;
+  score?: number;
+  judgeVotes?: boolean[];
+}
+```
+
+### `Metrics`
+
+```ts
+{
+  latencyMs: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  costUsd: number;
+  judgeCostUsd: number;
+}
+```
+
+### `ToolCall` / `ConversationTurn`
+
+```ts
+interface ToolCall {
+  name: string;
+  arguments: Record<string, unknown>;
+  result?: unknown;
+}
+
+interface ConversationTurn {
+  role: "user" | "assistant" | "system" | "tool";
+  content: string;
+  toolCalls?: ToolCall[];
+  latencyMs?: number;
+}
+```
+
+### `TimelineEvent`
+
+```ts
+{
+  ts: number;
+  type:
+    | "suite:start"
+    | "suite:end"
+    | "test:start"
+    | "test:end"
+    | "step"
+    | "assert"
+    | "log"
+    | "stream:chunk";
+  suite?: string;
+  testId?: string;
+  testTitle?: string;
+  message?: string;
+  data?: unknown;
+}
+```
+
+`stream:chunk` is emitted per streaming delta (`data` includes `index`, `offsetMs`, `delta`, `textLength`).
+
+## On-disk artifacts
+
+The engine writes:
+
+- `.promptrun/results/{runId}.json`
+- `.promptrun/results/latest.json`
+
+## Reporters (`@promptrun/reporters`)
+
+```ts
+import { writeReports } from "@promptrun/reporters";
+
+await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
+```
+
+| Name | File |
+|------|------|
 | `json` | `report.json` |
 | `junit` | `junit.xml` |
 | `markdown` | `report.md` |
 | `html` | `report.html` |
 
-Engine also writes `.promptrun/results/{runId}.json` and `latest.json`.
+Custom reporters: `registerReporter(name, fn)` from `@promptrun/core`.

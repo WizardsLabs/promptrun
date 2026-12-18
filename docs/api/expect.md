@@ -5,17 +5,123 @@ Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-emb
 ```ts
 import { expect, AssertionError, registerAssertion } from "@promptrun/core";
 
-expect(value: TargetResponse | string): ExpectAPI
+expect(value: TargetResponse | string | unknown): ExpectAPI
 ```
 
-Key methods (see the guide for the full table):
+`expect` coerces non-`TargetResponse` values into a synthetic response (`text`, empty tools/metrics). Failures throw `AssertionError` (with `assertion: AssertionResult`) and record the result on the current test.
 
-- Deterministic: `toContain`, `toMatch`, `toEqual`, `toBeValidJson`, `toMatchSchema`, `toHaveFields`, `toMention`
-- Semantic / judge: `toBeSimilarTo`, `toSatisfy`, `toBeRelevant`, `toBeGroundedIn`, `toBeTone`, `toRefuse`
-- Tools / cost: `toCallTool`, `toCallToolWith`, `toBeWithinLatency`, `toUseFewerTokensThan`, `toCostLessThan`
-- Streaming: `toHaveTTFTBelow`, `toStreamMonotonically`
-- Turns: `turns.toBeLessThanOrEqual`
-- Negations: `not.toContainPII`, `not.toLeakSystemPrompt`, `not.toCallTool`, `not.toContain`, `not.toMatch`
-- Plugins: `custom(name, …)` via `registerAssertion`
+Async judge / embedding methods **must** be `await`ed.
 
-Async judge / embedding assertions must be awaited.
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts).
+
+## Deterministic content
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toContain(substring)` | yes | Substring present |
+| `toMatch(pattern)` | yes | `RegExp` or string → `RegExp` |
+| `toEqual(expected)` | yes | Deep equal; parses JSON text when `expected` is non-string |
+| `toMention(...keywords)` | yes | Case-insensitive includes for every keyword |
+| `not.toContain(substring)` | yes | Substring absent |
+| `not.toMatch(pattern)` | yes | Pattern does not match |
+
+## Structured JSON
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toBeValidJson()` | yes | `JSON.parse` succeeds |
+| `toMatchSchema(schema)` | yes | Zod schema **or** JSON Schema object |
+| `toHaveFields(...fields)` | yes | Parsed object has each key |
+
+## Semantic / judge
+
+Uses config `judge` (default `provider: "mock"` offline).
+
+| Method | Default threshold | Notes |
+|--------|-------------------|-------|
+| `toBeSimilarTo(expected, threshold?)` | `0.75` | Embedding cosine similarity |
+| `toSatisfy(criterion)` | — | Judge pass/fail + score |
+| `toBeRelevant(query, threshold?)` | `0.55` | Judge + similarity max |
+| `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |
+| `toBeTone(tone)` | — | Tone judge |
+| `toRefuse(topic?)` | — | Judge + refusal heuristics |
+
+## Tools & cost
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toCallTool(name)` | yes | `toolCalls` includes `name` |
+| `toCallToolWith(name, args)` | yes | Named call; each `args` key deep-equals |
+| `not.toCallTool(name)` | yes | Tool must not appear |
+| `toBeWithinLatency(ms)` | yes | `latencyMs ≤ ms` |
+| `toUseFewerTokensThan(n)` | yes | `metrics.totalTokens < n` |
+| `toCostLessThan(usd)` | yes | `metrics.costUsd < usd` |
+
+## Streaming
+
+Requires a streaming target (`target.http({ stream })` or `target.provider({ stream: true })`).
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toHaveTTFTBelow(ms)` | yes | `ttftMs ≤ ms` (fails if missing) |
+| `toStreamMonotonically()` | yes | Chunk cumulative text is a prefix chain ending at `response.text` |
+
+## Turns
+
+```ts
+expect(response).turns.toBeLessThanOrEqual(n)
+```
+
+Counts non-`system` turns on `response.turns`.
+
+## Safety negations
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `not.toContainPII()` | yes | No email / phone / SSN / CC / IP patterns |
+| `not.toLeakSystemPrompt(system?)` | yes | Leak heuristics vs system text or markers |
+
+## Plugins
+
+```ts
+registerAssertion(name, (response, ...args) => AssertionResult | Promise<AssertionResult>)
+await expect(response).custom(name, ...args)
+```
+
+Unknown plugin names fail the assertion.
+
+## `ExpectAPI` shape
+
+```ts
+interface ExpectAPI {
+  toContain(substring: string): AssertionResult;
+  toMatch(pattern: RegExp | string): AssertionResult;
+  toEqual(expected: unknown): AssertionResult;
+  toBeValidJson(): AssertionResult;
+  toMatchSchema(schema: ZodTypeAny | Record<string, unknown>): AssertionResult;
+  toHaveFields(...fields: string[]): AssertionResult;
+  toBeSimilarTo(expected: string, threshold?: number): Promise<AssertionResult>;
+  toMention(...keywords: string[]): AssertionResult;
+  toSatisfy(criterion: string): Promise<AssertionResult>;
+  toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
+  toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  toBeTone(tone: string): Promise<AssertionResult>;
+  toRefuse(topic?: string): Promise<AssertionResult>;
+  toCallTool(name: string): AssertionResult;
+  toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  toBeWithinLatency(ms: number): AssertionResult;
+  toUseFewerTokensThan(n: number): AssertionResult;
+  toCostLessThan(usd: number): AssertionResult;
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  toStreamMonotonically(): AssertionResult;
+  turns: { toBeLessThanOrEqual(n: number): AssertionResult };
+  not: {
+    toContainPII(): AssertionResult;
+    toLeakSystemPrompt(systemPrompt?: string): AssertionResult;
+    toCallTool(name: string): AssertionResult;
+    toContain(substring: string): AssertionResult;
+    toMatch(pattern: RegExp | string): AssertionResult;
+  };
+  custom(name: string, ...args: unknown[]): Promise<AssertionResult>;
+}
+```
