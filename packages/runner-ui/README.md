@@ -37,12 +37,27 @@ Prefer `promptrun open` from a suite directory — it starts the engine and this
 
 When the engine is unreachable, the UI auto-falls back to demo run data so the shell stays usable alone.
 
+### Demo compare (assertion diffs)
+
+`run_demo_a` vs `run_demo_b` in `src/lib/mock-data.ts` are the offline example for H2 assertion diffs. Force demo mode and open Compare:
+
+```bash
+NEXT_PUBLIC_DEMO=1 pnpm dev
+# open http://127.0.0.1:4317/compare
+```
+
+Expand a case row to see side-by-side expected/actual for each assert (regressions, fixed, still failing, score Δ).
+
+```bash
+pnpm test   # assertion-diff unit tests against the same fixtures
+```
+
 ## Routes
 
 | Path | Purpose |
 | --- | --- |
 | `/` | Main runner: suite tree, case timeline, metrics, watch indicator |
-| `/compare` | Side-by-side comparison of two runs |
+| `/compare` | Side-by-side runs + expandable assertion diffs (failed expects highlighted) |
 | `/api/health` | Engine probe + demo status |
 | `/api/runs` | List runs (engine or demo) |
 | `/api/runs/latest` | Latest run payload |

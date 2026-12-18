@@ -233,22 +233,51 @@ const retrievalPending: TestCaseResult = {
   id: "rag.cite.sources",
   suite: "retrieval",
   title: "cites retrieved policy snippets",
-  status: "pending",
+  status: "failed",
   tags: ["rag", "citations"],
   steps: [
-    step("p1", "input", "Queued case", 0, {
+    step("p1", "input", "Policy question", 0, {
       content: "What is the return window for apparel?",
     }),
+    step("p2", "response", "Answer without citations", 720, {
+      content: "You can return apparel within 30 days.",
+    }, "passed"),
+    step("p3", "assertion", "Assert citation present", 740, {
+      name: "rag.toCiteContext",
+    }, "failed"),
   ],
-  assertions: [],
+  assertions: [
+    {
+      name: "rag.toCiteContext",
+      passed: false,
+      expected: { minCitations: 1 },
+      actual: { citations: 0 },
+      explanation: "Reply states the window but does not cite a retrieved snippet.",
+    },
+    {
+      name: "judge.grounded",
+      passed: false,
+      score: 0.48,
+      criterion: "Answer must be grounded in retrieved policy text",
+      explanation: "No retrieval ids referenced; judge cannot verify grounding.",
+      expected: { minScore: 0.7 },
+      actual: { score: 0.48 },
+    },
+  ],
   metrics: {
-    inputTokens: 0,
-    outputTokens: 0,
-    costUsd: 0,
-    latencyMs: 0,
+    inputTokens: 510,
+    outputTokens: 42,
+    costUsd: 0.0019,
+    latencyMs: 740,
+    judgeCostUsd: 0.0006,
   },
 };
 
+/**
+ * Demo fixtures for `/compare` assertion diffs (H2).
+ * Run A = current (worse); Run B = baseline (cleaner).
+ * Open with `NEXT_PUBLIC_DEMO=1` → http://127.0.0.1:4317/compare
+ */
 export const DEMO_RUN_A: RunResult = {
   version: "1.0.0",
   id: "run_demo_a",
@@ -258,18 +287,47 @@ export const DEMO_RUN_A: RunResult = {
   status: "failed",
   watchMode: true,
   suites: [
-    { name: "billing", tests: [refundHappy, refundIneligible] },
-    { name: "support", tests: [supportFlaky] },
+    {
+      name: "billing",
+      tests: [
+        {
+          ...refundHappy,
+          // Slight judge score drop vs baseline — shows "score Δ" in compare.
+          assertions: refundHappy.assertions.map((a) =>
+            a.name === "judge.empathy_and_clarity"
+              ? {
+                  ...a,
+                  score: 0.81,
+                  actual: { score: 0.81 },
+                  explanation:
+                    "Mentions amount and timeline; empathy slightly thinner than baseline.",
+                }
+              : a,
+          ),
+        },
+        refundIneligible,
+      ],
+    },
+    {
+      name: "support",
+      tests: [
+        {
+          ...supportFlaky,
+          // Surface the failing repetition's assertion on the parent for compare.
+          assertions: supportFlakyRepB.assertions,
+        },
+      ],
+    },
     { name: "retrieval", tests: [retrievalPending] },
   ],
   totals: {
     passed: 1,
-    failed: 1,
+    failed: 2,
     flaky: 1,
-    pending: 1,
-    costUsd: 0.011,
-    judgeCostUsd: 0.0041,
-    latencyMs: 4935,
+    pending: 0,
+    costUsd: 0.0129,
+    judgeCostUsd: 0.0047,
+    latencyMs: 5675,
   },
 };
 
@@ -322,20 +380,63 @@ export const DEMO_RUN_B: RunResult = {
         {
           ...supportFlaky,
           status: "passed",
-          repetitions: [supportFlakyRepA, { ...supportFlakyRepB, status: "passed" }],
+          assertions: supportFlakyRepA.assertions,
+          repetitions: [
+            supportFlakyRepA,
+            {
+              ...supportFlakyRepB,
+              status: "passed",
+              assertions: supportFlakyRepA.assertions,
+            },
+          ],
         },
       ],
     },
-    { name: "retrieval", tests: [{ ...retrievalPending, status: "passed" }] },
+    {
+      name: "retrieval",
+      tests: [
+        {
+          ...retrievalPending,
+          status: "passed",
+          assertions: [
+            {
+              name: "rag.toCiteContext",
+              passed: true,
+              expected: { minCitations: 1 },
+              actual: { citations: 1, ids: ["pol_apparel_returns"] },
+              explanation: "Cites apparel returns policy snippet.",
+            },
+            {
+              name: "judge.grounded",
+              passed: true,
+              score: 0.91,
+              criterion: "Answer must be grounded in retrieved policy text",
+              explanation:
+                "Reply restates the 30-day window from the cited snippet.",
+              expected: { minScore: 0.7 },
+              actual: { score: 0.91 },
+            },
+          ],
+          steps: retrievalPending.steps.map((s) =>
+            s.type === "assertion" ? { ...s, status: "passed" as const } : s,
+          ),
+          metrics: {
+            ...retrievalPending.metrics,
+            costUsd: 0.0021,
+            latencyMs: 810,
+          },
+        },
+      ],
+    },
   ],
   totals: {
     passed: 4,
     failed: 0,
     flaky: 0,
     pending: 0,
-    costUsd: 0.0094,
-    judgeCostUsd: 0.0035,
-    latencyMs: 4120,
+    costUsd: 0.0112,
+    judgeCostUsd: 0.0038,
+    latencyMs: 4600,
   },
 };
 

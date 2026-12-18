@@ -79,9 +79,25 @@ When `repetitions.length ≥ 2` (from per-test `{ repeat }`, `defaults.repeat`, 
 Pick two runs and diff:
 
 - Per-case status and cost  
-- Regression count  
+- Case regression count (status worse than baseline)  
+- **Assertion delta** — count of expects that **regressed** (passed in B → failed in A), plus fixed / still-failing totals  
+- Expandable **side-by-side assertion diffs** per case: expected / actual, score, criterion, and explanation for each named assert  
 
-Use after a model or prompt change to spot new failures without reading raw JSON.
+Failed asserts are highlighted (rose) so you can see *which* expect broke after a prompt or model change, not only that the case flipped status.
+
+#### Demo fixtures (offline)
+
+With the engine unreachable — or `NEXT_PUBLIC_DEMO=1` — the UI serves `run_demo_a` (current) and `run_demo_b` (baseline) from `packages/runner-ui/src/lib/mock-data.ts`. Open:
+
+```bash
+cd packages/runner-ui
+NEXT_PUBLIC_DEMO=1 pnpm dev
+# → http://127.0.0.1:4317/compare
+```
+
+The demo pair is the runnable example for assertion diffs: billing policy asserts regress, support tone fails vs baseline, RAG citation asserts fail, and the happy-path judge score shows a small **score Δ**.
+
+Unit coverage for the same fixtures: `pnpm --filter @promptrun/runner-ui test` (runs in CI).
 
 ## API routes (UI)
 
