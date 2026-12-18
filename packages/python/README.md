@@ -2,6 +2,8 @@
 
 Minimal Python SDK for writing prompt tests and emitting **RunResult 1.0.0** JSON compatible with PromptRun Cloud (`@promptrun/cloud`).
 
+Parity subset (I1): `target_http`, `assert_tool` / `assert_not_tool`, `assert_cost` / `assert_latency`, and an **optional** real judge (`judge="openai"`). No telemetry; CI examples stay offline via `mock_reply` + mock judge.
+
 ## Install
 
 ```bash
@@ -12,25 +14,43 @@ pip install -e .
 ## Write tests
 
 ```python
-from promptrun import assert_contains, assert_satisfy, assert_latency, case
+from promptrun import assert_contains, assert_satisfy, assert_latency, assert_cost, case
 
 @case
 def test_greeting():
     out = "Hello, world"
     assert_contains(out, "Hello")
-    return {"passed": True, "output": out, "latency_ms": 10}
+    assert_cost(0.0001, max_usd=0.01)
+    return {"passed": True, "output": out, "latency_ms": 10, "cost_usd": 0.0001}
 ```
 
 Assertions:
 
 - `assert_contains(text, substring_or_regex)`
-- `assert_satisfy(output, predicate_or_criterion)` — callable predicate, or string criterion judged by a **mock judge** (no LLM required)
-- `assert_latency(latency_ms, max_ms)`
+- `assert_satisfy(output, predicate_or_criterion, judge=…)` — callable, mock judge (default), or optional `judge="openai"`
+- `assert_latency(latency_ms_or_response, max_ms)`
+- `assert_cost(cost_usd_or_response, max_usd)`
+- `assert_tool(response_or_calls, name, args=None)` / `assert_not_tool(...)`
+
+## HTTP target
+
+```python
+from promptrun import ToolCall, assert_tool, target_http
+
+bot = target_http(
+    "http://127.0.0.1:9/v1/chat",
+    mock_reply=lambda p: "Paris",
+    parse_tool_calls=lambda raw, text: [ToolCall(name="geo_lookup", arguments={"city": "Paris"})],
+)
+res = bot.ask("capital?")
+assert_tool(res, "geo_lookup", {"city": "Paris"})
+```
 
 ## Run
 
 ```bash
 python -m promptrun run examples/sample_suite.py -o results.json
+python -m promptrun run examples/http_target_suite.py -o results-http.json
 # or: promptrun run examples/sample_suite.py
 ```
 
@@ -56,3 +76,5 @@ run = (
 )
 write_results(run, "results.json")
 ```
+
+See the full guide: [`docs/guide/python-sdk.md`](../../docs/guide/python-sdk.md).

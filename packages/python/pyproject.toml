@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "promptrun"
 version = "1.0.0"
-description = "PromptRun Python SDK — write prompt tests and emit RunResult JSON"
+description = "PromptRun Python SDK — HTTP target, tool/cost/latency asserts, RunResult JSON"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }

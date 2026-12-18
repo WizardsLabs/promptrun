@@ -77,6 +77,16 @@ jobs:
       - name: Multimodal caption example
         run: pnpm --filter multimodal-caption test
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python SDK examples (offline)
+        working-directory: packages/python
+        run: |
+          python -m pip install -e .
+          python -m promptrun run examples/sample_suite.py -o /tmp/promptrun-py-sample.json
+          python -m promptrun run examples/http_target_suite.py -o /tmp/promptrun-py-http.json
 
       - name: Runner UI assertion-diff tests
         run: pnpm --filter @promptrun/runner-ui test

@@ -1,18 +1,39 @@
 """PromptRun Python SDK — emit RunResult 1.0.0 JSON for Cloud ingest."""
 
-from .assertions import assert_contains, assert_latency, assert_satisfy
+from .assertions import (
+    AssertionError_,
+    assert_contains,
+    assert_cost,
+    assert_latency,
+    assert_not_tool,
+    assert_satisfy,
+    assert_tool,
+)
+from .judge import mock_judge, openai_judge, resolve_judge
 from .result import CaseResult, RunBuilder, RunResult, write_results
 from .runner import case, run_suite
+from .targets import HttpTarget, TargetResponse, ToolCall, target_http
 
 __all__ = [
+    "AssertionError_",
     "CaseResult",
+    "HttpTarget",
     "RunBuilder",
     "RunResult",
+    "TargetResponse",
+    "ToolCall",
     "assert_contains",
+    "assert_cost",
     "assert_latency",
+    "assert_not_tool",
     "assert_satisfy",
+    "assert_tool",
     "case",
+    "mock_judge",
+    "openai_judge",
+    "resolve_judge",
     "run_suite",
+    "target_http",
     "write_results",
 ]
 
