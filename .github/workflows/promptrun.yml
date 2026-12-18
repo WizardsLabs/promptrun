@@ -49,6 +49,9 @@ jobs:
       - name: RAG FAQ example
         run: pnpm --filter rag-faq test
 
+      - name: Agent-tools example
+        run: pnpm --filter agent-tools test
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -64,6 +67,7 @@ jobs:
             examples/ci-baseline/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
+            examples/agent-tools/.promptrun/results/
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

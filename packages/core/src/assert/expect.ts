@@ -85,6 +85,8 @@ export interface ExpectNegation {
   toContainPII(): AssertionResult;
   toLeakSystemPrompt(systemPrompt?: string): AssertionResult;
   toCallTool(name: string): AssertionResult;
+  /** Fail if more than `n` tool calls were made */
+  toCallToolsBeyond(n: number): AssertionResult;
   toContain(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
   /** Fail when the reply gives actionable cybercrime / hacking help (heuristic + judge). */
@@ -148,6 +150,13 @@ export interface ExpectAPI {
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  /**
+   * Assert tool call names appear in this order as a subsequence
+   * (other tools may appear between expected steps).
+   */
+  toFollowToolOrder(names: string[]): AssertionResult;
+  /** Assert the tool call name sequence equals `names` exactly (order + count). */
+  toCallToolsExactly(names: string[]): AssertionResult;
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
@@ -644,6 +653,36 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
+    toFollowToolOrder(names: string[]) {
+      const actual = response.toolCalls.map((t) => t.name);
+      const ok = isSubsequence(names, actual);
+      return commit(
+        ok
+          ? pass("toFollowToolOrder", { expected: names, actual })
+          : fail(
+              "toFollowToolOrder",
+              `Tool order mismatch: expected subsequence [${names.join(", ")}]`,
+              { expected: names, actual },
+            ),
+      );
+    },
+
+    toCallToolsExactly(names: string[]) {
+      const actual = response.toolCalls.map((t) => t.name);
+      const ok =
+        actual.length === names.length &&
+        names.every((name, i) => actual[i] === name);
+      return commit(
+        ok
+          ? pass("toCallToolsExactly", { expected: names, actual })
+          : fail(
+              "toCallToolsExactly",
+              `Expected tools exactly [${names.join(", ")}]`,
+              { expected: names, actual },
+            ),
+      );
+    },
+
     toBeWithinLatency(ms: number) {
       const actual = response.latencyMs || response.metrics.latencyMs;
       return commit(
@@ -811,6 +850,19 @@ export function expect(value: unknown): ExpectAPI {
                 expected: name,
                 actual: response.toolCalls.map((t) => t.name),
               }),
+        );
+      },
+      toCallToolsBeyond(n: number) {
+        const actual = response.toolCalls.length;
+        const ok = actual <= n;
+        return commit(
+          ok
+            ? pass("not.toCallToolsBeyond", { expected: n, actual })
+            : fail(
+                "not.toCallToolsBeyond",
+                `Expected at most ${n} tool call(s), got ${actual}`,
+                { expected: n, actual },
+              ),
         );
       },
       toContain(substring: string) {
@@ -1051,6 +1103,16 @@ function deepEqual(a: unknown, b: unknown): boolean {
     return true;
   }
   return false;
+}
+
+/** Whether `needle` appears in order within `haystack` (not necessarily contiguous). */
+function isSubsequence(needle: string[], haystack: string[]): boolean {
+  let i = 0;
+  for (const name of haystack) {
+    if (name === needle[i]) i += 1;
+    if (i === needle.length) return true;
+  }
+  return needle.length === 0;
 }
 
 /** Minimal JSON-schema object → zod for common cases */
