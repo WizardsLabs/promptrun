@@ -53,6 +53,22 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  examples/cloud-upload:
+    dependencies:
+      '@promptrun/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@promptrun/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.16
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   examples/dataset-generator:
     dependencies:
       '@promptrun/cli':

@@ -20,6 +20,13 @@ export {
   type GenerateTestsCommandOptions,
   type GenerateTestsResult,
 } from "./commands/generate-tests.js";
+export {
+  uploadCommand,
+  type UploadCliOptions,
+  type UploadCliResult,
+  type UploadMode,
+} from "./commands/upload.js";
+export { uploadRunToCloud, type CloudUploadOptions } from "./cloud-upload.js";
 export { resolveRunnerUiDir } from "./commands/resolve-runner-ui.js";
 export {
   launchRunnerUi,

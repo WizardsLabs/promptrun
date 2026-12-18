@@ -60,6 +60,7 @@ export default defineConfig({
           text: "Running & reporting",
           items: [
             { text: "CLI & config", link: "/guide/cli-config" },
+            { text: "Cloud upload", link: "/guide/cloud-upload" },
             { text: "Record & replay", link: "/guide/record-replay" },
             { text: "Visual runner", link: "/guide/visual-runner" },
             { text: "CI & GitHub Action", link: "/guide/ci" },

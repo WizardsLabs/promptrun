@@ -1,0 +1,20 @@
+{
+  "name": "cloud-upload",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0",
+  "description": "Offline demo of promptrun upload against a local mock cloud ingest server",
+  "scripts": {
+    "test": "node scripts/check-upload.mjs",
+    "upload:mock": "node scripts/check-upload.mjs"
+  },
+  "dependencies": {
+    "@promptrun/core": "workspace:*",
+    "@promptrun/cli": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

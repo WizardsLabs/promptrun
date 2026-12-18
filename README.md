@@ -90,7 +90,7 @@ suite("Support: returns", () => {
 
 ## Cloud
 
-Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling repo [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud). Upload a run with `promptrun run --record` when that service is available.
+Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling repo [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud). Upload a just-finished run with `promptrun run --record`, or a saved JSON with `promptrun upload results.json` (prefer the helper over curl). Offline mock: `examples/cloud-upload/`.
 
 ## Python SDK
 

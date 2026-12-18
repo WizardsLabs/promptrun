@@ -252,6 +252,16 @@ pnpm --filter pr-comment test
 
 For forks or jobs without write permission, set `dry-run: true` on the Action.
 
+## Cloud upload (offline mock)
+
+[`examples/cloud-upload`](https://github.com/WizardsLabs/promptrun/tree/main/examples/cloud-upload) starts a local mock ingest server and runs `promptrun upload` against a committed fixture — no real cloud, no curl:
+
+```bash
+pnpm --filter cloud-upload test
+```
+
+Guide: [Cloud upload](./cloud-upload).
+
 ## Baseline regression gate
 
 Fail CI when the current run is worse than a saved `RunResult` — lower pass rate or higher spend (app + judge cost). Offline and local; no cloud required.

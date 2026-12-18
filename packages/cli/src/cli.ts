@@ -4,6 +4,7 @@ import { runCommand } from "./commands/run.js";
 import { openCommand } from "./commands/open.js";
 import { commentPrCommand } from "./commands/comment-pr.js";
 import { generateTestsCommand } from "./commands/generate-tests.js";
+import { uploadCommand } from "./commands/upload.js";
 
 export async function runCli(argv: string[]): Promise<void> {
   const program = new Command();
@@ -164,6 +165,69 @@ export async function runCli(argv: string[]): Promise<void> {
         console.log(
           `Wrote ${res.rowCount} case(s) → ${res.outputPath} (style=${res.style})`,
         );
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
+    });
+
+  program
+    .command("upload")
+    .description(
+      "Upload a saved RunResult JSON to PromptRun Cloud (replaces curl-only ingest)",
+    )
+    .argument(
+      "<file>",
+      "Path to RunResult JSON, or a results directory containing latest.json",
+    )
+    .option(
+      "--endpoint <url>",
+      "Cloud base URL (default: PROMPTRUN_CLOUD_URL / config / http://127.0.0.1:4320)",
+    )
+    .option(
+      "--token <token>",
+      "Bearer token (default: PROMPTRUN_CLOUD_TOKEN / config apiKey / promptrun_dev_token)",
+    )
+    .option(
+      "--upload-mode <mode>",
+      "none | results-only | full (default: config or results-only)",
+    )
+    .option("--project-id <id>", "Cloud project id (default: config or default)")
+    .action(async (file: string, opts: {
+      endpoint?: string;
+      token?: string;
+      uploadMode?: string;
+      projectId?: string;
+    }) => {
+      const mode = opts.uploadMode;
+      if (
+        mode !== undefined &&
+        mode !== "none" &&
+        mode !== "results-only" &&
+        mode !== "full"
+      ) {
+        console.error(
+          `Invalid --upload-mode ${JSON.stringify(mode)} (use none | results-only | full)`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        const res = await uploadCommand({
+          file,
+          endpoint: opts.endpoint,
+          token: opts.token,
+          uploadMode: mode,
+          projectId: opts.projectId,
+        });
+        if (res.ok) {
+          console.log(
+            `Cloud: uploaded ${res.filePath} → ${res.endpoint} (run ${res.id ?? "ok"})`,
+          );
+        } else {
+          console.error(`Cloud upload failed: ${res.error}`);
+          process.exitCode = 1;
+        }
       } catch (err) {
         console.error(err instanceof Error ? err.message : String(err));
         process.exitCode = 1;

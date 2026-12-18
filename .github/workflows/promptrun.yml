@@ -62,6 +62,9 @@ jobs:
       - name: PR comment fixtures (offline)
         run: pnpm --filter pr-comment test
 
+      - name: Cloud upload example (mock ingest)
+        run: pnpm --filter cloud-upload test
+
       - name: Record/replay example
         run: pnpm --filter record-replay test
 
@@ -98,6 +101,7 @@ jobs:
             examples/streaming-chat/.promptrun/results/
             examples/ci-baseline/.promptrun/results/
             examples/pr-comment/.promptrun/results/
+            examples/cloud-upload/fixtures/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
             examples/dataset-generator/.promptrun/results/
