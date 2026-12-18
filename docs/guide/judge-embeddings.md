@@ -123,7 +123,7 @@ const score = await similarity(
 
 ## Cost awareness
 
-Live judges add `judgeCostUsd` to metrics. Cap spend with:
+Live judges add `judgeCostUsd` to metrics (separate from app `costUsd`). Cap spend with:
 
 ```ts
 export default defineConfig({
@@ -132,3 +132,7 @@ export default defineConfig({
 ```
 
 When the budget is exceeded, remaining tests are skipped.
+
+### Named RAG judges (faithfulness / precision / recall)
+
+`toBeFaithful`, `toHaveContextPrecision`, and `toHaveContextRecall` each cost **one** judge completion (plus a multiplier if `votes > 1`). Prefer them over ad-hoc `toSatisfy` rubrics when you want Ragas-style names without Ragas' multi-call statement loops. Keep PR CI on `provider: "mock"` ($0); see [RAG testing](./rag) for the full cost callout and offline example.
