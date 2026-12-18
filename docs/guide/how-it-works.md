@@ -33,10 +33,10 @@ PromptRun turns `.llm.ts` test files into a structured `RunResult`, then hands t
 │   RunResult     │  suites, timeline, metrics│
 └────────┬────────┘                           │
          │                                    │
-    ┌────┼──────────────┬─────────────────────┘
-    ▼    ▼              ▼
- reporters   visual runner   optional cloud
- (junit/…)   (open + UI)     (--record)
+    ┌────┼──────────────┬──────────────┬──────────┘
+    ▼    ▼              ▼              ▼
+ reporters   visual runner   optional cloud   opt-in --trace-file
+ (junit/…)   (open + UI)     (--record)      (local JSON only)
 ```
 
 ## 1. Write tests
@@ -86,6 +86,7 @@ The engine aggregates suites into a versioned JSON document (`schemaVersion: "1.
 - **Reporters** write `report.json`, `junit.xml`, `report.md`, `report.html` under `.promptrun/results/`.
 - **`promptrun open`** starts the engine API and visual runner; the UI shows suite tree, timeline, metrics, and repeats.
 - **`--record`** (or `cloud.enabled`) uploads the run when a cloud endpoint and token are available.
+- **`--trace-file`** (opt-in) writes a PromptRun or OTLP-ish JSON trace next to your results — local file only; never registers a global `TracerProvider`. See [Privacy & telemetry](./privacy#opt-in-local-traces).
 
 ## Mental model
 

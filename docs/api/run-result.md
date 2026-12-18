@@ -187,6 +187,33 @@ The engine writes:
 - `.promptrun/results/{runId}.json`
 - `.promptrun/results/latest.json`
 
+## Trace export
+
+Opt-in local file from the run timeline — **not** a live OTLP exporter and **never** a global `TracerProvider`.
+
+```ts
+import {
+  exportTraceFile,
+  buildTraceFile,
+  parseTraceFile,
+  TraceFileSchema,
+  TRACE_SCHEMA_VERSION,
+} from "@promptrun/core";
+
+await exportTraceFile(result, {
+  file: ".promptrun/trace.json",
+  format: "promptrun", // or "otlp-json"
+  maskPii: true,
+});
+```
+
+| Format | Shape |
+|--------|--------|
+| `promptrun` | `{ schemaVersion, format, runId, startedAt, finishedAt, status, timeline }` |
+| `otlp-json` | Same envelope + `resourceSpans[]` with INTERNAL spans derived from timeline events |
+
+CLI: `promptrun run --trace-file <path> [--trace-format promptrun\|otlp-json]`. Privacy: [opt-in local traces](/guide/privacy#opt-in-local-traces). Offline validator: `examples/support-bot/scripts/validate-trace.mjs`.
+
 ## Baseline compare
 
 `compareBaseline(current, baseline, thresholds?)` / `compareToBaselineFile(current, { baselinePath, … })` gate a fresh result against a saved RunResult (pass-rate drop and cost increase). Used by `promptrun run --baseline`. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).

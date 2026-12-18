@@ -41,6 +41,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Trace export example (opt-in, offline)
+        run: pnpm --filter support-bot test:trace
+
       - name: Safety smoke example
         run: pnpm --filter safety-smoke test
 
@@ -82,6 +85,8 @@ jobs:
           name: promptrun-reports
           path: |
             examples/support-bot/.promptrun/results/
+            examples/support-bot/.promptrun/trace.json
+            examples/support-bot/.promptrun/trace.otlp.json
             examples/safety-smoke/.promptrun/results/
             examples/prompt-injection/.promptrun/results/
             examples/streaming-chat/.promptrun/results/

@@ -96,6 +96,9 @@ Before the build, CI runs `pnpm check:telemetry` (`scripts/check-no-telemetry.mj
 - name: Example suite
   run: pnpm --filter support-bot test
 
+- name: Trace export example (opt-in, offline)
+  run: pnpm --filter support-bot test:trace
+
 - name: Record/replay example
   run: pnpm --filter record-replay test
 
@@ -299,6 +302,7 @@ In a workflow:
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
 | Cloud | Gate `--record` on `PROMPTRUN_CLOUD_TOKEN` so forks don’t fail |
+| Traces | Opt-in `--trace-file` only; never enable silent OTel push (see [Privacy](./privacy#opt-in-local-traces)) |
 | Action | Pin the Action ref; use `args: --tag smoke` on PRs |
 | pnpm | With `packageManager` in `package.json`, omit `version` on `pnpm/action-setup` (avoids dual-version errors) |
 

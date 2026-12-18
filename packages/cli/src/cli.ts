@@ -52,6 +52,14 @@ export async function runCli(argv: string[]): Promise<void> {
       "Allowed relative cost increase vs baseline (e.g. 0.1 = +10%, default 0)",
       (v) => parseFloat(v),
     )
+    .option(
+      "--trace-file <path>",
+      "Opt-in: write a local PromptRun / OTLP-ish JSON trace file (no network, no global TracerProvider)",
+    )
+    .option(
+      "--trace-format <format>",
+      "Trace file format: promptrun | otlp-json (default promptrun)",
+    )
     .action(async (opts: {
       tag?: string[];
       repeat?: number;
@@ -61,6 +69,8 @@ export async function runCli(argv: string[]): Promise<void> {
       baseline?: string;
       maxPassRateDrop?: number;
       maxCostIncrease?: number;
+      traceFile?: string;
+      traceFormat?: string;
     }) => {
       const code = await runCommand({
         tag: opts.tag,
@@ -71,6 +81,8 @@ export async function runCli(argv: string[]): Promise<void> {
         baseline: opts.baseline,
         maxPassRateDrop: opts.maxPassRateDrop,
         maxCostIncrease: opts.maxCostIncrease,
+        traceFile: opts.traceFile,
+        traceFormat: opts.traceFormat,
       });
       process.exitCode = code;
     });

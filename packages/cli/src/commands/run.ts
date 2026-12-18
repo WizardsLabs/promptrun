@@ -1,10 +1,12 @@
-import { join } from "node:path";
+import { join, isAbsolute } from "node:path";
 import {
   loadConfig,
   runTests,
   printSummary,
   compareToBaselineFile,
   printBaselineCompare,
+  exportTraceFile,
+  type TraceFormat,
 } from "@promptrun/core";
 import { writeReports, type ReporterName } from "@promptrun/reporters";
 import { uploadRunToCloud } from "../cloud-upload.js";
@@ -24,6 +26,23 @@ export interface RunCliOptions {
   maxPassRateDrop?: number;
   /** Override config baseline.maxCostIncrease (relative, e.g. 0.1 = +10%) */
   maxCostIncrease?: number;
+  /**
+   * Opt-in local trace export path. Never enables silent egress or a global
+   * TracerProvider — writes a JSON file only when set (or via config.trace.file).
+   */
+  traceFile?: string;
+  /** `promptrun` | `otlp-json` */
+  traceFormat?: string;
+}
+
+function resolveTraceFormat(
+  raw: string | undefined,
+): TraceFormat | undefined {
+  if (!raw) return undefined;
+  if (raw === "promptrun" || raw === "otlp-json") return raw;
+  throw new Error(
+    `Invalid --trace-format "${raw}" (expected promptrun | otlp-json)`,
+  );
 }
 
 export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
@@ -41,6 +60,22 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
   const reporters = (opts.reporters ??
     config.reporters ?? ["json", "junit", "markdown", "html"]) as ReporterName[];
   await writeReports(result, outDir, reporters);
+
+  // Opt-in only: CLI --trace-file wins over config.trace.file; neither → skip.
+  const tracePath = opts.traceFile ?? config.trace?.file;
+  if (tracePath) {
+    const abs = isAbsolute(tracePath) ? tracePath : join(cwd, tracePath);
+    const format =
+      resolveTraceFormat(opts.traceFormat) ??
+      config.trace?.format ??
+      "promptrun";
+    await exportTraceFile(result, {
+      file: abs,
+      format,
+      maskPii: config.trace?.maskPii,
+    });
+    console.log(`Trace: wrote ${abs} (format=${format}, local file only)`);
+  }
 
   printSummary(result);
 

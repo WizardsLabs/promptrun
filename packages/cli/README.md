@@ -3,6 +3,7 @@
 ```bash
 promptrun init
 promptrun run --tag smoke --repeat 3 --record
+promptrun run --trace-file .promptrun/trace.json   # opt-in local file only
 promptrun comment-pr --results .promptrun/results --dry-run
 promptrun open
 ```
@@ -13,6 +14,8 @@ promptrun open
 
 | Flag | Meaning |
 |------|---------|
+| `--trace-file` | Opt-in local PromptRun / OTLP-ish JSON (no network, no global TracerProvider) |
+| `--trace-format` | `promptrun` (default) or `otlp-json` |
 | `--no-ui` | Engine only |
 | `--no-browser` | Do not open a browser |
 | `--port` / `--ui-port` | Override defaults |

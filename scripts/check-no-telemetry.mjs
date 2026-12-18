@@ -64,6 +64,12 @@ const BANNED_DEP_PATTERNS = [
   /^applicationinsights$/,
   /^@elastic\/apm-/,
   /^elastic-apm-node$/,
+  // OpenTelemetry SDKs that register a global TracerProvider (E4: file-only traces)
+  /^@opentelemetry\/sdk-node$/,
+  /^@opentelemetry\/sdk-trace-node$/,
+  /^@opentelemetry\/sdk-trace-base$/,
+  /^@opentelemetry\/auto-instrumentations-node$/,
+  /^@opentelemetry\/exporter-sdk$/,
 ];
 
 /** Import / require substrings that indicate embedding an analytics SDK */
@@ -101,6 +107,13 @@ const BANNED_IMPORT_NEEDLES = [
   "@openpanel/",
   "applicationinsights",
   "elastic-apm-node",
+  "@opentelemetry/sdk-node",
+  "@opentelemetry/sdk-trace-node",
+  "@opentelemetry/sdk-trace-base",
+  "@opentelemetry/auto-instrumentations-node",
+  "NodeTracerProvider",
+  "BasicTracerProvider",
+  "registerInstrumentations",
 ];
 
 const SKIP_DIR_NAMES = new Set([

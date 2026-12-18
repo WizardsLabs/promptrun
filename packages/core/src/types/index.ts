@@ -20,6 +20,7 @@ export type {
   CloudConfig,
   BaselineConfig,
   ModelPriceConfig,
+  TraceConfig,
 } from "./config.js";
 export type {
   TargetResponse,

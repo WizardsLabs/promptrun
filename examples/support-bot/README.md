@@ -14,6 +14,9 @@ Reports land in `.promptrun/results/`. Markdown/HTML separate **app** vs **judge
 ```bash
 # assert reporter cost breakdown (CI)
 pnpm --filter @promptrun/reporters test
+
+# opt-in local trace export + schema validation (CI offline path)
+pnpm --filter support-bot test:trace
 ```
 
 Or:
@@ -21,8 +24,11 @@ Or:
 ```bash
 cd examples/support-bot
 pnpm exec promptrun run
+pnpm exec promptrun run --trace-file .promptrun/trace.json
+node scripts/validate-trace.mjs .promptrun/trace.json
 ```
 
+`--trace-file` is **opt-in**, writes a local JSON file only (PromptRun or OTLP-ish), and never registers a global OpenTelemetry `TracerProvider`. See [Privacy](../../docs/guide/privacy.md#opt-in-local-traces).
 Open the visual runner (engine + UI, Cypress-open parity):
 
 ```bash

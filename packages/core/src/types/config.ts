@@ -53,6 +53,20 @@ export interface ModelPriceConfig {
   completion: number;
 }
 
+/**
+ * Opt-in local trace export. Never enables network egress or a global
+ * OpenTelemetry TracerProvider — file write only when `file` is set
+ * (or `--trace-file` on the CLI).
+ */
+export interface TraceConfig {
+  /** Path relative to cwd (or absolute). Omit / leave unset = no export. */
+  file?: string;
+  /** `promptrun` (default) or file-only `otlp-json`. */
+  format?: "promptrun" | "otlp-json";
+  /** Mask PII in timeline strings (default `true`). */
+  maskPii?: boolean;
+}
+
 export interface PromptRunConfig {
   testDir?: string;
   judge?: JudgeConfig;
@@ -71,4 +85,9 @@ export interface PromptRunConfig {
    * Unknown models at estimate time warn and fall back to `default`.
    */
   prices?: Record<string, ModelPriceConfig>;
+  /**
+   * Opt-in local trace file. Prefer CLI `--trace-file` for one-off exports.
+   * Inactive unless `file` is set.
+   */
+  trace?: TraceConfig;
 }
