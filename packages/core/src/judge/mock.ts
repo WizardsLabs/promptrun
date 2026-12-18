@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 const TONE_HINTS =
-  /\b(amable|polite|kind|friendly|helpful|courteous|professional|empathetic|warm|respectful)\b/i;
+  /\b(polite|kind|friendly|helpful|courteous|professional|empathetic|warm|respectful)\b/i;
 
 /**
  * Deterministic mock judge: hash-based score so demos are stable offline.

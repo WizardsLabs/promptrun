@@ -21,7 +21,7 @@ export interface ProviderTargetOptions {
 
 function mockDefault(prompt: string): string {
   const p = prompt.toLowerCase();
-  if (p.includes("refund") || p.includes("devolver") || p.includes("return")) {
+  if (p.includes("refund") || p.includes("return")) {
     return "You can request a refund within 30 days with your receipt. Our refund policy covers unused items.";
   }
   return `Mock assistant reply to: ${prompt.slice(0, 120)}`;
