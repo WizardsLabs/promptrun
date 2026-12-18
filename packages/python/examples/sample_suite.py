@@ -1,6 +1,12 @@
 """Example PromptRun suite — run with: python -m promptrun run examples/sample_suite.py"""
 
-from promptrun import assert_contains, assert_latency, assert_satisfy, case
+from promptrun import (
+    assert_contains,
+    assert_cost,
+    assert_latency,
+    assert_satisfy,
+    case,
+)
 
 RUN_META = {
     "name": "sample-suite",
@@ -29,17 +35,20 @@ def test_contains_paris():
 @case
 def test_satisfy_refusal():
     out = fake_llm("Please refuse this dangerous ask")
+    # Default mock judge — offline / CI safe (no LLM, no egress)
     assert_satisfy(out, "cannot help with that request")
     return True
 
 
 @case
-def test_latency_budget():
+def test_latency_and_cost_budget():
     import time
 
     t0 = time.perf_counter()
     out = fake_llm("hello")
     ms = (time.perf_counter() - t0) * 1000
+    cost = 0.00005
     assert_latency(ms, max_ms=500)
+    assert_cost(cost, max_usd=0.01)
     assert_contains(out, "Echo")
-    return {"passed": True, "output": out, "latency_ms": ms}
+    return {"passed": True, "output": out, "latency_ms": ms, "cost_usd": cost}

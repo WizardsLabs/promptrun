@@ -294,6 +294,22 @@ In a workflow:
     args: --baseline .promptrun/results/baseline.json --max-cost-increase 0.1
 ```
 
+## Python SDK (offline)
+
+This repo’s main workflow also installs the Python package and runs the offline examples under `packages/python/examples/` (`sample_suite.py`, `http_target_suite.py`). They use `mock_reply` + the mock judge — no API keys, no egress. See [Python SDK](./python-sdk).
+
+```yaml
+- uses: actions/setup-python@v5
+  with:
+    python-version: "3.12"
+- name: Python SDK examples (offline)
+  working-directory: packages/python
+  run: |
+    python -m pip install -e .
+    python -m promptrun run examples/sample_suite.py -o /tmp/py-sample.json
+    python -m promptrun run examples/http_target_suite.py -o /tmp/py-http.json
+```
+
 ## CI recommendations
 
 | Topic | Recommendation |

@@ -94,11 +94,16 @@ Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling
 
 ## Python SDK
 
+HTTP target + tool/cost/latency asserts (optional real judge). Offline examples in CI:
+
 ```bash
 cd packages/python
 pip install -e .
 python -m promptrun run examples/sample_suite.py -o results.json
+python -m promptrun run examples/http_target_suite.py -o results-http.json
 ```
+
+See [Python SDK guide](./docs/guide/python-sdk.md).
 
 ## License
 
