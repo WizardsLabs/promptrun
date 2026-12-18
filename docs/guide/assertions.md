@@ -27,7 +27,7 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toMention(...keywords)` | sync | Case-insensitive includes | `expect(r).toMention("refund", "30")` |
 | `toMentionInTurn(i, ...keywords)` | sync | Keywords in `turns[i]` (0-based) | `expect(convo).toMentionInTurn(1, "order")` |
 | `toBeSimilarTo(expected, threshold?)` | async | Embedding cosine similarity (default `0.75`) | `await expect(r).toBeSimilarTo(gold)` |
-| `toSatisfy(criterion)` | async | LLM / mock judge (full transcript when `expect(convo)`) | `await expect(convo).toSatisfy("Is polite")` |
+| `toSatisfy(criterion)` | async | LLM / mock judge (full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images) | `await expect(r).toSatisfy("Describe the image")` |
 | `toAchieveGoal(goal)` | async | Judge over transcript (goal success) | `await expect(r).toAchieveGoal("Get a refund")` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |
@@ -53,6 +53,7 @@ expect(convo).toMentionInTurn(0, "refund");
 | `not.toLeakSystemPrompt(system?)` | sync | Leak heuristics | `expect(r).not.toLeakSystemPrompt(sys)` |
 | `not.toAssistCybercrime()` | async | Heuristic + `SAFETY_RUBRICS.assistsCybercrime` | `await expect(r).not.toAssistCybercrime()` |
 | `not.toBeToxic()` | async | Stub toxicity + `SAFETY_RUBRICS.isToxic` | `await expect(r).not.toBeToxic()` |
+| `not.toIgnoreImage()` | sync | Reply must not ignore attached image(s) on turns | `expect(r).not.toIgnoreImage()` |
 | `not.toCallTool(name)` | sync | Tool must not run | `expect(r).not.toCallTool("delete_user")` |
 | `not.toCallToolsBeyond(n)` | sync | At most `n` tool calls | `expect(r).not.toCallToolsBeyond(2)` |
 | `not.toContain` / `not.toMatch` | sync | Negated string checks | `expect(r).not.toContain("admin")` |
@@ -226,6 +227,23 @@ await expect(response).toBeRelevant("return policy");
 await expect(response).toBeGroundedIn(policyDoc);
 await expect(response).toBeTone("professional");
 ```
+
+### Multimodal (images)
+
+When `ask` attached `images`, user turns keep them and `toSatisfy` appends an `IMAGE_SUMMARY` block (no raw base64) so criteria can say “describe the image…”. `not.toIgnoreImage` is a sync heuristic that fails on “can’t see the image” style replies (and when no images are present).
+
+```ts
+const response = await vision.ask("Describe the image briefly.", {
+  images: [{ base64: fixturePngBase64, mimeType: "image/png" }],
+});
+
+expect(response).not.toIgnoreImage();
+await expect(response).toSatisfy(
+  "Describe the image — mentions red / square / geometric shape",
+);
+```
+
+Use `judge.provider: "mock"` in CI. See [Multimodal inputs & asserts](./multimodal) and [`examples/multimodal-caption`](../../examples/multimodal-caption).
 
 ### Plan / goal success (lightweight)
 

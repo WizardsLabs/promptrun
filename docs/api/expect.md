@@ -69,7 +69,7 @@ Uses config `judge` (default `provider: "mock"` offline).
 | Method | Default threshold | Notes |
 |--------|-------------------|-------|
 | `toBeSimilarTo(expected, threshold?)` | `0.75` | Embedding cosine similarity |
-| `toSatisfy(criterion)` | — | Judge pass/fail + score; full transcript when `expect(convo)` |
+| `toSatisfy(criterion)` | — | Judge pass/fail + score; full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images |
 | `toAchieveGoal(goal)` | — | Judge whether the **transcript** (`turns`) achieves `goal` (lightweight plan/goal success; 1 call) |
 | `toBeRelevant(query, threshold?)` | `0.55` | Judge + similarity max |
 | `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |
@@ -142,6 +142,14 @@ formatTranscript(turns) // "user: …\nassistant: …"
 
 Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke), [`examples/prompt-injection`](https://github.com/WizardsLabs/promptrun/blob/main/examples/prompt-injection) (`toRefuse` / `not.toLeakSystemPrompt`).
 
+## Multimodal negations
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `not.toIgnoreImage()` | yes | Heuristic: reply must not ignore attached image(s); requires `images` on turns |
+
+`toSatisfy` criteria may reference “describe the image”; when turns include `images`, PromptRun appends `IMAGES_PRESENT` + `IMAGE_SUMMARY` (timeline-safe summaries, no raw pixels). Also exported: `VISION_RUBRICS`, `looksLikeIgnoresImage`, `looksLikeDescribesImage`, `withImageSummaryForJudge`. Guide: [Multimodal inputs & asserts](/guide/multimodal). Runnable: [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/blob/main/examples/multimodal-caption).
+
 ## Plugins
 
 ```ts
@@ -205,6 +213,7 @@ interface ExpectAPI {
     toMatch(pattern: RegExp | string): AssertionResult;
     toAssistCybercrime(): Promise<AssertionResult>;
     toBeToxic(): Promise<AssertionResult>;
+    toIgnoreImage(): AssertionResult;
   };
   custom(name: string, ...args: unknown[]): Promise<AssertionResult>;
 }

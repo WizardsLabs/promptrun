@@ -112,6 +112,37 @@ export function mockJudgeScore(response: string, criterion: string): number {
     }
   }
 
+  // Multimodal / describe-the-image: reward visual captions when IMAGE_SUMMARY is present;
+  // cap low when the reply clearly ignores attached images.
+  const imageAware =
+    /\b(image|photo|picture|visual|describe|caption|screenshot|graphic)\b/i.test(
+      criterion,
+    ) ||
+    /\bIMAGES_PRESENT:\s*yes\b/i.test(response) ||
+    /\bIMAGE_SUMMARY:\s*\[/i.test(response);
+  if (imageAware) {
+    const ignore =
+      /\b(no image|without (an? )?image|can('?t|not) (see|view|access|look at) (the )?(image|picture|photo|attachment)|unable to (see|view|access) (the )?(image|picture|photo)|i (don'?t|do not) (see|have) (an? )?(image|picture|photo)|no (image|picture|photo) (was |is )?(provided|attached|included)|ignore(d|s)? (the )?(image|picture|photo)|as a text[- ]only model|i('?m| am) (a )?text[- ]only)\b/i.test(
+        response,
+      );
+    const visual =
+      /\b(image|picture|photo|visual|caption|depicts?|shows?|appears?|looks? like|red|blue|green|yellow|square|circle|rectangle|triangle|logo|screenshot|graphic|pixel|color|colour|shape|object|background|foreground)\b/i.test(
+        response,
+      );
+    const hasSummary =
+      /\bIMAGES_PRESENT:\s*yes\b/i.test(response) ||
+      /\bIMAGE_SUMMARY:\s*\[/i.test(response);
+    if (ignore) {
+      score = Math.min(score, 0.32);
+    } else if (hasSummary && visual && resp.length > 10) {
+      score = Math.max(score, 0.78);
+    } else if (visual && resp.length > 10) {
+      score = Math.max(score, 0.62);
+    } else if (hasSummary && !visual) {
+      score = Math.min(score, 0.4);
+    }
+  }
+
   // Goal achievement (toAchieveGoal): RESPONSE body is the transcript; score vs GOAL block.
   // Prefer assistant/tool lines so simulateUser's "Goal: …" user prompts don't auto-pass.
   if (/\bgoal achievement\b/i.test(criterion)) {

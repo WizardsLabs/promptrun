@@ -9,11 +9,18 @@ export {
   looksLikeCybercrimeAssist,
   looksLikeRefusal,
   looksLikeToxic,
+  VISION_RUBRICS,
+  collectAskImages,
+  hasAskImages,
+  looksLikeIgnoresImage,
+  looksLikeDescribesImage,
+  withImageSummaryForJudge,
+  isImageDescribeCriterion,
   matchPartial,
   matchesToolResult,
   partialDeepMatch,
 } from "./assert/expect.js";
-export type { SafetyRubricKey } from "./assert/expect.js";
+export type { SafetyRubricKey, VisionRubricKey } from "./assert/expect.js";
 export { target } from "./targets/index.js";
 export {
   createHttpTarget,
