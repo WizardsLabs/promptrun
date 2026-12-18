@@ -94,14 +94,21 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
 - name: Example suite
   run: pnpm --filter support-bot test
 
+- name: Record/replay example
+  run: pnpm --filter record-replay test
+
 - name: Upload reports
   if: always()
   uses: actions/upload-artifact@v4
   with:
     name: promptrun-reports
-    path: examples/support-bot/.promptrun/results/
+    path: |
+      examples/support-bot/.promptrun/results/
+      examples/record-replay/.promptrun/results/
     if-no-files-found: ignore
 ```
+
+Offline VCR fixtures: see [Record & replay](./record-replay.md) and `examples/record-replay`.
 
 ## Minimal consumer project (without the Action)
 
@@ -123,6 +130,7 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
 | Topic | Recommendation |
 |-------|----------------|
 | Judge | Prefer `provider: "mock"` for PR smoke; live judge on nightly / release |
+| Recordings | Commit fixtures under a non-ignored `recordDir`; always pass `--save-recordings` in CI to replay |
 | Budget | Set `budget.maxCostUsd` when using paid models |
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
