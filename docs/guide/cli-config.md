@@ -1,0 +1,136 @@
+# CLI & config
+
+## Commands
+
+```bash
+promptrun init
+promptrun run [--tag <tags...>] [--repeat <n>] [--record]
+              [--save-recordings] [--reporters <names...>]
+promptrun open [--port 4318] [--ui-port 4317]
+```
+
+### `promptrun init`
+
+Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-run.
+
+### `promptrun run`
+
+1. Load config  
+2. Discover `.llm.ts` / `.llm.js` under `testDir`  
+3. Run matching tests (tags, repeat, budget)  
+4. Write reporters + `.promptrun/results/{runId}.json` and `latest.json`  
+5. Optionally upload to cloud  
+
+| Flag | Effect |
+|------|--------|
+| `--tag` | Only tests that include these tags |
+| `--repeat <n>` | Override `defaults.repeat` |
+| `--reporters` | Comma-separated: `json`, `junit`, `markdown`, `html` |
+| `--record` | Upload run to cloud (see below) |
+| `--save-recordings` | Cache provider/tool responses under `.promptrun/recordings` |
+
+Exit codes: `failed` / `error` → `1`; `passed` / `flaky` / `skipped` → `0`.
+
+### `promptrun open`
+
+Starts the engine HTTP API on `127.0.0.1` (default port **4318**) for the visual runner:
+
+| Route | Purpose |
+|-------|---------|
+| `GET /api/suites` | Discovered suites |
+| `POST /api/run` | Run all / filtered |
+| `POST /api/run/:testId` | Run one test |
+| `GET /api/runs/latest` | Latest `RunResult` |
+| `GET /api/events` | SSE timeline |
+
+Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
+
+## `promptrun.config.ts`
+
+```ts
+import { defineConfig } from "@promptrun/core";
+
+export default defineConfig({
+  testDir: "tests",
+  resultsDir: ".promptrun/results",
+  recordDir: ".promptrun/recordings",
+  judge: {
+    provider: "mock",
+    votes: 1,
+  },
+  defaults: {
+    timeoutMs: 30_000,
+    passRate: 1,
+    repeat: 1,
+    // tags: ["smoke"],
+  },
+  budget: {
+    maxCostUsd: 0.5,
+  },
+  cloud: {
+    enabled: false,
+    projectId: "default",
+    endpoint: "http://127.0.0.1:4320",
+    upload: "results-only", // "none" | "results-only" | "full"
+    // apiKey: "…"
+  },
+  reporters: ["json", "junit", "markdown", "html"],
+  // plugins: ["./plugins/my-assert.ts"],
+});
+```
+
+Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defaults merge correctly.
+
+### Key fields
+
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `testDir` | `tests` | Discovery root |
+| `resultsDir` | `.promptrun/results` | Run JSON + reporter outputs |
+| `recordDir` | `.promptrun/recordings` | Local response cache |
+| `defaults.timeoutMs` | `60000` | Per-test timeout budget |
+| `defaults.repeat` | `1` | Repetitions |
+| `defaults.passRate` | `1` | Fraction of repeats that must pass |
+| `defaults.tags` | — | Default tag filter |
+| `budget.maxCostUsd` | — | Skip remaining tests when exceeded |
+| `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
+| `reporters` | all four | Report formats |
+| `cloud.upload` | `results-only` | Upload payload mode |
+
+## Cloud upload modes
+
+Upload runs when **any** of these are true:
+
+- CLI `--record`
+- `cloud.enabled: true`
+- `PROMPTRUN_CLOUD_TOKEN` is set
+
+| Mode | Behavior |
+|------|----------|
+| `none` | Do not upload |
+| `results-only` | Upload summary / results (default) |
+| `full` | Upload fuller run payload |
+
+Auth / URL env vars:
+
+| Variable | Purpose |
+|----------|---------|
+| `PROMPTRUN_CLOUD_TOKEN` | Bearer token (also `NOMBRE_CLOUD_TOKEN` / `cloud.apiKey`) |
+| `PROMPTRUN_CLOUD_URL` | Override `cloud.endpoint` |
+
+Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://github.com/WizardsLabs/promptrun-cloud) service is available.
+
+`--save-recordings` is **local** caching — distinct from cloud `--record`.
+
+## Reporters
+
+Built-in writers (via `@promptrun/reporters`):
+
+| Name | File |
+|------|------|
+| `json` | `report.json` |
+| `junit` | `junit.xml` |
+| `markdown` | `report.md` |
+| `html` | `report.html` |
+
+Register custom reporters with `registerReporter` from `@promptrun/core`.

@@ -22,3 +22,5 @@ results.json
 .tsx-cache/
 .next/
 out/
+docs/.vitepress/cache/
+docs/.vitepress/dist/

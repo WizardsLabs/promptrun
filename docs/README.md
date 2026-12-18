@@ -1,0 +1,39 @@
+# PromptRun documentation
+
+VitePress site for the PromptRun framework (**Cypress for LLMs**).
+
+## Run locally
+
+From the monorepo root:
+
+```bash
+pnpm install
+pnpm docs:dev
+```
+
+Dev server: **http://127.0.0.1:4321**
+
+```bash
+pnpm docs:build    # static build → docs/.vitepress/dist
+pnpm docs:preview  # preview production build on :4321
+```
+
+## Contents
+
+| Section | Path |
+|---------|------|
+| Introduction | `guide/introduction.md` |
+| How it works | `guide/how-it-works.md` |
+| Getting started | `guide/getting-started.md` |
+| Writing tests | `guide/writing-tests.md` |
+| Targets | `guide/targets.md` |
+| Assertions | `guide/assertions.md` |
+| Judge & embeddings | `guide/judge-embeddings.md` |
+| CLI & config | `guide/cli-config.md` |
+| Visual runner | `guide/visual-runner.md` |
+| CI | `guide/ci.md` |
+| Python SDK | `guide/python-sdk.md` |
+| API stubs | `api/` |
+
+Source of truth for APIs: `@promptrun/core` in `packages/core`.  
+GitHub: https://github.com/WizardsLabs/promptrun

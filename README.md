@@ -12,6 +12,20 @@
 | [`@promptrun/runner-ui`](./packages/runner-ui) | Local visual runner (timeline, assertions, metrics) | AGPL-3.0 |
 | [`promptrun` (Python)](./packages/python) | Python SDK emitting the same `RunResult` JSON | AGPL-3.0 |
 
+## How it works
+
+You write `.llm.ts` suites that call a **target** (HTTP API, in-process function, OpenAI-compatible provider, or tool agent). Assertions cover deterministic checks, embeddings, and an LLM judge. The engine emits a versioned `RunResult` for reporters, the local visual runner, and optional cloud upload.
+
+## Docs
+
+Framework documentation (VitePress) lives in [`docs/`](./docs):
+
+```bash
+pnpm docs:dev      # http://127.0.0.1:4321
+pnpm docs:build
+pnpm docs:preview
+```
+
 ## Quick start
 
 ```bash
@@ -19,6 +33,7 @@ pnpm install
 pnpm build
 pnpm --filter support-bot test
 ```
+
 
 Open the visual runner (demo mode works without the engine):
 
