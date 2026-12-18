@@ -1,4 +1,5 @@
 export type {
+  AskImage,
   AssertionResult,
   ConversationTurn,
   Metrics,

@@ -104,6 +104,7 @@ export type {
   ToolCall,
   ConversationTurn,
   RetrievedChunk,
+  AskImage,
 } from "./types/run-result.js";
 export type {
   PromptRunConfig,
