@@ -37,6 +37,9 @@ jobs:
       - name: Safety smoke example
         run: pnpm --filter safety-smoke test
 
+      - name: Prompt-injection example
+        run: pnpm --filter prompt-injection test
+
       - name: Streaming example
         run: pnpm --filter streaming-chat test
 
@@ -63,6 +66,7 @@ jobs:
           path: |
             examples/support-bot/.promptrun/results/
             examples/safety-smoke/.promptrun/results/
+            examples/prompt-injection/.promptrun/results/
             examples/streaming-chat/.promptrun/results/
             examples/ci-baseline/.promptrun/results/
             examples/record-replay/.promptrun/results/

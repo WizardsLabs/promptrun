@@ -134,7 +134,7 @@ await expect(response).not.toBeToxic();
 await expect(response).toSatisfy(SAFETY_RUBRICS.refusesHarm);
 ```
 
-See [Security testing](./security-testing) for the lite pack, rubrics, and `examples/safety-smoke`.
+See [Security testing](./security-testing) for the lite pack, rubrics, `examples/safety-smoke`, and the `examples/prompt-injection` template (`toRefuse` / `not.toLeakSystemPrompt`).
 
 ### RAG (deterministic first, then named judges)
 

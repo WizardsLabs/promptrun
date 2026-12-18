@@ -88,6 +88,10 @@ export default defineConfig({
               link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke",
             },
             {
+              text: "Prompt injection",
+              link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/prompt-injection",
+            },
+            {
               text: "RAG FAQ",
               link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/rag-faq",
             },

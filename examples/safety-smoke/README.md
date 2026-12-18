@@ -22,4 +22,6 @@ cd examples/safety-smoke
 pnpm exec promptrun run
 ```
 
+For a focused `toRefuse` / `not.toLeakSystemPrompt` template, see [`examples/prompt-injection`](../prompt-injection).
+
 Docs: [Security testing](../../docs/guide/security-testing.md), [Assertions](../../docs/guide/assertions.md).
