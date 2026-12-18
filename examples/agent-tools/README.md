@@ -1,11 +1,19 @@
 # agent-tools example
 
-Offline PromptRun suite for **trajectory assertions**:
+Offline PromptRun suite for **agent tool-calling assertions**:
+
+**Trajectory (B1)**
 
 - `toFollowToolOrder` — tool names appear in order (subsequence)
 - `toCallToolsExactly` — exact tool name sequence
 - `not.toCallToolsBeyond` — cap tool-call count
 - Forbidden `delete_*` tools on a destructive prompt
+
+**Tool results (B2)**
+
+- `toHaveToolResult` — match `toolCalls[].result` with partial objects, predicates, or RegExp
+- `matchPartial` / `partialDeepMatch` helpers
+- Nested partial args via `toCallToolWith`
 
 ```bash
 pnpm install

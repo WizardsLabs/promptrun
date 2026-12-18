@@ -1,6 +1,11 @@
 import { describe, it, expect as vitestExpect } from "vitest";
 import { z } from "zod";
-import { expect, AssertionError } from "./expect.js";
+import {
+  expect,
+  AssertionError,
+  matchPartial,
+  partialDeepMatch,
+} from "./expect.js";
 import type { TargetResponse } from "../types/target.js";
 import { emptyMetrics } from "../engine/metrics.js";
 
@@ -113,6 +118,88 @@ describe("expect assertions", () => {
     vitestExpect(() => expect(r).not.toCallToolsBeyond(1)).toThrow(
       AssertionError,
     );
+  });
+
+  it("toCallToolWith uses partial deep match on nested args", () => {
+    const r = resp("nested", {
+      toolCalls: [
+        {
+          name: "lookup",
+          arguments: {
+            order: { id: "1", meta: { source: "web", region: "us" } },
+          },
+        },
+      ],
+    });
+    expect(r).toCallToolWith("lookup", {
+      order: { id: "1", meta: { source: "web" } },
+    });
+    vitestExpect(() =>
+      expect(r).toCallToolWith("lookup", {
+        order: { id: "1", meta: { source: "api" } },
+      }),
+    ).toThrow(AssertionError);
+  });
+
+  it("toHaveToolResult matches object / predicate / exact values", () => {
+    const r = resp("results", {
+      toolCalls: [
+        {
+          name: "lookup_order",
+          arguments: { orderId: "ORD-42" },
+          result: {
+            orderId: "ORD-42",
+            status: "shipped",
+            refundEligible: true,
+            items: [{ sku: "A", qty: 1 }],
+          },
+        },
+        {
+          name: "create_refund",
+          arguments: { orderId: "ORD-42" },
+          result: { ok: true, refundId: "RF-9" },
+        },
+        {
+          name: "notify_user",
+          arguments: {},
+          result: "sent:email",
+        },
+      ],
+    });
+
+    expect(r).toHaveToolResult("lookup_order", { status: "shipped" });
+    expect(r).toHaveToolResult(
+      "lookup_order",
+      matchPartial({ refundEligible: true, items: [{ sku: "A" }] }),
+    );
+    expect(r).toHaveToolResult("create_refund", (result: unknown) => {
+      return (
+        !!result &&
+        typeof result === "object" &&
+        (result as { ok?: boolean }).ok === true
+      );
+    });
+    expect(r).toHaveToolResult("notify_user", /sent:/);
+    expect(r).toHaveToolResult("notify_user", "sent:email");
+
+    vitestExpect(() =>
+      expect(r).toHaveToolResult("lookup_order", { status: "cancelled" }),
+    ).toThrow(AssertionError);
+    vitestExpect(() =>
+      expect(r).toHaveToolResult("missing_tool", { ok: true }),
+    ).toThrow(AssertionError);
+  });
+
+  it("partialDeepMatch allows extra keys and nested subsets", () => {
+    vitestExpect(
+      partialDeepMatch(
+        { a: 1, b: { c: 2, d: 3 }, e: [1, 2] },
+        { a: 1, b: { c: 2 }, e: [1, 2] },
+      ),
+    ).toBe(true);
+    vitestExpect(partialDeepMatch({ a: 1 }, { a: 1, b: 2 })).toBe(false);
+    vitestExpect(partialDeepMatch("hello-world", /hello/)).toBe(true);
+    vitestExpect(matchPartial({ a: 1 })({ a: 1, b: 2 })).toBe(true);
   });
 
   it("turns.toBeLessThanOrEqual", () => {
