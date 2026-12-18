@@ -2,10 +2,13 @@
 
 This guide gets you from install to a green first run.
 
+**Primary = TypeScript.** Suites (`.llm.ts`), the CLI, reporters, and the visual runner live under `packages/`. **Companion = Python** (`sdks/python`) — a thin RunResult emitter for Python-first harnesses, not full framework parity. Start here with TypeScript; jump to the [Python companion SDK](./python-sdk) only when you need that path.
+
 ## Requirements
 
 - Node.js **≥ 20**
 - pnpm **9** (the monorepo uses `packageManager: pnpm@9.15.0`)
+- Python **≥ 3.10** only if you use the [companion SDK](./python-sdk)
 
 ## Install
 
@@ -165,4 +168,5 @@ pnpm exec promptrun open
 - [Writing tests](./writing-tests) — suites, tags, parametrization, flaky thresholds
 - [Targets](./targets) — HTTP, fn, provider, agent, multi-turn
 - [Assertions](./assertions) — full assertion catalog
+- [Python companion SDK](./python-sdk) — thin RunResult emitter when your harness is Python-first
 - [Privacy & telemetry](./privacy) — zero silent egress

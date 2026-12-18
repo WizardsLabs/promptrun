@@ -65,7 +65,7 @@ export default defineConfig({
             { text: "Visual runner", link: "/guide/visual-runner" },
             { text: "CI & GitHub Action", link: "/guide/ci" },
             { text: "Privacy & telemetry", link: "/guide/privacy" },
-            { text: "Python SDK", link: "/guide/python-sdk" },
+            { text: "Python companion SDK", link: "/guide/python-sdk" },
           ],
         },
       ],

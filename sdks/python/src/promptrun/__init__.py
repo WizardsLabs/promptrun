@@ -1,4 +1,8 @@
-"""PromptRun Python SDK — emit RunResult 1.0.0 JSON for Cloud ingest."""
+"""PromptRun Python companion SDK — emit RunResult 1.0.0 JSON for Cloud ingest.
+
+Primary framework is TypeScript (@promptrun/core). This package is a thin companion,
+not full parity.
+"""
 
 from .assertions import (
     AssertionError_,

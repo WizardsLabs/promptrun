@@ -1,4 +1,4 @@
-"""HTTP (and related) targets for the Python SDK parity subset."""
+"""HTTP (and related) targets for the Python companion SDK parity subset."""
 
 from __future__ import annotations
 

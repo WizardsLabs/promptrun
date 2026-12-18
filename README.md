@@ -33,15 +33,21 @@ pnpm docs:build
 pnpm docs:preview
 ```
 
-## Packages
+## Layout & roles
+
+| Role | Path | What it is |
+|------|------|------------|
+| **Primary** | [`packages/`](./packages) | TypeScript framework — engine, CLI, reporters, visual runner |
+| **Companion** | [`sdks/python`](./sdks/python) | Thin Python SDK / RunResult emitter — **not** full parity with `@promptrun/core` |
+
+### Primary packages (TypeScript)
 
 | Package | Description | License |
 |---------|-------------|---------|
 | [`@promptrun/core`](./packages/core) | Test engine: `suite`, `test`, `expect`, `target`, judges, metrics (`zod` only) | AGPL-3.0 |
-| [`@promptrun/cli`](./packages/cli) | CLI: `promptrun init \| run \| open` | AGPL-3.0 |
+| [`@promptrun/cli`](./packages/cli) | CLI: `promptrun init \| run \| open \| upload` | AGPL-3.0 |
 | [`@promptrun/reporters`](./packages/reporters) | JUnit, JSON, Markdown, HTML reporters | AGPL-3.0 |
 | [`@promptrun/runner-ui`](./packages/runner-ui) | Local visual runner (optional — Next.js; skip in CI) | AGPL-3.0 |
-| [`promptrun` (Python)](./packages/python) | Python SDK emitting the same `RunResult` JSON | AGPL-3.0 |
 
 Lean consumer install: `pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters`. Provider SDKs are not required (native `fetch`). See [docs/guide/getting-started.md](./docs/guide/getting-started.md#lean-install--optional-packages).
 
@@ -92,20 +98,20 @@ suite("Support: returns", () => {
 
 Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling repo [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud). Upload a just-finished run with `promptrun run --record`, or a saved JSON with `promptrun upload results.json` (prefer the helper over curl). Offline mock: `examples/cloud-upload/`.
 
-## Python SDK
+## Python companion SDK
 
-HTTP target + tool/cost/latency asserts (optional real judge). Offline examples in CI:
+Kept in this monorepo under [`sdks/python`](./sdks/python) — a thin companion for Python-first harnesses, not a second framework. HTTP target + tool/cost/latency asserts (optional real judge). Offline examples in CI:
 
 ```bash
-cd packages/python
+cd sdks/python
 pip install -e .
 python -m promptrun run examples/sample_suite.py -o results.json
 python -m promptrun run examples/http_target_suite.py -o results-http.json
 ```
 
-See [Python SDK guide](./docs/guide/python-sdk.md).
+See [Python companion SDK guide](./docs/guide/python-sdk.md).
 
 ## License
 
-- **Core, CLI, reporters, runner-ui, Python SDK:** [AGPL-3.0](./LICENSE)
+- **Core, CLI, reporters, runner-ui, Python companion SDK:** [AGPL-3.0](./LICENSE)
 - **Cloud:** private product — see [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud)

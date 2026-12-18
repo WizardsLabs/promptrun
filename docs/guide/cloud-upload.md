@@ -70,7 +70,7 @@ cloud: {
 | Command | When |
 |---------|------|
 | `promptrun run --record` | Upload the run that just finished |
-| `promptrun upload <file>` | Upload a **saved** JSON (CI artifact, Python SDK output, prior job) |
+| `promptrun upload <file>` | Upload a **saved** JSON (CI artifact, Python companion output, prior job) |
 
 Both POST to `/api/v1/runs?uploadMode=…`. Modes:
 
@@ -100,11 +100,12 @@ pnpm --filter cloud-upload test
 
 That script starts the mock on `127.0.0.1`, runs `promptrun upload`, and asserts the POST body. See [examples/cloud-upload/README.md](https://github.com/WizardsLabs/promptrun/blob/main/examples/cloud-upload/README.md).
 
-## Python SDK
+## Python companion SDK
 
-Emit RunResult JSON from Python, then upload with the TypeScript CLI (or the same HTTP contract):
+Emit RunResult JSON from the companion under `sdks/python`, then upload with the TypeScript CLI (or the same HTTP contract):
 
 ```bash
+cd sdks/python
 python -m promptrun run examples/sample_suite.py -o results.json
 promptrun upload results.json --endpoint http://127.0.0.1:4320
 ```

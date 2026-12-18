@@ -10,7 +10,7 @@ from .runner import run_suite
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="promptrun", description="PromptRun Python SDK CLI")
+    p = argparse.ArgumentParser(prog="promptrun", description="PromptRun Python companion SDK CLI")
     p.add_argument("--version", action="version", version=f"promptrun {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
