@@ -1,0 +1,101 @@
+import { defineConfig } from "vitepress";
+
+export default defineConfig({
+  title: "PromptRun",
+  description:
+    "Cypress for LLMs — write, run, and report tests against language model apps and agents.",
+  lang: "en-US",
+  cleanUrls: true,
+  lastUpdated: true,
+
+  head: [
+    ["meta", { name: "theme-color", content: "#0f766e" }],
+    ["meta", { property: "og:title", content: "PromptRun" }],
+    [
+      "meta",
+      {
+        property: "og:description",
+        content: "Cypress for LLMs — open-source LLM testing framework.",
+      },
+    ],
+  ],
+
+  themeConfig: {
+    siteTitle: "PromptRun",
+    logo: undefined,
+    nav: [
+      { text: "Guide", link: "/guide/introduction", activeMatch: "/guide/" },
+      { text: "API", link: "/api/", activeMatch: "/api/" },
+      {
+        text: "GitHub",
+        link: "https://github.com/WizardsLabs/promptrun",
+      },
+    ],
+
+    sidebar: {
+      "/guide/": [
+        {
+          text: "Getting started",
+          items: [
+            { text: "Introduction", link: "/guide/introduction" },
+            { text: "How it works", link: "/guide/how-it-works" },
+            { text: "Getting started", link: "/guide/getting-started" },
+          ],
+        },
+        {
+          text: "Writing tests",
+          items: [
+            { text: "Writing tests", link: "/guide/writing-tests" },
+            { text: "Targets", link: "/guide/targets" },
+            { text: "Assertions", link: "/guide/assertions" },
+            { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
+          ],
+        },
+        {
+          text: "Running & reporting",
+          items: [
+            { text: "CLI & config", link: "/guide/cli-config" },
+            { text: "Visual runner", link: "/guide/visual-runner" },
+            { text: "CI", link: "/guide/ci" },
+            { text: "Python SDK", link: "/guide/python-sdk" },
+          ],
+        },
+      ],
+      "/api/": [
+        {
+          text: "API reference",
+          items: [
+            { text: "Overview", link: "/api/" },
+            { text: "suite / test / step", link: "/api/test-api" },
+            { text: "target", link: "/api/target" },
+            { text: "expect", link: "/api/expect" },
+            { text: "defineConfig", link: "/api/define-config" },
+            { text: "RunResult", link: "/api/run-result" },
+          ],
+        },
+      ],
+    },
+
+    socialLinks: [
+      {
+        icon: "github",
+        link: "https://github.com/WizardsLabs/promptrun",
+      },
+    ],
+
+    footer: {
+      message: "Released under the AGPL-3.0 License.",
+      copyright: "Copyright © WizardsLabs",
+    },
+
+    search: {
+      provider: "local",
+    },
+
+    editLink: {
+      pattern:
+        "https://github.com/WizardsLabs/promptrun/edit/main/docs/:path",
+      text: "Edit this page on GitHub",
+    },
+  },
+});

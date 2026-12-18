@@ -2,7 +2,7 @@
   "name": "promptrun",
   "version": "1.0.0",
   "private": true,
-  "description": "PromptRun \u2014 Cypress for LLMs. Open-source LLM testing framework.",
+  "description": "PromptRun — Cypress for LLMs. Open-source LLM testing framework.",
   "license": "AGPL-3.0",
   "engines": {
     "node": ">=20"
@@ -15,9 +15,13 @@
     "typecheck": "pnpm -r --filter @promptrun/core --filter @promptrun/reporters --filter @promptrun/cli run typecheck",
     "lint": "pnpm run typecheck",
     "dev:ui": "pnpm --filter @promptrun/runner-ui dev",
-    "dev:engine": "pnpm --filter @promptrun/cli exec promptrun open"
+    "dev:engine": "pnpm --filter @promptrun/cli exec promptrun open",
+    "docs:dev": "vitepress dev docs --port 4321",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs --port 4321"
   },
   "devDependencies": {
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitepress": "1.6.3"
   }
 }

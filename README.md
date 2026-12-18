@@ -16,12 +16,20 @@
         reporters   visual runner   cloud (--record)
 ```
 
-1. You point a **target** at your chatbot or agent (HTTP endpoint, in-process function, model provider, or agent with tools).
-2. You write **suites** in TypeScript (`.llm.ts`) with readable assertions.
+1. Point a **target** at your chatbot or agent (HTTP endpoint, in-process function, model provider, or agent with tools).
+2. Write **suites** in TypeScript (`.llm.ts`) with readable assertions.
 3. `promptrun run` executes them headlessly (CI-friendly). `promptrun open` serves a live engine API for the visual runner.
 4. Each step records latency, tokens, and estimated cost. Flaky cases can use `repeat` + `passRate`.
 
-Docs: run `pnpm docs:dev` after install (VitePress site under `docs/`).
+## Docs
+
+Full VitePress documentation lives in [`docs/`](./docs):
+
+```bash
+pnpm docs:dev      # http://127.0.0.1:4321
+pnpm docs:build
+pnpm docs:preview
+```
 
 ## Packages
 
@@ -41,7 +49,7 @@ pnpm build
 pnpm --filter support-bot test
 ```
 
-Visual runner (demo mode works without the engine):
+Open the visual runner (demo mode works without the engine):
 
 ```bash
 pnpm --filter @promptrun/runner-ui dev
