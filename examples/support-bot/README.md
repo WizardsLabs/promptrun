@@ -44,3 +44,13 @@ pnpm exec promptrun open
 Use `promptrun open --no-watch` for a frozen catalog. See [Visual runner → Watch mode](../../docs/guide/visual-runner.md#watch-mode-suite-reload).
 
 In the case timeline, **Save as test** downloads a stub `.llm.ts` from the conversation rail (offline; no telemetry). Demo walkthrough + CI shape checks: [Visual runner — Save conversation as test](../../docs/guide/visual-runner.md#save-conversation-as-test-export).
+
+Live single-case rerun (engine SSE smoke, no browser):
+
+```bash
+pnpm --filter support-bot smoke:rerun
+# POST /api/run/:testId + GET /api/events against a local engine
+```
+
+In the UI: select a case → **Rerun** → watch the live progress strip (SSE). See [Visual runner](../../docs/guide/visual-runner.md#live-single-case-rerun).
+

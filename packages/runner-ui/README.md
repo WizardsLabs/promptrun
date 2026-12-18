@@ -2,7 +2,7 @@
 
 PromptRun visual local runner — a Cypress-open equivalent for LLM prompt tests.
 
-Inspect suite/case trees, step through input → call → tools → response → assertions, review judge scores, and compare runs with token/cost/latency metrics.
+Inspect suite/case trees, step through input → call → tools → response → assertions, **rerun a single case live** (SSE progress), review judge scores, and compare runs with token/cost/latency metrics.
 
 ## Requirements
 
@@ -63,6 +63,8 @@ pnpm test   # assertion-diff unit tests against the same fixtures
 | `/api/runs` | List runs (engine or demo) |
 | `/api/runs/latest` | Latest run payload |
 | `/api/runs/[id]` | Fetch a single run |
+| `/api/run` | Proxy full-suite `POST` to the engine |
+| `/api/run/[testId]` | Proxy single-case `POST` to the engine |
 
 Live engine runs are adapted from core `RunResult.timeline` (`tool:call`, `tool:result`, `stream:chunk`, …) into the case step rail.
 

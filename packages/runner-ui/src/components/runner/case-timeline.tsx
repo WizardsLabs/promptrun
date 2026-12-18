@@ -11,6 +11,7 @@ import {
   MessageSquare,
   PhoneCall,
   Radio,
+  RotateCw,
   Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,13 +34,31 @@ const ICONS = {
   metric: Gauge,
 } as const;
 
-export function CaseTimeline({ test }: { test: TestCaseResult }) {
+export function CaseTimeline({
+  test,
+  onRerun,
+  rerunning = false,
+  rerunDisabled = false,
+  rerunHint,
+}: {
+  test: TestCaseResult;
+  onRerun?: (testId: string) => void;
+  rerunning?: boolean;
+  rerunDisabled?: boolean;
+  rerunHint?: string;
+}) {
   const steps = test.steps;
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     setIndex(0);
   }, [test.id]);
+
+  useEffect(() => {
+    if (test.status === "running" && steps.length > 0) {
+      setIndex(steps.length - 1);
+    }
+  }, [test.status, steps.length]);
 
   const step = steps[index] ?? null;
   const assertionForStep = useMemo(() => {
@@ -60,8 +79,42 @@ export function CaseTimeline({ test }: { test: TestCaseResult }) {
 
   if (steps.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-8 text-sm text-slate-500">
-        This case has no timeline steps yet.
+      <div className="flex h-full flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-3 py-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-base font-semibold text-slate-900">
+                {test.title}
+              </h2>
+              <StatusBadge status={test.status} />
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+              {test.suite} · {test.id}
+            </p>
+          </div>
+          {onRerun && (
+            <Button
+              type="button"
+              size="sm"
+              variant="default"
+              className="h-8 gap-1.5 font-mono text-xs"
+              disabled={rerunDisabled || rerunning}
+              title={rerunHint}
+              onClick={() => onRerun(test.id)}
+            >
+              <RotateCw
+                className={cn("size-3.5", rerunning && "animate-spin")}
+              />
+              {rerunning ? "Running…" : "Rerun"}
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-500">
+          This case has no timeline steps yet.
+          {onRerun && !rerunDisabled
+            ? " Use Rerun to execute it against the live engine."
+            : null}
+        </div>
       </div>
     );
   }
@@ -81,6 +134,18 @@ export function CaseTimeline({ test }: { test: TestCaseResult }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="default"
+            className="h-8 gap-1.5 font-mono text-xs"
+            disabled={rerunDisabled || rerunning || !onRerun}
+            title={rerunHint}
+            onClick={() => onRerun?.(test.id)}
+          >
+            <RotateCw className={cn("size-3.5", rerunning && "animate-spin")} />
+            {rerunning ? "Running…" : "Rerun"}
+          </Button>
           <Button
             type="button"
             size="sm"

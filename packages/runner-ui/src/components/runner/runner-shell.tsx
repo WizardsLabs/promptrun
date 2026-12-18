@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { GitCompareArrows, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useLiveRerun } from "@/hooks/use-live-rerun";
 import { useSuiteWatch } from "@/hooks/use-suite-watch";
 import { formatTime } from "@/lib/format";
 import type { EngineHealth, RunResult, TestCaseResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CaseTimeline } from "./case-timeline";
+import { LiveProgress } from "./live-progress";
 import { RunTotalsBar } from "./metrics-panel";
 import { RepetitionsView } from "./repetitions-view";
 import { SuiteTree } from "./suite-tree";
@@ -16,7 +18,7 @@ import { StatusBadge } from "./status-badge";
 import { WatchIndicator } from "./watch-indicator";
 
 export function RunnerShell({
-  run,
+  run: initialRun,
   health,
   demo,
 }: {
@@ -24,6 +26,16 @@ export function RunnerShell({
   health: EngineHealth;
   demo: boolean;
 }) {
+  const {
+    run,
+    busy,
+    error,
+    events,
+    sseConnected,
+    rerunCase,
+    clearEvents,
+  } = useLiveRerun(initialRun, demo);
+
   const firstCase = useMemo(() => {
     for (const suite of run.suites) {
       if (suite.tests[0]) return suite.tests[0];
@@ -31,8 +43,23 @@ export function RunnerShell({
     return null;
   }, [run]);
 
-  const [selected, setSelected] = useState<TestCaseResult | null>(firstCase);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    firstCase?.id ?? null,
+  );
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    if (!selectedId && firstCase) setSelectedId(firstCase.id);
+  }, [firstCase, selectedId]);
+
+  const selected: TestCaseResult | null = useMemo(() => {
+    if (!selectedId) return firstCase;
+    for (const suite of run.suites) {
+      const hit = suite.tests.find((t) => t.id === selectedId);
+      if (hit) return hit;
+    }
+    return firstCase;
+  }, [run, selectedId, firstCase]);
 
   const watchActive = Boolean(
     health.watchMode ?? run.watchMode ?? health.watch?.enabled,
@@ -42,6 +69,12 @@ export function RunnerShell({
     engineUrl: health.engineUrl,
     demo,
   });
+
+  const rerunHint = demo
+    ? "Rerun requires a live engine (promptrun open)"
+    : busy
+      ? "A rerun is already in progress"
+      : "POST /api/run/:testId via the engine (SSE progress below)";
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -80,7 +113,7 @@ export function RunnerShell({
                 reloading={reloadingFlash || Boolean(health.watch?.reloading)}
                 lastMessage={lastReload?.message}
               />
-              <StatusBadge status={run.status} />
+              <StatusBadge status={busy ? "running" : run.status} />
               <Link
                 href="/compare"
                 className={cn(
@@ -125,11 +158,21 @@ export function RunnerShell({
                     : "") +
                   ") — re-run to refresh results"
                 : `Live engine · ${health.message}`}
+            {!demo && (
+              <span className="ml-2 opacity-70">
+                · SSE {sseConnected ? "on" : "off"}
+              </span>
+            )}
           </p>
           <p className="hidden font-mono text-[10px] opacity-70 sm:block">
             {health.engineUrl}
           </p>
         </div>
+        {error && (
+          <div className="border-t border-rose-200/80 bg-rose-50 px-4 py-1.5 font-mono text-[11px] text-rose-900 sm:px-6">
+            Rerun failed: {error}
+          </div>
+        )}
       </header>
 
       <div className="relative z-10 flex min-h-0 flex-1">
@@ -164,7 +207,7 @@ export function RunnerShell({
               run={run}
               selectedId={selected?.id ?? null}
               onSelect={(t) => {
-                setSelected(t);
+                setSelectedId(t.id);
                 if (typeof window !== "undefined" && window.innerWidth < 768) {
                   setSidebarOpen(false);
                 }
@@ -201,9 +244,22 @@ export function RunnerShell({
           {selected ? (
             <>
               <div className="min-h-0 flex-1">
-                <CaseTimeline test={selected} />
+                <CaseTimeline
+                  test={selected}
+                  onRerun={rerunCase}
+                  rerunning={busy && selected.status === "running"}
+                  rerunDisabled={demo || busy}
+                  rerunHint={rerunHint}
+                />
               </div>
               <RepetitionsView test={selected} />
+              <LiveProgress
+                events={events}
+                connected={sseConnected}
+                busy={busy}
+                onClear={clearEvents}
+                demo={demo}
+              />
             </>
           ) : (
             <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-500">

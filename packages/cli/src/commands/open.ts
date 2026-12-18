@@ -281,12 +281,28 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
         const testId = decodeURIComponent(runMatch[1]!);
         await readBody(req);
         const config = await loadConfig(cwd);
+        broadcast({
+          ts: Date.now(),
+          type: "log",
+          message: `rerun ${testId}`,
+          testId,
+        });
         latest = await runTests({
           cwd,
           config,
           testId,
           onEvent: broadcast,
         });
+        const matched = latest.suites.some((s) =>
+          s.tests.some((t) => t.id === testId),
+        );
+        if (!matched) {
+          json(res, 404, {
+            error: `No test matched id ${testId}`,
+            run: { ...latest, watchMode },
+          });
+          return;
+        }
         json(res, 200, { ...latest, watchMode });
         return;
       }

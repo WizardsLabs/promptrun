@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   return Response.json(
     {
       error:
-        "Run creation is handled by the PromptRun CLI engine. Start a run from the CLI; this UI observes results.",
+        "Use POST /api/run/:testId (single case) or POST /api/run (full suite). This list endpoint is read-only.",
     },
     { status: 501 },
   );

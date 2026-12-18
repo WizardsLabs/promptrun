@@ -1,6 +1,6 @@
 # Visual runner
 
-The visual runner (`@promptrun/runner-ui`) is a local Next.js app that inspects live engine runs — suite tree, timeline, assertions, metrics, and flaky repeats. It is **optional**: headless CI installs core + cli + reporters only and never needs this Next.js stack (see [Lean install](./getting-started#lean-install--optional-packages)).
+The visual runner (`@promptrun/runner-ui`) is a local Next.js app that inspects live engine runs — suite tree, timeline, assertions, metrics, flaky repeats, and **live single-case rerun** with SSE progress. It is **optional**: headless CI installs core + cli + reporters only and never needs this Next.js stack (see [Lean install](./getting-started#lean-install--optional-packages)).
 
 ## Start it
 
@@ -15,7 +15,7 @@ pnpm exec promptrun open
 
 When the UI is healthy, PromptRun prints the **health deep-link** (`/api/health`) and opens the runner in your browser. Use `--no-browser` to skip the browser, or `--no-ui` for the engine API only. Suite **watch mode is on by default** (`--no-watch` to disable).
 
-Point the UI at a custom engine port with `PROMPTRUN_ENGINE_URL` (set automatically by `promptrun open`). When the engine is unreachable, the UI can fall back to **demo mode** (`NEXT_PUBLIC_DEMO` / `PROMPTRUN_DEMO`) with mock data.
+Point the UI at a custom engine port with `PROMPTRUN_ENGINE_URL` (set automatically by `promptrun open`). When the engine is unreachable, the UI can fall back to **demo mode** (`NEXT_PUBLIC_DEMO` / `PROMPTRUN_DEMO`) with mock data — **Rerun is disabled** in demo mode.
 
 Manual two-process flow (optional):
 
@@ -93,6 +93,7 @@ Typical rail order:
 
 **Tools:** agent / `mockTools` / HTTP tool execution emit `tool:call` then `tool:result` (name, arguments, result). Offline coverage: [`examples/agent-tools`](../../examples/agent-tools/) (`tests/tool-timeline.llm.ts`).
 
+- **Rerun** — re-executes only the selected case via `POST /api/run/:testId`
 - **Save as test** — export the case timeline as a stub `.llm.ts` download (see below)  
 - **Back / Forward** along timeline events  
 - Assertion detail: score, expected / actual, criterion text  
@@ -190,12 +191,51 @@ Unit coverage for the same fixtures: `pnpm --filter @promptrun/runner-ui test` (
 | `/api/runs` | Run list |
 | `/api/runs/latest` | Latest result |
 | `/api/runs/[id]` | One run |
+| `/api/run` | Full-suite rerun proxy |
+| `/api/run/[testId]` | Single-case rerun proxy |
+
+
+## Live single-case rerun
+
+### UI workflow (QA)
+
+1. From a suite directory: `pnpm exec promptrun open`  
+2. Confirm the banner says **Live engine** (not Demo data) and health is OK  
+3. Pick a failing/flaky case in the suite tree  
+4. Click **Rerun** — the case status flips to **running**  
+5. Watch the **live progress** strip for SSE events (`test:start` → steps/asserts → `test:end`)  
+6. When the POST returns, the case timeline and suite totals refresh in place (siblings kept)
+
+Rerun is refused in demo mode and while another rerun is in flight. Cross-site browser posts to the engine are blocked (`Sec-Fetch-Site`); the UI always proxies through same-origin `/api/run/:testId`.
+
+### Curl / script smoke
+
+```bash
+# Terminal A — engine only
+pnpm exec promptrun open --no-ui --no-browser
+
+# Terminal B — watch progress
+curl -N http://127.0.0.1:4318/api/events
+
+# Terminal C — known support-bot case (or pick an id from /api/suites)
+curl -s -X POST "http://127.0.0.1:4318/api/run/<testId>" -H 'content-type: application/json' -d '{}'
+```
+
+Automated offline smoke (CI-friendly, mock judge, localhost only):
+
+```bash
+pnpm --filter support-bot smoke:rerun
+```
+
+This starts the engine against `examples/support-bot`, connects SSE, POSTs a known case, asserts progress events + a matching `RunResult`, then exits. Playwright browser smoke is optional later.
 
 ## Tips for QA
 
 - Run with `--repeat 3` (or higher) when investigating flakes; open the repetitions panel before changing prompts.  
 - Filter the suite tree by tag (`smoke`) during triage.  
 - Prefer timeline assertion detail over scrolling HTML reports for soft judge failures.  
+- Use **Rerun** on one case instead of re-running the whole suite when iterating on a single prompt or assert.  
+- Keep `smoke:rerun` green in CI — it is the offline contract for live rerun + SSE.  
 - Poll `http://127.0.0.1:4317/api/health` after `promptrun open` to confirm live engine connectivity before triage.  
 - Keep watch on while editing suites; after the reload flash, re-run the case (or `POST /api/run`) so timelines match the new source.  
 - For tool/stream failures, step through `tool` / `stream` rail entries — they mirror engine events, not only the final `TargetResponse`.

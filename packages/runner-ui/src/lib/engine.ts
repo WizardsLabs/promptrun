@@ -1,6 +1,12 @@
-import { adaptEngineRun, type EngineRunResult } from "./adapt-engine-run";
+import {
+  tryAdaptEngineRun,
+  type EngineRunResult,
+  type EngineTimelineEvent,
+} from "./adapt-engine-run";
 import { DEMO_RUNS, getDemoRun } from "./mock-data";
 import type { EngineHealth, RunResult } from "./types";
+
+export type { EngineTimelineEvent };
 
 export function getEngineUrl(): string {
   return (
@@ -16,19 +22,26 @@ export function forceDemo(): boolean {
   );
 }
 
-async function fetchEngine<T>(path: string, init?: RequestInit): Promise<T> {
+async function fetchEngine<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number },
+): Promise<T> {
+  const { timeoutMs = 1500, ...rest } = init ?? {};
   const url = `${getEngineUrl()}${path}`;
   const res = await fetch(url, {
-    ...init,
-    signal: AbortSignal.timeout(1500),
+    ...rest,
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: "application/json",
-      ...(init?.headers ?? {}),
+      ...(rest.headers ?? {}),
     },
     cache: "no-store",
   });
   if (!res.ok) {
-    throw new Error(`Engine ${res.status} for ${path}`);
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `Engine ${res.status} for ${path}${text ? `: ${text.slice(0, 200)}` : ""}`,
+    );
   }
   return (await res.json()) as T;
 }
@@ -80,8 +93,22 @@ export async function fetchLatestRun(): Promise<{
     return { run: getDemoRun("run_demo_a"), demo: true, health };
   }
   try {
-    const raw = await fetchEngine<EngineRunResult | RunResult>("/api/runs/latest");
-    const run = adaptEngineRun(raw);
+    const raw = await fetchEngine<EngineRunResult | RunResult | { error?: string }>(
+      "/api/runs/latest",
+    );
+    const run = tryAdaptEngineRun(raw);
+    if (!run) {
+      return {
+        run: getDemoRun("run_demo_a"),
+        demo: true,
+        health: {
+          ...health,
+          demo: true,
+          ok: false,
+          message: "No runs yet — demo fallback (run a suite or rerun a case)",
+        },
+      };
+    }
     return {
       run: {
         ...run,
@@ -115,7 +142,9 @@ export async function fetchRun(id: string): Promise<{
     const raw = await fetchEngine<EngineRunResult | RunResult>(
       `/api/runs/${encodeURIComponent(id)}`,
     );
-    return { run: adaptEngineRun(raw), demo: false };
+    const run = tryAdaptEngineRun(raw);
+    if (!run) return { run: getDemoRun(id), demo: true };
+    return { run, demo: false };
   } catch {
     return { run: getDemoRun(id), demo: true };
   }
@@ -132,10 +161,56 @@ export async function listRuns(): Promise<{
     const data = await fetchEngine<{ runs: Array<EngineRunResult | RunResult> }>(
       "/api/runs",
     );
-    return { runs: data.runs.map(adaptEngineRun), demo: false };
+    const runs = (data.runs ?? [])
+      .map((r) => tryAdaptEngineRun(r))
+      .filter((r): r is RunResult => r !== null);
+    if (runs.length === 0) return { runs: DEMO_RUNS, demo: true };
+    return { runs, demo: false };
   } catch {
     return { runs: DEMO_RUNS, demo: true };
   }
+}
+
+/**
+ * POST a single-case (or full) run to the engine.
+ * Intended for server-side Next route handlers (same-machine proxy).
+ */
+export async function postEngineRun(
+  testId?: string,
+): Promise<{ run: RunResult; raw: unknown }> {
+  const path = testId
+    ? `/api/run/${encodeURIComponent(testId)}`
+    : "/api/run";
+  const raw = await fetchEngine<unknown>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+    timeoutMs: 300_000,
+  });
+  const run = tryAdaptEngineRun(raw);
+  if (!run) {
+    throw new Error("Engine returned an unreadable RunResult");
+  }
+  return { run, raw };
+}
+
+/** Open a ReadableStream to the engine SSE timeline. */
+export async function openEngineEventStream(): Promise<Response> {
+  const url = `${getEngineUrl()}/api/events`;
+  const res = await fetch(url, {
+    headers: { Accept: "text/event-stream" },
+    cache: "no-store",
+  });
+  if (!res.ok || !res.body) {
+    throw new Error(`Engine SSE ${res.status}`);
+  }
+  return new Response(res.body, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
 }
 
 /** Block cross-site state-changing requests when Sec-Fetch-Site is present. */
