@@ -31,6 +31,8 @@ export default defineConfig({
 
 `votes > 1` runs majority voting and may attach `judgeVotes: boolean[]` to the assertion.
 
+Override per test with `test(title, { judgeVotes: n }, fn)` — that value replaces `judge.votes` for every judge assertion inside the test body.
+
 ## Providers
 
 | Provider | Default model | Notes |

@@ -15,6 +15,25 @@ importers:
         specifier: 1.6.3
         version: 1.6.3(@algolia/client-search@5.68.0)(@types/node@22.20.8)(lightningcss@1.32.0)(postcss@8.5.35)(search-insights@2.17.3)(typescript@5.9.3)
 
+  examples/record-replay:
+    dependencies:
+      '@promptrun/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@promptrun/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@promptrun/reporters':
+        specifier: workspace:*
+        version: link:../../packages/reporters
+    devDependencies:
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.16
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   examples/safety-smoke:
     dependencies:
       '@promptrun/cli':

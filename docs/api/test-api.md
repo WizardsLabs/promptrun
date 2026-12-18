@@ -5,7 +5,7 @@ Guides: [Writing tests](/guide/writing-tests)
 Discovery loads every file under `testDir` ending in `.llm.ts` or `.llm.js` (skips `node_modules`, `dist`, `.promptrun`).
 
 ```ts
-import { suite, test, step } from "@promptrun/core";
+import { suite, test, step, type TestOptions } from "@promptrun/core";
 ```
 
 ## `suite`
@@ -27,20 +27,35 @@ suite("Support: returns", { tags: ["smoke"] }, () => {
 
 ```ts
 test(title: string, fn: () => void | Promise<void>): void
-test(title: string, opts: { tags?: string[]; timeout?: number }, fn: …): void
+test(title: string, opts: TestOptions, fn: …): void
 ```
+
+### `TestOptions`
 
 | Option | Meaning |
 |--------|---------|
-| `tags` | Extra tags for `--tag` filtering |
+| `tags` | Extra tags for `--tag` filtering (unioned with suite tags) |
 | `timeout` | Per-test timeout (ms); otherwise `defaults.timeoutMs` |
+| `repeat` | Run this test N times (overrides `defaults.repeat`) |
+| `passRate` | Min fraction of repeats that must pass (overrides `defaults.passRate`) |
+| `judgeVotes` | Majority votes for judge asserts in this test (overrides `judge.votes`) |
 
 ```ts
 test("greeting", { tags: ["smoke"], timeout: 10_000 }, async () => {
   const response = await bot.ask("hello");
   expect(response).toMention("support");
 });
+
+test(
+  "shipping FAQ",
+  { repeat: 5, passRate: 0.6, judgeVotes: 3, tags: ["flaky"] },
+  async () => {
+    /* … */
+  },
+);
 ```
+
+Precedence for `repeat`: CLI `--repeat` → per-test `repeat` → `defaults.repeat` → `1`.
 
 ## `test.each`
 
@@ -86,6 +101,6 @@ const response = await step("ask greeting", () => support.ask("hello"));
 
 ## Repeat / flaky
 
-Per-run `repeat` and `passRate` come from `defineConfig({ defaults })` and CLI `--repeat` / `--pass-rate`. A test whose pass rate across repeats is below the threshold is marked `flaky` (or `failed` when the rate is zero). See [Writing tests](/guide/writing-tests#repeat-passrate-and-flaky).
+Configure suite-wide via `defineConfig({ defaults: { repeat, passRate } })` and CLI `--repeat`, or **per test** with `test(title, { repeat, passRate, judgeVotes }, fn)`. A test whose pass rate across repeats is below the threshold is marked `flaky` (or `failed` when the rate is zero). See [Writing tests](/guide/writing-tests#repeat-passrate-and-flaky).
 
-Example: [`examples/support-bot/tests/parametrized.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/parametrized.llm.ts).
+Example: [`examples/support-bot/tests/flaky-shipping.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/flaky-shipping.llm.ts).

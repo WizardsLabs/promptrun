@@ -27,7 +27,7 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 | `--repeat <n>` | Override `defaults.repeat` |
 | `--reporters` | Comma-separated: `json`, `junit`, `markdown`, `html` |
 | `--record` | Upload run to cloud (see below) |
-| `--save-recordings` | Cache provider/tool responses under `.promptrun/recordings` |
+| `--save-recordings` | Enable local VCR: load + save provider/HTTP/agent responses under `recordDir` (default `.promptrun/recordings`) — see [Record & replay](./record-replay.md) |
 
 Exit codes: `failed` / `error` → `1`; `passed` / `flaky` / `skipped` → `0`.
 
@@ -120,7 +120,7 @@ Auth / URL env vars:
 
 Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://github.com/WizardsLabs/promptrun-cloud) service is available.
 
-`--save-recordings` is **local** caching — distinct from cloud `--record`.
+`--save-recordings` is **local** VCR caching (replay on hit, record on miss) — distinct from cloud `--record`. Deep dive: [Record & replay](./record-replay.md).
 
 ## Reporters
 

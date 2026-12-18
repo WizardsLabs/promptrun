@@ -10,6 +10,12 @@ export interface AskOptions {
   temperature?: number;
   maxTokens?: number;
   metadata?: Record<string, unknown>;
+  /**
+   * Full chat transcript for this completion.
+   * When set, the provider/agent send this list as `messages` instead of
+   * building a one-shot `[system?, user(prompt)]` request from `ask`'s prompt.
+   */
+  messages?: ConversationTurn[];
 }
 
 export interface TargetResponse {
