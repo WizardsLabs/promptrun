@@ -13,7 +13,7 @@ pnpm exec promptrun open
 # health: http://127.0.0.1:4317/api/health
 ```
 
-When the UI is healthy, PromptRun prints the **health deep-link** (`/api/health`) and opens the runner in your browser. Use `--no-browser` to skip the browser, or `--no-ui` for the engine API only.
+When the UI is healthy, PromptRun prints the **health deep-link** (`/api/health`) and opens the runner in your browser. Use `--no-browser` to skip the browser, or `--no-ui` for the engine API only. Suite **watch mode is on by default** (`--no-watch` to disable).
 
 Point the UI at a custom engine port with `PROMPTRUN_ENGINE_URL` (set automatically by `promptrun open`). When the engine is unreachable, the UI can fall back to **demo mode** (`NEXT_PUBLIC_DEMO` / `PROMPTRUN_DEMO`) with mock data.
 
@@ -33,7 +33,35 @@ pnpm --filter @promptrun/runner-ui serve
 - Run status badge  
 - Totals: passed / failed / flaky / pending, **app** cost, **judge** cost, combined Σ, latency  
 - Link to **Compare**  
-- Banner showing **demo** vs **live engine**
+- Banner showing **demo** vs **live engine** (and a short “suites reloaded” flash after watch events)
+
+### Watch mode (suite reload)
+
+With `promptrun open` (default), the engine watches `testDir` for `*.llm.ts` / `*.llm.js` (and `promptrun.config.*`). On change it:
+
+1. Rediscovers files and **cache-busts** ESM imports so the suite registry is fresh  
+2. Emits a `suites:reload` event on `GET /api/events` (SSE)  
+3. Exposes generation / counts on `GET /health` and `GET /api/watch`  
+
+The visual runner subscribes via same-origin `/api/events` (proxied to the engine). The header watch pill flips to **reloading**, then back to **watching**, and the banner notes that you should re-run to refresh case results. Use `--no-watch` when you want a frozen catalog.
+
+#### Smoke workflow (support-bot)
+
+```bash
+cd examples/support-bot
+pnpm exec promptrun open --no-browser
+# → engine http://127.0.0.1:4318/health  (watchMode: true)
+# → UI     http://127.0.0.1:4317
+
+# In another terminal — touch a suite file:
+echo "" >> tests/api-surface.llm.ts
+
+# Engine logs: Watch: reloaded suites (gen N, …)
+# curl http://127.0.0.1:4318/api/watch   → generation bumped
+# UI watch indicator flashes "reloading"
+```
+
+Offline / CI coverage: CLI vitest (`open` watch + SSE) and runner-ui unit tests for `suites:reload` parsing (`pnpm --filter @promptrun/cli test`, `pnpm --filter @promptrun/runner-ui test`).
 
 ### Suite tree (sidebar)
 
@@ -105,7 +133,8 @@ Unit coverage for the same fixtures: `pnpm --filter @promptrun/runner-ui test` (
 |-------|------|
 | `/` | Main runner |
 | `/compare` | Side-by-side runs |
-| `/api/health` | Health (engine probe + demo status) |
+| `/api/health` | Health (engine probe + demo status + watchMode) |
+| `/api/events` | SSE proxy to engine (timeline + `suites:reload`) |
 | `/api/runs` | Run list |
 | `/api/runs/latest` | Latest result |
 | `/api/runs/[id]` | One run |
@@ -115,4 +144,5 @@ Unit coverage for the same fixtures: `pnpm --filter @promptrun/runner-ui test` (
 - Run with `--repeat 3` (or higher) when investigating flakes; open the repetitions panel before changing prompts.  
 - Filter the suite tree by tag (`smoke`) during triage.  
 - Prefer timeline assertion detail over scrolling HTML reports for soft judge failures.  
-- Poll `http://127.0.0.1:4317/api/health` after `promptrun open` to confirm live engine connectivity before triage.
+- Poll `http://127.0.0.1:4317/api/health` after `promptrun open` to confirm live engine connectivity before triage.  
+- Keep watch on while editing suites; after the reload flash, re-run the case (or `POST /api/run`) so timelines match the new source.

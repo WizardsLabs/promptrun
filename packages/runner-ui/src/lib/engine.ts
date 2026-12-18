@@ -43,12 +43,20 @@ export async function probeEngine(): Promise<EngineHealth> {
     };
   }
   try {
-    await fetchEngine<{ ok?: boolean }>("/health");
+    const body = await fetchEngine<{
+      ok?: boolean;
+      watchMode?: boolean;
+      watch?: EngineHealth["watch"];
+    }>("/health");
     return {
       ok: true,
       demo: false,
       engineUrl,
-      message: "Connected to PromptRun engine",
+      message: body.watchMode
+        ? "Connected to PromptRun engine (watch on)"
+        : "Connected to PromptRun engine",
+      watchMode: Boolean(body.watchMode),
+      watch: body.watch,
     };
   } catch {
     return {
@@ -56,6 +64,7 @@ export async function probeEngine(): Promise<EngineHealth> {
       demo: true,
       engineUrl,
       message: "Engine unreachable — serving demo run data",
+      watchMode: false,
     };
   }
 }
@@ -71,7 +80,14 @@ export async function fetchLatestRun(): Promise<{
   }
   try {
     const run = await fetchEngine<RunResult>("/api/runs/latest");
-    return { run, demo: false, health };
+    return {
+      run: {
+        ...run,
+        watchMode: run.watchMode ?? health.watchMode,
+      },
+      demo: false,
+      health,
+    };
   } catch {
     return {
       run: getDemoRun("run_demo_a"),

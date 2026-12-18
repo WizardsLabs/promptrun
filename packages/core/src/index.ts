@@ -56,6 +56,13 @@ export { loadConfig } from "./config/load-config.js";
 export { runTests, printSummary, type RunOptions } from "./engine/runner.js";
 export { discoverTests } from "./engine/discover.js";
 export { loadTestFiles } from "./engine/load-tests.js";
+export {
+  createSuiteCatalog,
+  suiteFilesFingerprint,
+  type SuiteCatalog,
+  type SuiteCatalogEntry,
+  type SuiteCatalogSnapshot,
+} from "./engine/suite-catalog.js";
 export { stableTestId, runId } from "./engine/ids.js";
 export {
   emptyMetrics,

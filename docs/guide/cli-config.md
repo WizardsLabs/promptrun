@@ -86,17 +86,19 @@ Starts the engine HTTP API on `127.0.0.1` (default port **4318**) and, when `@pr
 | `--ui-port <n>` | Runner-ui port (default `4317`) |
 | `--no-ui` | Engine only; do not spawn runner-ui |
 | `--no-browser` | Do not open a browser after UI health succeeds |
+| `--no-watch` | Do not watch suite files / reload the catalog on change (watch is **on** by default) |
 
 Engine routes:
 
 | Route | Purpose |
 |-------|---------|
-| `GET /health` | Engine liveness (also `/api/health`) |
-| `GET /api/suites` | Discovered suites |
+| `GET /health` | Engine liveness + `watchMode` (also `/api/health`) |
+| `GET /api/suites` | Discovered suites (catalog; `?reload=1` forces reload) |
+| `GET /api/watch` | Watch status (generation, files, roots) |
 | `POST /api/run` | Run all / filtered |
 | `POST /api/run/:testId` | Run one test |
-| `GET /api/runs/latest` | Latest `RunResult` |
-| `GET /api/events` | SSE timeline |
+| `GET /api/runs/latest` | Latest `RunResult` (includes `watchMode`) |
+| `GET /api/events` | SSE timeline + `suites:reload` |
 
 If the UI package cannot be resolved, the CLI prints the one-liner to start it manually (`pnpm --filter @promptrun/runner-ui serve` / `dev`). Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
 

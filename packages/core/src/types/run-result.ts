@@ -70,7 +70,9 @@ export interface TimelineEvent {
     | "log"
     /** Multimodal / ask input recorded by targets (images summarized, not raw base64). */
     | "ask"
-    | "stream:chunk";
+    | "stream:chunk"
+    /** Watch mode: suite files changed and the catalog was rediscovered. */
+    | "suites:reload";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -183,6 +185,7 @@ const TimelineEventSchema = z.object({
     "log",
     "ask",
     "stream:chunk",
+    "suites:reload",
   ]),
   suite: z.string().optional(),
   testId: z.string().optional(),

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { GitCompareArrows, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useSuiteWatch } from "@/hooks/use-suite-watch";
 import { formatTime } from "@/lib/format";
 import type { EngineHealth, RunResult, TestCaseResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,15 @@ export function RunnerShell({
 
   const [selected, setSelected] = useState<TestCaseResult | null>(firstCase);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const watchActive = Boolean(
+    health.watchMode ?? run.watchMode ?? health.watch?.enabled,
+  );
+  const { lastReload, reloadingFlash } = useSuiteWatch({
+    enabled: watchActive,
+    engineUrl: health.engineUrl,
+    demo,
+  });
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -65,7 +75,11 @@ export function RunnerShell({
 
           <div className="flex flex-col items-stretch justify-center gap-2 sm:items-end">
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <WatchIndicator active={Boolean(run.watchMode)} />
+              <WatchIndicator
+                active={watchActive}
+                reloading={reloadingFlash || Boolean(health.watch?.reloading)}
+                lastMessage={lastReload?.message}
+              />
               <StatusBadge status={run.status} />
               <Link
                 href="/compare"
@@ -82,6 +96,11 @@ export function RunnerShell({
             <p className="font-mono text-[10px] text-slate-500">
               {run.label ?? run.id} · {formatTime(run.startedAt)}–
               {formatTime(run.finishedAt)}
+              {lastReload
+                ? ` · suites gen ${lastReload.generation}`
+                : health.watch?.generation != null
+                  ? ` · suites gen ${health.watch.generation}`
+                  : ""}
             </p>
           </div>
         </div>
@@ -91,11 +110,21 @@ export function RunnerShell({
             "flex items-center justify-between gap-3 border-t border-slate-200/70 px-4 py-1.5 sm:px-6",
             demo
               ? "bg-amber-50/80 text-amber-950"
-              : "bg-teal-50/60 text-teal-900",
+              : reloadingFlash
+                ? "bg-amber-50/80 text-amber-950"
+                : "bg-teal-50/60 text-teal-900",
           )}
         >
           <p className="font-mono text-[11px]">
-            {demo ? "Demo data" : "Live engine"} · {health.message}
+            {demo
+              ? `Demo data · ${health.message}`
+              : reloadingFlash && lastReload
+                ? `Suites reloaded (gen ${lastReload.generation}` +
+                  (lastReload.testCount != null
+                    ? `, ${lastReload.testCount} tests`
+                    : "") +
+                  ") — re-run to refresh results"
+                : `Live engine · ${health.message}`}
           </p>
           <p className="hidden font-mono text-[10px] opacity-70 sm:block">
             {health.engineUrl}

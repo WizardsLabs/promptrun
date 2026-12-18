@@ -58,10 +58,19 @@ pnpm test   # assertion-diff unit tests against the same fixtures
 | --- | --- |
 | `/` | Main runner: suite tree, case timeline, metrics, watch indicator |
 | `/compare` | Side-by-side runs + expandable assertion diffs (failed expects highlighted) |
-| `/api/health` | Engine probe + demo status |
+| `/api/health` | Engine probe + demo status + watchMode |
+| `/api/events` | SSE proxy to engine (live timeline + `suites:reload`) |
 | `/api/runs` | List runs (engine or demo) |
 | `/api/runs/latest` | Latest run payload |
 | `/api/runs/[id]` | Fetch a single run |
+
+### Watch mode
+
+When the engine is started with watch (default for `promptrun open`), the UI connects to `/api/events` and shows **watching** / **reloading** on file change. Demo mode does not open a live watch stream.
+
+```bash
+pnpm test   # includes suite-watch SSE parse tests
+```
 
 ## Package
 

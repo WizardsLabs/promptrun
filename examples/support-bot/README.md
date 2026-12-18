@@ -29,9 +29,16 @@ node scripts/validate-trace.mjs .promptrun/trace.json
 ```
 
 `--trace-file` is **opt-in**, writes a local JSON file only (PromptRun or OTLP-ish), and never registers a global OpenTelemetry `TracerProvider`. See [Privacy](../../docs/guide/privacy.md#opt-in-local-traces).
-Open the visual runner (engine + UI, Cypress-open parity):
+Open the visual runner (engine + UI, Cypress-open parity). **Watch mode** is on by default — editing `tests/*.llm.ts` reloads the suite catalog and flashes the UI watch indicator:
 
 ```bash
 pnpm exec promptrun open
 # → http://127.0.0.1:4317  ·  health http://127.0.0.1:4317/api/health
+# → engine watchMode: true  ·  GET http://127.0.0.1:4318/api/watch
+
+# smoke: touch a suite and confirm generation bumps
+#   echo "" >> tests/api-surface.llm.ts
+#   curl -s http://127.0.0.1:4318/api/watch | jq .generation
 ```
+
+Use `promptrun open --no-watch` for a frozen catalog. See [Visual runner → Watch mode](../../docs/guide/visual-runner.md#watch-mode-suite-reload).
