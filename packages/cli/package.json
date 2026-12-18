@@ -1,7 +1,7 @@
 {
   "name": "@promptrun/cli",
   "version": "1.0.0",
-  "description": "PromptRun CLI — promptrun init | run | open",
+  "description": "PromptRun CLI — promptrun init | run | open | generate-tests",
   "license": "AGPL-3.0",
   "type": "module",
   "bin": {

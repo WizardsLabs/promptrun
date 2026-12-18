@@ -3,6 +3,7 @@ import { initCommand } from "./commands/init.js";
 import { runCommand } from "./commands/run.js";
 import { openCommand } from "./commands/open.js";
 import { commentPrCommand } from "./commands/comment-pr.js";
+import { generateTestsCommand } from "./commands/generate-tests.js";
 
 export async function runCli(argv: string[]): Promise<void> {
   const program = new Command();
@@ -102,6 +103,60 @@ export async function runCli(argv: string[]): Promise<void> {
         openBrowser: opts.browser,
       });
       await new Promise(() => {});
+    });
+
+  program
+    .command("generate-tests")
+    .description(
+      "Turn {question, context} JSONL into a .llm.ts suite (test.each or per-row tests)",
+    )
+    .argument("<input>", "Path to JSONL dataset ({question, context} per line)")
+    .requiredOption("-o, --output <path>", "Output .llm.ts path")
+    .option("--suite <name>", "Suite title", "Generated dataset")
+    .option(
+      "--style <style>",
+      "each (inline test.each) | tests (one test per row) | jsonl (test.each file path)",
+      "each",
+    )
+    .option("--target-name <name>", "Stub target.fn name", "dataset-stub")
+    .option(
+      "--jsonl-path <rel>",
+      "When --style jsonl: relative path embedded in the suite (default: input basename)",
+    )
+    .option("--force", "Overwrite existing output")
+    .action(async (input: string, opts: {
+      output: string;
+      suite?: string;
+      style?: string;
+      targetName?: string;
+      jsonlPath?: string;
+      force?: boolean;
+    }) => {
+      const style = opts.style ?? "each";
+      if (style !== "each" && style !== "tests" && style !== "jsonl") {
+        console.error(
+          `Invalid --style ${JSON.stringify(style)} (use each | tests | jsonl)`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        const res = await generateTestsCommand({
+          input,
+          output: opts.output,
+          suiteName: opts.suite,
+          style,
+          targetName: opts.targetName,
+          jsonlPathLiteral: opts.jsonlPath,
+          force: opts.force,
+        });
+        console.log(
+          `Wrote ${res.rowCount} case(s) → ${res.outputPath} (style=${res.style})`,
+        );
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
     });
 
   program

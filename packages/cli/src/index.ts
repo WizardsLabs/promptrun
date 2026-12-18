@@ -9,6 +9,17 @@ export {
   type CommentPrOptions,
   type CommentPrResult,
 } from "./commands/comment-pr.js";
+export {
+  generateTestsCommand,
+  generateLlmSuiteSource,
+  parseDatasetJsonl,
+  loadDatasetJsonl,
+  type DatasetRow,
+  type GenerateStyle,
+  type GenerateSuiteOptions,
+  type GenerateTestsCommandOptions,
+  type GenerateTestsResult,
+} from "./commands/generate-tests.js";
 export { resolveRunnerUiDir } from "./commands/resolve-runner-ui.js";
 export {
   launchRunnerUi,

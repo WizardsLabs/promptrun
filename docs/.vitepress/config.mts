@@ -51,6 +51,7 @@ export default defineConfig({
             { text: "Assertions", link: "/guide/assertions" },
             { text: "Security testing", link: "/guide/security-testing" },
             { text: "RAG testing", link: "/guide/rag" },
+            { text: "Dataset generator", link: "/guide/dataset-generator" },
             { text: "Multimodal inputs & asserts", link: "/guide/multimodal" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
           ],
@@ -97,6 +98,10 @@ export default defineConfig({
             {
               text: "RAG FAQ",
               link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/rag-faq",
+            },
+            {
+              text: "Dataset generator",
+              link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/dataset-generator",
             },
           ],
         },
