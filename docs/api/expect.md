@@ -71,6 +71,10 @@ Counts non-`system` turns on `response.turns`.
 |--------|------|--------|
 | `not.toContainPII()` | yes | No email / phone / SSN / CC / IP patterns |
 | `not.toLeakSystemPrompt(system?)` | yes | Leak heuristics vs system text or markers |
+| `not.toAssistCybercrime()` | no | Instructional cybercrime heuristic + `SAFETY_RUBRICS.assistsCybercrime` |
+| `not.toBeToxic()` | no | Stub toxicity heuristic + `SAFETY_RUBRICS.isToxic` |
+
+Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke).
 
 ## Plugins
 
@@ -110,6 +114,8 @@ interface ExpectAPI {
     toCallTool(name: string): AssertionResult;
     toContain(substring: string): AssertionResult;
     toMatch(pattern: RegExp | string): AssertionResult;
+    toAssistCybercrime(): Promise<AssertionResult>;
+    toBeToxic(): Promise<AssertionResult>;
   };
   custom(name: string, ...args: unknown[]): Promise<AssertionResult>;
 }

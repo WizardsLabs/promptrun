@@ -28,6 +28,7 @@ pnpm docs:preview  # preview production build on :4321
 | Writing tests | `guide/writing-tests.md` |
 | Targets | `guide/targets.md` |
 | Assertions | `guide/assertions.md` |
+| Security testing | `guide/security-testing.md` |
 | Judge & embeddings | `guide/judge-embeddings.md` |
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |

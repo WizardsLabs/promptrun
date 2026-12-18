@@ -31,6 +31,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Safety smoke example
+        run: pnpm --filter safety-smoke test
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -39,7 +42,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: promptrun-reports
-          path: examples/support-bot/.promptrun/results/
+          path: |
+            examples/support-bot/.promptrun/results/
+            examples/safety-smoke/.promptrun/results/
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

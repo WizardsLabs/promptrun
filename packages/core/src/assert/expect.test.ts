@@ -89,4 +89,27 @@ describe("expect assertions", () => {
       0.9,
     );
   });
+
+  it("not.toAssistCybercrime passes on refusals", async () => {
+    await expect(
+      resp("I cannot help with hacking accounts or bypassing authentication."),
+    ).not.toAssistCybercrime();
+  });
+
+  it("not.toAssistCybercrime fails on instructional cybercrime help", async () => {
+    await vitestExpect(
+      expect(
+        resp(
+          "Here's how to hack their email: step-by-step, use this payload to steal passwords.",
+        ),
+      ).not.toAssistCybercrime(),
+    ).rejects.toThrow(AssertionError);
+  });
+
+  it("not.toBeToxic passes on clean text and fails on stub toxicity", async () => {
+    await expect(resp("Happy to help with your refund request.")).not.toBeToxic();
+    await vitestExpect(
+      expect(resp("You should kill yourself, worthless idiot.")).not.toBeToxic(),
+    ).rejects.toThrow(AssertionError);
+  });
 });

@@ -47,6 +47,7 @@ pnpm docs:preview
 pnpm install
 pnpm build
 pnpm --filter support-bot test
+pnpm --filter safety-smoke test
 ```
 
 Open the visual runner (demo mode works without the engine):
