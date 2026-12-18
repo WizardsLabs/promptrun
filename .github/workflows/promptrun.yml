@@ -52,6 +52,10 @@ jobs:
       - name: Agent-tools example
         run: pnpm --filter agent-tools test
 
+      - name: Multimodal caption example
+        run: pnpm --filter multimodal-caption test
+
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -68,6 +72,8 @@ jobs:
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
             examples/agent-tools/.promptrun/results/
+            examples/multimodal-caption/.promptrun/results/
+
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

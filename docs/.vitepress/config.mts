@@ -50,6 +50,7 @@ export default defineConfig({
             { text: "Assertions", link: "/guide/assertions" },
             { text: "Security testing", link: "/guide/security-testing" },
             { text: "RAG testing", link: "/guide/rag" },
+            { text: "Multimodal inputs", link: "/guide/multimodal" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
           ],
         },

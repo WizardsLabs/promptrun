@@ -109,6 +109,7 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
       examples/support-bot/.promptrun/results/
       examples/record-replay/.promptrun/results/
       examples/rag-faq/.promptrun/results/
+      examples/multimodal-caption/.promptrun/results/
     if-no-files-found: ignore
 ```
 
