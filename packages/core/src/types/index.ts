@@ -17,6 +17,8 @@ export type {
   BudgetConfig,
   DefaultsConfig,
   CloudConfig,
+  BaselineConfig,
+  ModelPriceConfig,
 } from "./config.js";
 export type {
   TargetResponse,

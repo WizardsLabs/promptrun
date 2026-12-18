@@ -13,7 +13,12 @@ import { RUN_RESULT_SCHEMA_VERSION } from "../types/run-result.js";
 import { discoverTests } from "./discover.js";
 import { loadTestFiles } from "./load-tests.js";
 import { stableTestId, runId } from "./ids.js";
-import { emptyMetrics, mergeMetrics } from "./metrics.js";
+import {
+  emptyMetrics,
+  mergeMetrics,
+  setActivePriceTable,
+  PRICE_TABLE,
+} from "./metrics.js";
 import { setCurrentContext, type TestContext } from "./context.js";
 import { createRecorder, setActiveRecorder } from "../record/index.js";
 import { AssertionError } from "../assert/expect.js";
@@ -173,154 +178,159 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
     mask: true,
   });
   setActiveRecorder(recorder);
+  setActivePriceTable(opts.config.prices ?? PRICE_TABLE);
 
-  const runStarted = Date.now();
-  const startedAt = new Date(runStarted).toISOString();
-  const timeline: TimelineEvent[] = [];
-  const id = runId();
-  let cumulativeCost = 0;
-  const maxCost = opts.config.budget?.maxCostUsd;
+  try {
+    const runStarted = Date.now();
+    const startedAt = new Date(runStarted).toISOString();
+    const timeline: TimelineEvent[] = [];
+    const id = runId();
+    let cumulativeCost = 0;
+    const maxCost = opts.config.budget?.maxCostUsd;
 
-  const suiteResults: SuiteResult[] = [];
+    const suiteResults: SuiteResult[] = [];
 
-  for (const suite of suites) {
-    emit(
-      timeline,
-      { ts: Date.now(), type: "suite:start", suite: suite.title },
-      opts.onEvent,
-    );
-    const suiteStart = Date.now();
-    const tests: TestResult[] = [];
-
-    for (const test of suite.tests) {
-      if (tags?.length && !test.tags.some((t) => tags.includes(t))) {
-        continue;
-      }
-      const tid = stableTestId(test.suite, test.title, test.eachIndex);
-      if (opts.testId && opts.testId !== tid) continue;
-
-      if (maxCost !== undefined && cumulativeCost > maxCost) {
-        tests.push({
-          id: tid,
-          title: test.title,
-          suite: test.suite,
-          tags: test.tags,
-          status: "skipped",
-          durationMs: 0,
-          assertions: [
-            {
-              name: "budget",
-              passed: false,
-              message: `Skipped: budget maxCostUsd $${maxCost} exceeded`,
-            },
-          ],
-          metrics: emptyMetrics(),
-          error: "budget exceeded",
-        });
-        continue;
-      }
-
-      const { repeat, passRate } = resolveTestRunParams(test, {
-        runRepeat: opts.repeat,
-        defaults: opts.config.defaults,
-      });
-
-      const repeats: TestResult[] = [];
-      for (let i = 0; i < repeat; i++) {
-        repeats.push(await runSingleTest(test, opts, timeline));
-      }
-
-      const { status, rate } = aggregateRepeatStatus(
-        repeats.map((r) => r.status),
-        passRate,
+    for (const suite of suites) {
+      emit(
+        timeline,
+        { ts: Date.now(), type: "suite:start", suite: suite.title },
+        opts.onEvent,
       );
-      const mergedMetrics = mergeMetrics(...repeats.map((r) => r.metrics));
-      cumulativeCost += mergedMetrics.costUsd + mergedMetrics.judgeCostUsd;
+      const suiteStart = Date.now();
+      const tests: TestResult[] = [];
 
-      const primary = repeats[repeats.length - 1]!;
-      tests.push({
-        ...primary,
-        status,
-        metrics: mergedMetrics,
-        assertions: primary.assertions,
-        passRate: rate,
-        repeats: repeat,
-        durationMs: repeats.reduce((s, r) => s + r.durationMs, 0),
+      for (const test of suite.tests) {
+        if (tags?.length && !test.tags.some((t) => tags.includes(t))) {
+          continue;
+        }
+        const tid = stableTestId(test.suite, test.title, test.eachIndex);
+        if (opts.testId && opts.testId !== tid) continue;
+
+        if (maxCost !== undefined && cumulativeCost > maxCost) {
+          tests.push({
+            id: tid,
+            title: test.title,
+            suite: test.suite,
+            tags: test.tags,
+            status: "skipped",
+            durationMs: 0,
+            assertions: [
+              {
+                name: "budget",
+                passed: false,
+                message: `Skipped: budget maxCostUsd $${maxCost} exceeded`,
+              },
+            ],
+            metrics: emptyMetrics(),
+            error: "budget exceeded",
+          });
+          continue;
+        }
+
+        const { repeat, passRate } = resolveTestRunParams(test, {
+          runRepeat: opts.repeat,
+          defaults: opts.config.defaults,
+        });
+
+        const repeats: TestResult[] = [];
+        for (let i = 0; i < repeat; i++) {
+          repeats.push(await runSingleTest(test, opts, timeline));
+        }
+
+        const { status, rate } = aggregateRepeatStatus(
+          repeats.map((r) => r.status),
+          passRate,
+        );
+        const mergedMetrics = mergeMetrics(...repeats.map((r) => r.metrics));
+        cumulativeCost += mergedMetrics.costUsd + mergedMetrics.judgeCostUsd;
+
+        const primary = repeats[repeats.length - 1]!;
+        tests.push({
+          ...primary,
+          status,
+          metrics: mergedMetrics,
+          assertions: primary.assertions,
+          passRate: rate,
+          repeats: repeat,
+          durationMs: repeats.reduce((s, r) => s + r.durationMs, 0),
+        });
+      }
+
+      const suiteStatus: RunStatus = tests.some((t) => t.status === "failed" || t.status === "error")
+        ? "failed"
+        : tests.some((t) => t.status === "flaky")
+          ? "flaky"
+          : "passed";
+
+      suiteResults.push({
+        title: suite.title,
+        tests,
+        durationMs: Date.now() - suiteStart,
+        status: suiteStatus,
       });
+
+      emit(
+        timeline,
+        {
+          ts: Date.now(),
+          type: "suite:end",
+          suite: suite.title,
+          message: suiteStatus,
+        },
+        opts.onEvent,
+      );
     }
 
-    const suiteStatus: RunStatus = tests.some((t) => t.status === "failed" || t.status === "error")
-      ? "failed"
-      : tests.some((t) => t.status === "flaky")
-        ? "flaky"
-        : "passed";
+    recorder.flush();
 
-    suiteResults.push({
-      title: suite.title,
-      tests,
-      durationMs: Date.now() - suiteStart,
-      status: suiteStatus,
-    });
+    const allTests = suiteResults.flatMap((s) => s.tests);
+    const summary = {
+      total: allTests.length,
+      passed: allTests.filter((t) => t.status === "passed").length,
+      failed: allTests.filter((t) => t.status === "failed").length,
+      flaky: allTests.filter((t) => t.status === "flaky").length,
+      skipped: allTests.filter((t) => t.status === "skipped").length,
+      error: allTests.filter((t) => t.status === "error").length,
+      totalCostUsd: allTests.reduce((s, t) => s + t.metrics.costUsd, 0),
+      totalJudgeCostUsd: allTests.reduce((s, t) => s + t.metrics.judgeCostUsd, 0),
+    };
 
-    emit(
+    const status: RunStatus =
+      summary.failed > 0 || summary.error > 0
+        ? "failed"
+        : summary.flaky > 0
+          ? "flaky"
+          : "passed";
+
+    const finishedAt = new Date().toISOString();
+    const result: RunResult = {
+      schemaVersion: RUN_RESULT_SCHEMA_VERSION,
+      id,
+      startedAt,
+      finishedAt,
+      durationMs: Date.now() - runStarted,
+      status,
+      suites: suiteResults,
+      summary,
       timeline,
-      {
-        ts: Date.now(),
-        type: "suite:end",
-        suite: suite.title,
-        message: suiteStatus,
+      config: {
+        testDir: opts.config.testDir,
+        tags: tags,
+        repeat: defaultRepeat,
+        record,
       },
-      opts.onEvent,
-    );
+    };
+
+    const resultsDir = join(cwd, opts.config.resultsDir ?? ".promptrun/results");
+    mkdirSync(resultsDir, { recursive: true });
+    writeFileSync(join(resultsDir, `${id}.json`), JSON.stringify(result, null, 2));
+    writeFileSync(join(resultsDir, "latest.json"), JSON.stringify(result, null, 2));
+
+    return result;
+  } finally {
+    setActiveRecorder(null);
+    setActivePriceTable(null);
   }
-
-  recorder.flush();
-  setActiveRecorder(null);
-
-  const allTests = suiteResults.flatMap((s) => s.tests);
-  const summary = {
-    total: allTests.length,
-    passed: allTests.filter((t) => t.status === "passed").length,
-    failed: allTests.filter((t) => t.status === "failed").length,
-    flaky: allTests.filter((t) => t.status === "flaky").length,
-    skipped: allTests.filter((t) => t.status === "skipped").length,
-    error: allTests.filter((t) => t.status === "error").length,
-    totalCostUsd: allTests.reduce((s, t) => s + t.metrics.costUsd, 0),
-    totalJudgeCostUsd: allTests.reduce((s, t) => s + t.metrics.judgeCostUsd, 0),
-  };
-
-  const status: RunStatus =
-    summary.failed > 0 || summary.error > 0
-      ? "failed"
-      : summary.flaky > 0
-        ? "flaky"
-        : "passed";
-
-  const finishedAt = new Date().toISOString();
-  const result: RunResult = {
-    schemaVersion: RUN_RESULT_SCHEMA_VERSION,
-    id,
-    startedAt,
-    finishedAt,
-    durationMs: Date.now() - runStarted,
-    status,
-    suites: suiteResults,
-    summary,
-    timeline,
-    config: {
-      testDir: opts.config.testDir,
-      tags: tags,
-      repeat: defaultRepeat,
-      record,
-    },
-  };
-
-  const resultsDir = join(cwd, opts.config.resultsDir ?? ".promptrun/results");
-  mkdirSync(resultsDir, { recursive: true });
-  writeFileSync(join(resultsDir, `${id}.json`), JSON.stringify(result, null, 2));
-  writeFileSync(join(resultsDir, "latest.json"), JSON.stringify(result, null, 2));
-
-  return result;
 }
 
 export function printSummary(result: RunResult): void {

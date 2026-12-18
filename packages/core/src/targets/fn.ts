@@ -22,6 +22,8 @@ export type FnHandlerResult =
 
 export interface FnTargetOptions {
   name?: string;
+  /** Model id used for cost estimation (must appear in `config.prices` / PRICE_TABLE). */
+  model?: string;
   handler: (
     prompt: string,
     options?: AskOptions & { history?: ConversationTurn[] },
@@ -63,7 +65,7 @@ export function createFnTarget(opts: FnTargetOptions): TargetHandle {
         latencyMs,
         prompt,
         completion: text,
-        model: "fn",
+        model: opts.model ?? "fn",
       }),
     };
   }

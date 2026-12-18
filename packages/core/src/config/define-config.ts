@@ -1,6 +1,8 @@
 import type { PromptRunConfig } from "../types/config.js";
+import { mergePriceTable } from "../engine/metrics.js";
 
 export function defineConfig(config: PromptRunConfig): PromptRunConfig {
+  const { prices: priceOverrides, ...rest } = config;
   return {
     testDir: "tests",
     resultsDir: ".promptrun/results",
@@ -9,23 +11,25 @@ export function defineConfig(config: PromptRunConfig): PromptRunConfig {
       timeoutMs: 60_000,
       passRate: 1,
       repeat: 1,
-      ...config.defaults,
+      ...rest.defaults,
     },
     judge: {
       provider: "mock",
       votes: 1,
-      ...config.judge,
+      ...rest.judge,
     },
     budget: {
-      ...config.budget,
+      ...rest.budget,
     },
     cloud: {
       upload: "results-only",
       endpoint: "http://127.0.0.1:4320",
       projectId: "default",
-      ...config.cloud,
+      ...rest.cloud,
     },
-    ...config,
+    ...rest,
+    /** Always merge so callers get a complete table without republishing the package */
+    prices: mergePriceTable(priceOverrides),
   };
 }
 

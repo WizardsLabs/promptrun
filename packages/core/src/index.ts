@@ -45,6 +45,11 @@ export {
   estimateCostUsd,
   estimateTokens,
   PRICE_TABLE,
+  mergePriceTable,
+  setActivePriceTable,
+  getActivePriceTable,
+  type ModelPrice,
+  type PriceTable,
 } from "./engine/metrics.js";
 export {
   compareBaseline,
@@ -107,6 +112,7 @@ export type {
   DefaultsConfig,
   CloudConfig,
   BaselineConfig,
+  ModelPriceConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,
