@@ -4,12 +4,12 @@ Offline demo of **`promptrun upload <results.json>`** against a **local mock** o
 
 ## What it does
 
-1. Validates the committed `fixtures/results.json` as a `RunResult` `1.0.0` payload  
+1. Validates the committed `fixtures/sample-run.json` as a `RunResult` `1.0.0` payload  
 2. Starts `scripts/mock-cloud-server.mjs` on `127.0.0.1` (ephemeral port)  
 3. Runs:
 
 ```bash
-promptrun upload fixtures/results.json \
+promptrun upload fixtures/sample-run.json \
   --endpoint http://127.0.0.1:<port> \
   --token promptrun_dev_token \
   --upload-mode results-only \
@@ -37,7 +37,7 @@ node scripts/check-upload.mjs
 If you have [`promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud) running on `:4320`:
 
 ```bash
-promptrun upload fixtures/results.json \
+promptrun upload fixtures/sample-run.json \
   --endpoint http://127.0.0.1:4320 \
   --token promptrun_dev_token
 ```

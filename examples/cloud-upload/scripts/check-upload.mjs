@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Offline cloud-upload demo: start a mock ingest server, run
- * `promptrun upload fixtures/results.json`, assert the POST body.
+ * `promptrun upload fixtures/sample-run.json`, assert the POST body.
  * No real cloud, no LLMs, no telemetry — safe for CI.
  *
  * Uses async spawn (not spawnSync) so the mock server can accept
@@ -54,7 +54,7 @@ function runCli(cli, args, env) {
 
 const { RunResultSchema } = loadCore();
 
-const fixturePath = join(root, "fixtures/results.json");
+const fixturePath = join(root, "fixtures/sample-run.json");
 const raw = JSON.parse(readFileSync(fixturePath, "utf8"));
 const parsed = RunResultSchema.safeParse(raw);
 if (!parsed.success) {
