@@ -12,16 +12,31 @@
  *
  * No telemetry / no external network beyond 127.0.0.1.
  */
-import { createRequire } from "node:module";
+import { createRequire, register } from "node:module";
 import { request as httpRequest } from "node:http";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const exampleRoot = join(here, "..");
 const require = createRequire(join(exampleRoot, "package.json"));
 
+/** Same as `promptrun` bin — needed so openCommand can load `promptrun.config.ts`. */
+function registerTsx() {
+  try {
+    const tsxPath = require.resolve("tsx/esm");
+    register(tsxPath, pathToFileURL("./"));
+  } catch {
+    try {
+      register("tsx/esm", pathToFileURL("./"));
+    } catch {
+      /* continue; may fail later if config is .ts */
+    }
+  }
+}
+
 async function loadOpenCommand() {
+  registerTsx();
   try {
     const mod = await import("@promptrun/cli");
     if (typeof mod.openCommand === "function") return mod.openCommand;
