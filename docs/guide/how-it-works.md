@@ -71,7 +71,7 @@ Assertions fall into three buckets:
 
 | Kind | Examples | When |
 |------|----------|------|
-| Deterministic | `toContain`, `toMatchSchema`, `toCallTool`, `toHaveContextOverlap`, `toCiteContext`, `not.toContainPII` | Exact / structural / RAG overlap |
+| Deterministic | `toContain`, `toMatchSchema`, `toCallTool`, `toFollowToolOrder`, `toHaveContextOverlap`, `toCiteContext`, `not.toContainPII` | Exact / structural / RAG overlap |
 | Semantic | `toBeSimilarTo`, `toBeRelevant` | Meaning without brittle strings |
 | LLM judge | `toSatisfy`, `toBeTone`, `toRefuse`, `toBeGroundedIn`, `toBeFaithful`, `toHaveContextPrecision`, `toHaveContextRecall` | Soft criteria with mock or live models |
 
@@ -84,7 +84,7 @@ The engine aggregates suites into a versioned JSON document (`schemaVersion: "1.
 ## 5. Report and inspect
 
 - **Reporters** write `report.json`, `junit.xml`, `report.md`, `report.html` under `.promptrun/results/`.
-- **`promptrun open`** serves an engine API; the runner UI shows suite tree, timeline, metrics, and repeats.
+- **`promptrun open`** starts the engine API and visual runner; the UI shows suite tree, timeline, metrics, and repeats.
 - **`--record`** (or `cloud.enabled`) uploads the run when a cloud endpoint and token are available.
 
 ## Mental model

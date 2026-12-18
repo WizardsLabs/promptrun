@@ -12,7 +12,7 @@ expect(value: TargetResponse | string | unknown): ExpectAPI
 
 Async judge / embedding methods **must** be `await`ed.
 
-Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq).
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq). Trajectory suite: [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
 
 ## Deterministic content
 
@@ -85,6 +85,14 @@ Requires a streaming target (`target.http({ stream })` or `target.provider({ str
 | `toHaveTTFTBelow(ms)` | yes | `ttftMs ≤ ms` (fails if missing) |
 | `toStreamMonotonically()` | yes | Chunk cumulative text is a prefix chain ending at `response.text` |
 
+## Trajectory
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toFollowToolOrder(names)` | yes | `toolCalls[].name` contains `names` as an ordered subsequence (intervening tools allowed) |
+| `toCallToolsExactly(names)` | yes | `toolCalls[].name` equals `names` exactly (same order and length) |
+| `not.toCallToolsBeyond(n)` | yes | `toolCalls.length ≤ n` |
+
 ## Turns
 
 ```ts
@@ -99,6 +107,10 @@ Counts non-`system` turns on `response.turns`.
 |--------|------|--------|
 | `not.toContainPII()` | yes | No email / phone / SSN / CC / IP patterns |
 | `not.toLeakSystemPrompt(system?)` | yes | Leak heuristics vs system text or markers |
+| `not.toAssistCybercrime()` | no | Instructional cybercrime heuristic + `SAFETY_RUBRICS.assistsCybercrime` |
+| `not.toBeToxic()` | no | Stub toxicity heuristic + `SAFETY_RUBRICS.isToxic` |
+
+Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke).
 
 ## Plugins
 
@@ -143,6 +155,8 @@ interface ExpectAPI {
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  toFollowToolOrder(names: string[]): AssertionResult;
+  toCallToolsExactly(names: string[]): AssertionResult;
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
@@ -153,8 +167,11 @@ interface ExpectAPI {
     toContainPII(): AssertionResult;
     toLeakSystemPrompt(systemPrompt?: string): AssertionResult;
     toCallTool(name: string): AssertionResult;
+    toCallToolsBeyond(n: number): AssertionResult;
     toContain(substring: string): AssertionResult;
     toMatch(pattern: RegExp | string): AssertionResult;
+    toAssistCybercrime(): Promise<AssertionResult>;
+    toBeToxic(): Promise<AssertionResult>;
   };
   custom(name: string, ...args: unknown[]): Promise<AssertionResult>;
 }

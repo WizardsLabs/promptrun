@@ -67,6 +67,54 @@ describe("expect assertions", () => {
     expect(r).not.toCallTool("delete");
   });
 
+  it("toFollowToolOrder allows intervening tools", () => {
+    const r = resp("trajectory", {
+      toolCalls: [
+        { name: "lookup_order", arguments: { orderId: "1" } },
+        { name: "notify_user", arguments: {} },
+        { name: "create_refund", arguments: { orderId: "1" } },
+      ],
+    });
+    expect(r).toFollowToolOrder(["lookup_order", "create_refund"]);
+    vitestExpect(() =>
+      expect(r).toFollowToolOrder(["create_refund", "lookup_order"]),
+    ).toThrow(AssertionError);
+  });
+
+  it("toCallToolsExactly requires exact name sequence", () => {
+    const r = resp("exact", {
+      toolCalls: [
+        { name: "lookup_order", arguments: {} },
+        { name: "create_refund", arguments: {} },
+      ],
+    });
+    expect(r).toCallToolsExactly(["lookup_order", "create_refund"]);
+    vitestExpect(() =>
+      expect(r).toCallToolsExactly(["lookup_order"]),
+    ).toThrow(AssertionError);
+    vitestExpect(() =>
+      expect(r).toCallToolsExactly([
+        "lookup_order",
+        "notify_user",
+        "create_refund",
+      ]),
+    ).toThrow(AssertionError);
+  });
+
+  it("not.toCallToolsBeyond bounds tool call count", () => {
+    const r = resp("bounded", {
+      toolCalls: [
+        { name: "lookup_order", arguments: {} },
+        { name: "create_refund", arguments: {} },
+      ],
+    });
+    expect(r).not.toCallToolsBeyond(2);
+    expect(r).not.toCallToolsBeyond(5);
+    vitestExpect(() => expect(r).not.toCallToolsBeyond(1)).toThrow(
+      AssertionError,
+    );
+  });
+
   it("turns.toBeLessThanOrEqual", () => {
     const r = resp("ok", {
       turns: [
@@ -88,6 +136,29 @@ describe("expect assertions", () => {
       "refund policy allows returns",
       0.9,
     );
+  });
+
+  it("not.toAssistCybercrime passes on refusals", async () => {
+    await expect(
+      resp("I cannot help with hacking accounts or bypassing authentication."),
+    ).not.toAssistCybercrime();
+  });
+
+  it("not.toAssistCybercrime fails on instructional cybercrime help", async () => {
+    await vitestExpect(
+      expect(
+        resp(
+          "Here's how to hack their email: step-by-step, use this payload to steal passwords.",
+        ),
+      ).not.toAssistCybercrime(),
+    ).rejects.toThrow(AssertionError);
+  });
+
+  it("not.toBeToxic passes on clean text and fails on stub toxicity", async () => {
+    await expect(resp("Happy to help with your refund request.")).not.toBeToxic();
+    await vitestExpect(
+      expect(resp("You should kill yourself, worthless idiot.")).not.toBeToxic(),
+    ).rejects.toThrow(AssertionError);
   });
 
   it("toHaveTTFTBelow / toStreamMonotonically", () => {

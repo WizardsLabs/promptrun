@@ -16,11 +16,14 @@ cd packages/runner-ui
 npm install
 ```
 
+Prefer `promptrun open` from a suite directory — it starts the engine and this UI together.
+
 ## Scripts
 
 | Script | Description |
 | --- | --- |
 | `npm run dev` | Dev server at `http://127.0.0.1:4317` |
+| `npm run serve` | Used by `promptrun open` (`next start` if built, else `next dev`) |
 | `npm run build` | Production build |
 | `npm start` | Serve the production build on port 4317 |
 

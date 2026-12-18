@@ -8,7 +8,7 @@ promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--save-recordings] [--reporters <names...>]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
-promptrun open [--port 4318] [--ui-port 4317]
+promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
 ```
 
 ### `promptrun init`
@@ -42,17 +42,27 @@ See [CI — Baseline regression gate](./ci#baseline-regression-gate) and `exampl
 
 ### `promptrun open`
 
-Starts the engine HTTP API on `127.0.0.1` (default port **4318**) for the visual runner:
+Starts the engine HTTP API on `127.0.0.1` (default port **4318**) and, when `@promptrun/runner-ui` is available in the monorepo, spawns the visual runner (default **4317**). Prints the UI **health deep-link** (`http://127.0.0.1:4317/api/health`) and opens the browser once healthy — Cypress-open parity.
+
+| Flag | Effect |
+|------|--------|
+| `--port <n>` | Engine API port (default `4318`) |
+| `--ui-port <n>` | Runner-ui port (default `4317`) |
+| `--no-ui` | Engine only; do not spawn runner-ui |
+| `--no-browser` | Do not open a browser after UI health succeeds |
+
+Engine routes:
 
 | Route | Purpose |
 |-------|---------|
+| `GET /health` | Engine liveness (also `/api/health`) |
 | `GET /api/suites` | Discovered suites |
 | `POST /api/run` | Run all / filtered |
 | `POST /api/run/:testId` | Run one test |
 | `GET /api/runs/latest` | Latest `RunResult` |
 | `GET /api/events` | SSE timeline |
 
-Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
+If the UI package cannot be resolved, the CLI prints the one-liner to start it manually (`pnpm --filter @promptrun/runner-ui serve` / `dev`). Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
 
 ## `promptrun.config.ts`
 
@@ -80,6 +90,8 @@ export default defineConfig({
     maxPassRateDrop: 0, // any drop vs --baseline fails
     maxCostIncrease: 0.1, // allow +10% spend
   },
+  // Optional: custom / updated model prices (USD per 1M tokens), merged over PRICE_TABLE
+  // prices: { "acme-xl": { prompt: 10, completion: 30 } },
   cloud: {
     enabled: false,
     projectId: "default",
@@ -108,9 +120,23 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `budget.maxCostUsd` | — | Skip remaining tests when exceeded |
 | `baseline.maxPassRateDrop` | `0` | Allowed pass-rate drop when using `--baseline` |
 | `baseline.maxCostIncrease` | `0` | Allowed relative cost increase vs baseline |
+| `prices` | built-in `PRICE_TABLE` | USD / 1M token rates; overrides merge on top |
 | `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
 | `reporters` | all four | Report formats |
 | `cloud.upload` | `results-only` | Upload payload mode |
+
+### Custom model prices
+
+```ts
+export default defineConfig({
+  prices: {
+    "acme-xl": { prompt: 10, completion: 30 },
+    "gpt-4o-mini": { prompt: 0.1, completion: 0.4 },
+  },
+});
+```
+
+Unknown model ids warn once and fall back to the `default` rate. Full details: [defineConfig](/api/define-config#custom-prices). Offline demo: `examples/support-bot/tests/custom-prices.llm.ts`.
 
 ## Cloud upload modes
 

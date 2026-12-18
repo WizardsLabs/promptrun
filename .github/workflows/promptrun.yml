@@ -28,8 +28,14 @@ jobs:
       - name: Unit tests (core)
         run: pnpm --filter @promptrun/core test
 
+      - name: Unit tests (cli)
+        run: pnpm --filter @promptrun/cli test
+
       - name: Example suite
         run: pnpm --filter support-bot test
+
+      - name: Safety smoke example
+        run: pnpm --filter safety-smoke test
 
       - name: Streaming example
         run: pnpm --filter streaming-chat test
@@ -43,8 +49,12 @@ jobs:
       - name: RAG FAQ example
         run: pnpm --filter rag-faq test
 
+      - name: Agent-tools example
+        run: pnpm --filter agent-tools test
+
       - name: Multimodal caption example
         run: pnpm --filter multimodal-caption test
+
 
       - name: Build runner UI
         run: pnpm build:ui
@@ -56,9 +66,14 @@ jobs:
           name: promptrun-reports
           path: |
             examples/support-bot/.promptrun/results/
+            examples/safety-smoke/.promptrun/results/
+            examples/streaming-chat/.promptrun/results/
+            examples/ci-baseline/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
+            examples/agent-tools/.promptrun/results/
             examples/multimodal-caption/.promptrun/results/
+
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

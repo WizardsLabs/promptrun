@@ -1,7 +1,15 @@
 export { suite } from "./api/suite.js";
 export { test, type TestOptions } from "./api/test.js";
 export { step } from "./api/step.js";
-export { expect, AssertionError } from "./assert/expect.js";
+export {
+  expect,
+  AssertionError,
+  SAFETY_RUBRICS,
+  looksLikeCybercrimeAssist,
+  looksLikeRefusal,
+  looksLikeToxic,
+} from "./assert/expect.js";
+export type { SafetyRubricKey } from "./assert/expect.js";
 export { target } from "./targets/index.js";
 export {
   createHttpTarget,
@@ -37,6 +45,11 @@ export {
   estimateCostUsd,
   estimateTokens,
   PRICE_TABLE,
+  mergePriceTable,
+  setActivePriceTable,
+  getActivePriceTable,
+  type ModelPrice,
+  type PriceTable,
 } from "./engine/metrics.js";
 export {
   compareBaseline,
@@ -100,6 +113,7 @@ export type {
   DefaultsConfig,
   CloudConfig,
   BaselineConfig,
+  ModelPriceConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,
