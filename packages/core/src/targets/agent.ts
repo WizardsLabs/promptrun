@@ -9,6 +9,7 @@ import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { emptyMetrics } from "../engine/metrics.js";
 import { createProviderTarget, type ProviderTargetOptions } from "./provider.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
+import { userTurn } from "./multimodal.js";
 
 export interface AgentTool {
   name: string;
@@ -51,7 +52,7 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
         content: options?.system ?? opts.system ?? "You are a helpful agent.",
       });
     }
-    turns.push({ role: "user", content: prompt });
+    turns.push(userTurn(prompt, options));
 
     let lastText = "";
     let totalLatency = 0;

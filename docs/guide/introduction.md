@@ -26,8 +26,11 @@ Primarily **QA engineers** and developers who own quality for chatbots, RAG apps
 | Assertions | Deterministic, embedding similarity, LLM judge |
 | Debugging | Visual runner with timeline, metrics, and repeat cards |
 | CI | Reporters + optional cloud upload (`--record`) |
+| Telemetry | **None** — no analytics SDK, no opt-out phone-home |
 
 PromptRun does **not** require a hosted service to run tests. The optional [cloud](https://github.com/WizardsLabs/promptrun-cloud) product adds history, dashboards, and release gates when you need them.
+
+Network traffic only happens for targets, judges, and optional `--record` you configure. See [Privacy & telemetry](./privacy).
 
 ## Packages
 
@@ -43,3 +46,4 @@ PromptRun does **not** require a hosted service to run tests. The optional [clou
 
 - [How it works](./how-it-works) — architecture at a glance
 - [Getting started](./getting-started) — install and first test
+- [Privacy & telemetry](./privacy) — zero silent egress, airgap CI

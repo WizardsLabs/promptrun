@@ -90,6 +90,8 @@ In your own app, replace `./actions/promptrun` with `WizardsLabs/promptrun/actio
 
 The framework’s own CI still builds packages and runs unit tests explicitly (`.github/workflows/promptrun.yml`). Prefer the Action for **consumer** jobs; keep package builds in the framework workflow.
 
+Before the build, CI runs `pnpm check:telemetry` (`scripts/check-no-telemetry.mjs`) so analytics SDKs cannot land as silent dependencies. Mock-only example suites are the airgap path — see [Privacy & telemetry](./privacy).
+
 ```yaml
 - name: Example suite
   run: pnpm --filter support-bot test
@@ -109,6 +111,7 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
       examples/support-bot/.promptrun/results/
       examples/record-replay/.promptrun/results/
       examples/rag-faq/.promptrun/results/
+      examples/multimodal-caption/.promptrun/results/
     if-no-files-found: ignore
 ```
 
@@ -128,6 +131,28 @@ Offline VCR fixtures: see [Record & replay](./record-replay.md) and `examples/re
     name: promptrun-reports
     path: .promptrun/results/
 ```
+
+## Cost breakdown in reports
+
+`costUsd` / `summary.totalCostUsd` is **app** spend (the target under test). Judge calls land in `judgeCostUsd` / `summary.totalJudgeCostUsd` so CI budgets are honest.
+
+Markdown and HTML reporters print both buckets plus a combined total:
+
+| Reporter | Where |
+|----------|--------|
+| `markdown` | `## Cost breakdown` table (App / Judge / Total) and per-case `app $… · judge $…` |
+| `html` | App / Judge / Total cards and **App $** / **Judge $** columns |
+| `json` | Raw `summary.totalCostUsd` + `summary.totalJudgeCostUsd` (and per-test `metrics`) |
+
+Example artifact line:
+
+```text
+App $0.004000 · Judge $0.001200 · Total $0.005200
+```
+
+Budget (`budget.maxCostUsd`) counts **app + judge**. Prefer `provider: "mock"` on PR smoke so judge cost stays `$0` while you still exercise assertions.
+
+See [Visual runner](./visual-runner) for the same split in the metrics panel, and [Judge & embeddings](./judge-embeddings) for live vs mock judges.
 
 ## Baseline regression gate
 
@@ -177,7 +202,8 @@ In a workflow:
 |-------|----------------|
 | Judge | Prefer `provider: "mock"` for PR smoke; live judge on nightly / release |
 | Recordings | Commit fixtures under a non-ignored `recordDir`; always pass `--save-recordings` in CI to replay |
-| Budget | Set `budget.maxCostUsd` when using paid models |
+| Budget | Set `budget.maxCostUsd` when using paid models (covers app + judge) |
+| Cost reports | Upload `markdown`/`html` artifacts; read App vs Judge before raising limits |
 | Baseline | Commit a known-good RunResult; gate PRs with `--baseline` |
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |

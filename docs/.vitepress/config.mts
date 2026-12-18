@@ -40,6 +40,7 @@ export default defineConfig({
             { text: "Introduction", link: "/guide/introduction" },
             { text: "How it works", link: "/guide/how-it-works" },
             { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Privacy & telemetry", link: "/guide/privacy" },
           ],
         },
         {
@@ -50,6 +51,7 @@ export default defineConfig({
             { text: "Assertions", link: "/guide/assertions" },
             { text: "Security testing", link: "/guide/security-testing" },
             { text: "RAG testing", link: "/guide/rag" },
+            { text: "Multimodal inputs", link: "/guide/multimodal" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
           ],
         },
