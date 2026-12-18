@@ -31,7 +31,7 @@ pnpm --filter @promptrun/runner-ui serve
 
 - PromptRun brand and watch indicator  
 - Run status badge  
-- Totals: passed / failed / flaky / pending, cost, latency  
+- Totals: passed / failed / flaky / pending, **app** cost, **judge** cost, combined Σ, latency  
 - Link to **Compare**  
 - Banner showing **demo** vs **live engine**
 
@@ -58,13 +58,17 @@ Name your work with `step("…")` so this rail stays readable for long flows.
 
 ### Case metrics
 
-Per-case:
+Per-case breakdown (same fields as HTML/Markdown reporters):
 
-- Prompt / completion / total tokens  
-- Cost (`costUsd`) and judge cost (`judgeCostUsd`)  
-- Latency  
+| Label | Field | Meaning |
+|-------|--------|---------|
+| Tokens | `inputTokens` / `outputTokens` | Prompt + completion |
+| App cost | `costUsd` | Target / model under test only |
+| Judge cost | `judgeCostUsd` | Eval LLM (`toSatisfy`, grounded, …) |
+| Total $ | `costUsd + judgeCostUsd` | What the run budget counts |
+| Latency | `latencyMs` | Wall time for the case |
 
-Useful when budgeting CI spend or catching runaway tool loops.
+Useful when budgeting CI spend, spotting judge-heavy suites, or catching runaway tool loops. Compare view also shows **app Δ** and **judge Δ** between two runs.
 
 ### Repetitions
 

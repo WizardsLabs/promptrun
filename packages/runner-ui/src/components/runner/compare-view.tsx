@@ -117,8 +117,12 @@ export function CompareView({
             cases worse than baseline
           </p>
           <p className="mt-3 font-mono text-xs text-slate-500">
-            cost Δ {formatUsd(left.totals.costUsd - right.totals.costUsd)} ·
-            latency Δ {formatMs(left.totals.latencyMs - right.totals.latencyMs)}
+            app Δ {formatUsd(left.totals.costUsd - right.totals.costUsd)} ·
+            judge Δ{" "}
+            {formatUsd(
+              (left.totals.judgeCostUsd ?? 0) - (right.totals.judgeCostUsd ?? 0),
+            )}{" "}
+            · latency Δ {formatMs(left.totals.latencyMs - right.totals.latencyMs)}
           </p>
         </div>
       </div>
@@ -219,7 +223,8 @@ function SummaryCard({ title, run }: { title: string; run: RunResult }) {
       </p>
       <p className="mt-2 font-mono text-xs text-slate-600">
         {run.totals.passed}P / {run.totals.failed}F / {run.totals.flaky}X ·{" "}
-        {formatUsd(run.totals.costUsd)}
+        app {formatUsd(run.totals.costUsd)} · judge{" "}
+        {formatUsd(run.totals.judgeCostUsd ?? 0)}
       </p>
     </div>
   );

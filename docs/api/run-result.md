@@ -124,10 +124,12 @@ Each `TestResult` includes `assertions`, `metrics`, optional `turns`, optional R
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
-  costUsd: number;
-  judgeCostUsd: number;
+  costUsd: number;       // app / target under test
+  judgeCostUsd: number;  // eval LLM only (not included in costUsd)
 }
 ```
+
+`summary.totalCostUsd` / `summary.totalJudgeCostUsd` are the run-level sums of those fields. Reporters and the visual runner show **App**, **Judge**, and **Total** (`app + judge`) so CI budgets stay honest — see [CI](/guide/ci#cost-breakdown-in-reports) and [Visual runner](/guide/visual-runner#case-metrics).
 
 ### `ToolCall` / `ConversationTurn`
 
@@ -201,7 +203,7 @@ await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
 |------|------|
 | `json` | `report.json` |
 | `junit` | `junit.xml` |
-| `markdown` | `report.md` |
-| `html` | `report.html` |
+| `markdown` | `report.md` (App / Judge / Total table + per-case costs) |
+| `html` | `report.html` (App / Judge / Total cards + columns) |
 
 Custom reporters: `registerReporter(name, fn)` from `@promptrun/core`.
