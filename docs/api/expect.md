@@ -3,7 +3,14 @@
 Guides: [Assertions](/guide/assertions) · [Judge & embeddings](/guide/judge-embeddings) · [RAG testing](/guide/rag)
 
 ```ts
-import { expect, AssertionError, registerAssertion } from "@promptrun/core";
+import {
+  expect,
+  AssertionError,
+  registerAssertion,
+  matchPartial,
+  partialDeepMatch,
+  matchesToolResult,
+} from "@promptrun/core";
 
 expect(value: TargetResponse | string | unknown): ExpectAPI
 ```
@@ -12,7 +19,7 @@ expect(value: TargetResponse | string | unknown): ExpectAPI
 
 Async judge / embedding methods **must** be `await`ed.
 
-Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq). Trajectory suite: [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq). Agent tools (trajectory + results): [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
 
 ## Deterministic content
 
@@ -70,11 +77,25 @@ Uses config `judge` (default `provider: "mock"` offline).
 | Method | Sync | Checks |
 |--------|------|--------|
 | `toCallTool(name)` | yes | `toolCalls` includes `name` |
-| `toCallToolWith(name, args)` | yes | Named call; each `args` key deep-equals |
+| `toCallToolWith(name, args)` | yes | Named call; `args` partial deep match |
+| `toHaveToolResult(name, matcher)` | yes | Named call's `result` matches (see below) |
 | `not.toCallTool(name)` | yes | Tool must not appear |
 | `toBeWithinLatency(ms)` | yes | `latencyMs ≤ ms` |
 | `toUseFewerTokensThan(n)` | yes | `metrics.totalTokens < n` |
 | `toCostLessThan(usd)` | yes | `metrics.costUsd < usd` |
+
+### Tool results
+
+| Method / helper | Behavior |
+|-----------------|----------|
+| `toHaveToolResult(name, matcher)` | Finds first `toolCalls` entry with `name`; matches `result` |
+| Plain object matcher | `partialDeepMatch` — expected keys/values must match; extras on actual OK |
+| Function matcher | Predicate `(result) => boolean` |
+| RegExp matcher | `typeof result === "string"` and `matcher.test(result)` |
+| Other matcher | Deep equality |
+| `matchPartial(expected)` | Returns a predicate for `toHaveToolResult` / custom checks |
+| `partialDeepMatch(actual, expected)` | Standalone partial deep equality |
+| `matchesToolResult(actual, matcher)` | Same matcher dispatch as `toHaveToolResult` |
 
 ## Streaming
 
@@ -155,6 +176,7 @@ interface ExpectAPI {
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  toHaveToolResult(name: string, matcher: unknown): AssertionResult;
   toFollowToolOrder(names: string[]): AssertionResult;
   toCallToolsExactly(names: string[]): AssertionResult;
   toBeWithinLatency(ms: number): AssertionResult;

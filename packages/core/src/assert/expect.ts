@@ -13,6 +13,7 @@ import {
   looksLikeToxic,
   SAFETY_RUBRICS,
 } from "./safety.js";
+import { matchesToolResult, partialDeepMatch } from "./match.js";
 
 export {
   SAFETY_RUBRICS,
@@ -21,6 +22,7 @@ export {
   looksLikeToxic,
 } from "./safety.js";
 export type { SafetyRubricKey } from "./safety.js";
+export { matchPartial, matchesToolResult, partialDeepMatch } from "./match.js";
 
 export class AssertionError extends Error {
   readonly assertion: AssertionResult;
@@ -150,6 +152,14 @@ export interface ExpectAPI {
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  /**
+   * Assert a tool call's `result` matches `matcher`:
+   * - plain object → partial deep match
+   * - function → predicate `(result) => boolean`
+   * - RegExp → string test
+   * - otherwise → deep equality
+   */
+  toHaveToolResult(name: string, matcher: unknown): AssertionResult;
   /**
    * Assert tool call names appear in this order as a subsequence
    * (other tools may appear between expected steps).
@@ -640,15 +650,36 @@ export function expect(value: unknown): ExpectAPI {
           }),
         );
       }
-      const ok = Object.entries(args).every(
-        ([k, v]) => deepEqual(call.arguments[k], v),
-      );
+      const ok = partialDeepMatch(call.arguments, args);
       return commit(
         ok
           ? pass("toCallToolWith", { expected: { name, args } })
           : fail("toCallToolWith", "Tool args mismatch", {
               expected: args,
               actual: call.arguments,
+            }),
+      );
+    },
+
+    toHaveToolResult(name: string, matcher: unknown) {
+      const call = response.toolCalls.find((t) => t.name === name);
+      if (!call) {
+        return commit(
+          fail("toHaveToolResult", `Expected tool call "${name}"`, {
+            expected: { name, matcher: describeMatcher(matcher) },
+          }),
+        );
+      }
+      const ok = matchesToolResult(call.result, matcher);
+      return commit(
+        ok
+          ? pass("toHaveToolResult", {
+              expected: { name, matcher: describeMatcher(matcher) },
+              actual: call.result,
+            })
+          : fail("toHaveToolResult", `Tool result mismatch for "${name}"`, {
+              expected: describeMatcher(matcher),
+              actual: call.result,
             }),
       );
     },
@@ -1113,6 +1144,14 @@ function isSubsequence(needle: string[], haystack: string[]): boolean {
     if (i === needle.length) return true;
   }
   return needle.length === 0;
+}
+
+function describeMatcher(matcher: unknown): unknown {
+  if (typeof matcher === "function") {
+    return matcher.name ? `[Function ${matcher.name}]` : "[Function]";
+  }
+  if (matcher instanceof RegExp) return String(matcher);
+  return matcher;
 }
 
 /** Minimal JSON-schema object → zod for common cases */

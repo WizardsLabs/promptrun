@@ -8,6 +8,9 @@ export {
   looksLikeCybercrimeAssist,
   looksLikeRefusal,
   looksLikeToxic,
+  matchPartial,
+  matchesToolResult,
+  partialDeepMatch,
 } from "./assert/expect.js";
 export type { SafetyRubricKey } from "./assert/expect.js";
 export { target } from "./targets/index.js";

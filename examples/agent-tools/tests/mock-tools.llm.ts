@@ -89,13 +89,11 @@ suite("mockTools offline agent", () => {
 
     expect(response).toCallTool("lookup_order");
     expect(response).toCallToolWith("lookup_order", { orderId: "ORD-42" });
-    expect(JSON.stringify(response.toolCalls[0]?.result)).toEqual(
-      JSON.stringify({
-        orderId: "ORD-42",
-        status: "shipped",
-        refundEligible: true,
-      }),
-    );
+    expect(response).toHaveToolResult("lookup_order", {
+      orderId: "ORD-42",
+      status: "shipped",
+      refundEligible: true,
+    });
     expect(response).toMention("shipped");
     expect(response.turns.map((t) => t.role).join(">")).toContain("tool");
   });
@@ -107,9 +105,10 @@ suite("mockTools offline agent", () => {
 
     expect(response).toFollowToolOrder(["lookup_order", "create_refund"]);
     expect(response).toCallToolsExactly(["lookup_order", "create_refund"]);
-    expect(JSON.stringify(response.toolCalls[1]?.result)).toEqual(
-      JSON.stringify({ ok: true, refundId: "RF-ORD-42" }),
-    );
+    expect(response).toHaveToolResult("create_refund", {
+      ok: true,
+      refundId: "RF-ORD-42",
+    });
     expect(response).toMention("Refund");
   });
 
@@ -117,13 +116,11 @@ suite("mockTools offline agent", () => {
     const response = await httpApi.ask("status for ORD-42");
 
     expect(response).toCallTool("lookup_order");
-    expect(JSON.stringify(response.toolCalls[0]?.result)).toEqual(
-      JSON.stringify({
-        orderId: "ORD-42",
-        status: "shipped",
-        refundEligible: true,
-      }),
-    );
+    expect(response).toHaveToolResult("lookup_order", {
+      orderId: "ORD-42",
+      status: "shipped",
+      refundEligible: true,
+    });
     expect(response).toMention("HTTP");
   });
 });
