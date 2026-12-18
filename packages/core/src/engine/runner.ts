@@ -18,6 +18,7 @@ import { setCurrentContext, type TestContext } from "./context.js";
 import { createRecorder, setActiveRecorder } from "../record/index.js";
 import { AssertionError } from "../assert/expect.js";
 import type { RegisteredTest } from "../api/registry.js";
+import { resolveJudgeConfig, resolveTestRunParams } from "./test-options.js";
 
 export interface RunOptions {
   cwd?: string;
@@ -74,7 +75,7 @@ async function runSingleTest(
     testId: id,
     tags: test.tags,
     assertions: [],
-    judgeConfig: opts.config.judge ?? { provider: "mock" },
+    judgeConfig: resolveJudgeConfig(opts.config.judge, test),
     judgeCostUsd: 0,
     timeline: [],
     steps: [],
@@ -158,11 +159,11 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
   const tags = opts.tags?.length
     ? opts.tags
     : opts.config.defaults?.tags;
-  const repeat = Math.max(
+  /** Run-level / CLI default recorded on RunResult.config; tests may override */
+  const defaultRepeat = Math.max(
     1,
     opts.repeat ?? opts.config.defaults?.repeat ?? 1,
   );
-  const passRate = opts.config.defaults?.passRate ?? 1;
   const record = opts.record ?? false;
 
   const recorder = createRecorder({
@@ -218,6 +219,11 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
         });
         continue;
       }
+
+      const { repeat, passRate } = resolveTestRunParams(test, {
+        runRepeat: opts.repeat,
+        defaults: opts.config.defaults,
+      });
 
       const repeats: TestResult[] = [];
       for (let i = 0; i < repeat; i++) {
@@ -304,7 +310,7 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
     config: {
       testDir: opts.config.testDir,
       tags: tags,
-      repeat,
+      repeat: defaultRepeat,
       record,
     },
   };

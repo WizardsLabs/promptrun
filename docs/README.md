@@ -33,7 +33,7 @@ pnpm docs:preview  # preview production build on :4321
 | Visual runner | `guide/visual-runner.md` |
 | CI | `guide/ci.md` |
 | Python SDK | `guide/python-sdk.md` |
-| API stubs | `api/` |
+| API reference | `api/` (`expect`, `target`, `defineConfig`, `RunResult`, …) |
 
 Source of truth for APIs: `@promptrun/core` in `packages/core`.  
 GitHub: https://github.com/WizardsLabs/promptrun

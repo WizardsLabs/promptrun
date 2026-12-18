@@ -4,6 +4,12 @@ import { addTest, getCurrentSuite, type TestFn } from "./registry.js";
 export interface TestOptions {
   tags?: string[];
   timeout?: number;
+  /** Run this test N times (overrides config defaults; CLI `--repeat` still wins) */
+  repeat?: number;
+  /** Minimum fraction of repeats that must pass (overrides config defaults) */
+  passRate?: number;
+  /** Majority votes for judge assertions in this test (overrides `judge.votes`) */
+  judgeVotes?: number;
 }
 
 function register(
@@ -24,6 +30,10 @@ function register(
     tags: [...(suite?.tags ?? []), ...(opts.tags ?? [])],
     eachIndex: each?.index,
     eachData: each?.data,
+    repeat: opts.repeat,
+    passRate: opts.passRate,
+    judgeVotes: opts.judgeVotes,
+    timeout: opts.timeout,
   });
 }
 
