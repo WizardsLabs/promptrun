@@ -1,3 +1,4 @@
+import { adaptEngineRun, type EngineRunResult } from "./adapt-engine-run";
 import { DEMO_RUNS, getDemoRun } from "./mock-data";
 import type { EngineHealth, RunResult } from "./types";
 
@@ -79,7 +80,8 @@ export async function fetchLatestRun(): Promise<{
     return { run: getDemoRun("run_demo_a"), demo: true, health };
   }
   try {
-    const run = await fetchEngine<RunResult>("/api/runs/latest");
+    const raw = await fetchEngine<EngineRunResult | RunResult>("/api/runs/latest");
+    const run = adaptEngineRun(raw);
     return {
       run: {
         ...run,
@@ -110,8 +112,10 @@ export async function fetchRun(id: string): Promise<{
     return { run: getDemoRun(id), demo: true };
   }
   try {
-    const run = await fetchEngine<RunResult>(`/api/runs/${encodeURIComponent(id)}`);
-    return { run, demo: false };
+    const raw = await fetchEngine<EngineRunResult | RunResult>(
+      `/api/runs/${encodeURIComponent(id)}`,
+    );
+    return { run: adaptEngineRun(raw), demo: false };
   } catch {
     return { run: getDemoRun(id), demo: true };
   }
@@ -125,8 +129,10 @@ export async function listRuns(): Promise<{
     return { runs: DEMO_RUNS, demo: true };
   }
   try {
-    const data = await fetchEngine<{ runs: RunResult[] }>("/api/runs");
-    return { runs: data.runs, demo: false };
+    const data = await fetchEngine<{ runs: Array<EngineRunResult | RunResult> }>(
+      "/api/runs",
+    );
+    return { runs: data.runs.map(adaptEngineRun), demo: false };
   } catch {
     return { runs: DEMO_RUNS, demo: true };
   }

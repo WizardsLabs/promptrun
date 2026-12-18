@@ -8,6 +8,7 @@ Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and co
 
 - **RAG:** `TestResult` may include optional `contexts?: string[]` and `retrieved?: { id: string; text: string }[]`. Runtime answers also expose these on `TargetResponse` (see [RAG testing](/guide/rag)).
 - **Streaming:** `TargetResponse` may include `ttftMs` / `streamChunks`; timeline may include `type: "stream:chunk"`.
+- **Tools:** timeline may include `type: "tool:call"` and `type: "tool:result"` (name, arguments, result) for runner-ui.
 - **Multimodal:** `ConversationTurn` may include optional `images?: AskImage[]`. Timeline may include `type: "ask"` events that summarize image inputs (see [Multimodal inputs](/guide/multimodal)).
 
 ```ts
@@ -170,6 +171,8 @@ interface AskImage {
     | "log"
     | "ask" // multimodal ask summary (images not raw base64)
     | "stream:chunk"
+    | "tool:call"
+    | "tool:result"
     | "suites:reload";
   suite?: string;
   testId?: string;
@@ -179,7 +182,13 @@ interface AskImage {
 }
 ```
 
-`stream:chunk` is emitted per streaming delta (`data` includes `index`, `offsetMs`, `delta`, `textLength`).
+| Type | `data` (typical) | Source |
+|------|------------------|--------|
+| `stream:chunk` | `{ index, offsetMs, delta, textLength }` | Streaming HTTP/provider targets |
+| `tool:call` | `{ id?, name, arguments }` | Agent / `mockTools` / fn / HTTP tools |
+| `tool:result` | `{ id?, name, arguments, result }` | After local tool execution |
+
+The visual runner maps these into the case timeline rail — see [Visual runner](/guide/visual-runner#case-timeline).
 
 `suites:reload` is emitted by `promptrun open` watch mode after rediscovering suite files (`data` includes `generation`, `suiteCount`, `testCount`, `ok`).
 

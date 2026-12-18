@@ -17,7 +17,14 @@ export interface AssertionResult {
 
 export interface TimelineStep {
   id: string;
-  type: "input" | "call" | "response" | "tool" | "assertion" | "metric";
+  type:
+    | "input"
+    | "call"
+    | "response"
+    | "tool"
+    | "stream"
+    | "assertion"
+    | "metric";
   title: string;
   timestamp: number;
   data: unknown;

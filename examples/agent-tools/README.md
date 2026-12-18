@@ -29,6 +29,10 @@ Offline PromptRun suite for **agent tool-calling assertions** and **`mockTools`*
 - `toAchieveGoal(goal)` — mock judge over the conversation transcript
 - `simulateUser({ goal, persona })` case in `tests/goal-success.llm.ts`
 
+**Timeline completeness (E5)**
+
+- `tool:call` / `tool:result` first-class timeline events for runner-ui (`tests/tool-timeline.llm.ts`)
+
 ```bash
 pnpm install
 pnpm --filter agent-tools test

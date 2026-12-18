@@ -1,6 +1,6 @@
 # Streaming chat example
 
-Offline demo for **D1+D2**: streaming HTTP/provider targets (SSE + NDJSON) with `ttftMs` and stream assertions.
+Offline demo for **D1+D2** (streaming targets + TTFT asserts) and **E5** (stream chunks as timeline events).
 
 ## What it shows
 
@@ -8,6 +8,7 @@ Offline demo for **D1+D2**: streaming HTTP/provider targets (SSE + NDJSON) with 
 - `target.http({ stream: "sse" | "ndjson" })` consuming chunked responses
 - `target.provider({ stream: true })` offline chunk synthesis via `mockReply`
 - Assertions: `toHaveTTFTBelow`, `toStreamMonotonically`
+- Timeline: `stream:chunk` events on the active test (`tests/stream-timeline.llm.ts`) for the visual runner
 
 ## Run
 

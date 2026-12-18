@@ -2,6 +2,7 @@ import type {
   AskImage,
   AssertionResult,
   TimelineEvent,
+  ToolCall,
 } from "../types/run-result.js";
 import type { JudgeConfig } from "../types/config.js";
 import type { AskOptions } from "../types/target.js";
@@ -99,4 +100,54 @@ export function recordAsk(prompt: string, options?: AskOptions): void {
       images: summarizeAskImages(options.images),
     },
   });
+}
+
+/** Record a tool call (name + arguments) on the active test timeline. */
+export function recordToolCall(call: ToolCall): void {
+  if (!current) return;
+  current.timeline.push({
+    ts: Date.now(),
+    type: "tool:call",
+    suite: current.suite,
+    testId: current.testId,
+    testTitle: current.title,
+    message: call.name,
+    data: {
+      id: call.id,
+      name: call.name,
+      arguments: call.arguments ?? {},
+    },
+  });
+}
+
+/** Record a tool result on the active test timeline. */
+export function recordToolResult(call: ToolCall): void {
+  if (!current) return;
+  current.timeline.push({
+    ts: Date.now(),
+    type: "tool:result",
+    suite: current.suite,
+    testId: current.testId,
+    testTitle: current.title,
+    message: call.name,
+    data: {
+      id: call.id,
+      name: call.name,
+      arguments: call.arguments ?? {},
+      result: call.result,
+    },
+  });
+}
+
+/**
+ * Record tool calls (and results when present) as first-class timeline events.
+ * Used by fn / provider paths that do not go through `applyToolResults`.
+ */
+export function recordToolEvents(calls: ToolCall[]): void {
+  for (const call of calls) {
+    recordToolCall(call);
+    if (call.result !== undefined) {
+      recordToolResult(call);
+    }
+  }
 }

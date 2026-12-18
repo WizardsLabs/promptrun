@@ -6,6 +6,7 @@ import type {
   TargetResponse,
 } from "../types/target.js";
 import type { ConversationTurn, ToolCall } from "../types/run-result.js";
+import { recordToolEvents } from "../engine/context.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
 
 export type FnHandlerResult =
@@ -49,6 +50,9 @@ export function createFnTarget(opts: FnTargetOptions): TargetHandle {
       typeof result === "string" ? undefined : result.contexts;
     const retrieved =
       typeof result === "string" ? undefined : result.retrieved;
+    if (toolCalls.length) {
+      recordToolEvents(toolCalls);
+    }
     return {
       text,
       raw,

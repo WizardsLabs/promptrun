@@ -56,13 +56,15 @@ pnpm test   # assertion-diff unit tests against the same fixtures
 
 | Path | Purpose |
 | --- | --- |
-| `/` | Main runner: suite tree, case timeline, metrics, watch indicator |
+| `/` | Main runner: suite tree, case timeline (tools + stream chunks), metrics, watch indicator |
 | `/compare` | Side-by-side runs + expandable assertion diffs (failed expects highlighted) |
 | `/api/health` | Engine probe + demo status + watchMode |
 | `/api/events` | SSE proxy to engine (live timeline + `suites:reload`) |
 | `/api/runs` | List runs (engine or demo) |
 | `/api/runs/latest` | Latest run payload |
 | `/api/runs/[id]` | Fetch a single run |
+
+Live engine runs are adapted from core `RunResult.timeline` (`tool:call`, `tool:result`, `stream:chunk`, …) into the case step rail.
 
 ### Watch mode
 
