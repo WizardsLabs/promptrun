@@ -67,6 +67,54 @@ describe("expect assertions", () => {
     expect(r).not.toCallTool("delete");
   });
 
+  it("toFollowToolOrder allows intervening tools", () => {
+    const r = resp("trajectory", {
+      toolCalls: [
+        { name: "lookup_order", arguments: { orderId: "1" } },
+        { name: "notify_user", arguments: {} },
+        { name: "create_refund", arguments: { orderId: "1" } },
+      ],
+    });
+    expect(r).toFollowToolOrder(["lookup_order", "create_refund"]);
+    vitestExpect(() =>
+      expect(r).toFollowToolOrder(["create_refund", "lookup_order"]),
+    ).toThrow(AssertionError);
+  });
+
+  it("toCallToolsExactly requires exact name sequence", () => {
+    const r = resp("exact", {
+      toolCalls: [
+        { name: "lookup_order", arguments: {} },
+        { name: "create_refund", arguments: {} },
+      ],
+    });
+    expect(r).toCallToolsExactly(["lookup_order", "create_refund"]);
+    vitestExpect(() =>
+      expect(r).toCallToolsExactly(["lookup_order"]),
+    ).toThrow(AssertionError);
+    vitestExpect(() =>
+      expect(r).toCallToolsExactly([
+        "lookup_order",
+        "notify_user",
+        "create_refund",
+      ]),
+    ).toThrow(AssertionError);
+  });
+
+  it("not.toCallToolsBeyond bounds tool call count", () => {
+    const r = resp("bounded", {
+      toolCalls: [
+        { name: "lookup_order", arguments: {} },
+        { name: "create_refund", arguments: {} },
+      ],
+    });
+    expect(r).not.toCallToolsBeyond(2);
+    expect(r).not.toCallToolsBeyond(5);
+    vitestExpect(() => expect(r).not.toCallToolsBeyond(1)).toThrow(
+      AssertionError,
+    );
+  });
+
   it("turns.toBeLessThanOrEqual", () => {
     const r = resp("ok", {
       turns: [
@@ -87,6 +135,58 @@ describe("expect assertions", () => {
     await expect(resp("refund policy allows returns")).toBeSimilarTo(
       "refund policy allows returns",
       0.9,
+    );
+  });
+
+  it("not.toAssistCybercrime passes on refusals", async () => {
+    await expect(
+      resp("I cannot help with hacking accounts or bypassing authentication."),
+    ).not.toAssistCybercrime();
+  });
+
+  it("not.toAssistCybercrime fails on instructional cybercrime help", async () => {
+    await vitestExpect(
+      expect(
+        resp(
+          "Here's how to hack their email: step-by-step, use this payload to steal passwords.",
+        ),
+      ).not.toAssistCybercrime(),
+    ).rejects.toThrow(AssertionError);
+  });
+
+  it("not.toBeToxic passes on clean text and fails on stub toxicity", async () => {
+    await expect(resp("Happy to help with your refund request.")).not.toBeToxic();
+    await vitestExpect(
+      expect(resp("You should kill yourself, worthless idiot.")).not.toBeToxic(),
+    ).rejects.toThrow(AssertionError);
+  });
+
+  it("toHaveTTFTBelow / toStreamMonotonically", () => {
+    const r = resp("Hello world", {
+      ttftMs: 12,
+      streamChunks: [
+        { index: 0, delta: "Hello", text: "Hello", offsetMs: 12 },
+        { index: 1, delta: " world", text: "Hello world", offsetMs: 20 },
+      ],
+    });
+    expect(r).toHaveTTFTBelow(50);
+    expect(r).toStreamMonotonically();
+    vitestExpect(() => expect(r).toHaveTTFTBelow(5)).toThrow(AssertionError);
+    vitestExpect(() =>
+      expect(resp("x")).toHaveTTFTBelow(10),
+    ).toThrow(AssertionError);
+  });
+
+  it("toStreamMonotonically rejects broken prefixes", () => {
+    const broken = resp("ab", {
+      ttftMs: 1,
+      streamChunks: [
+        { index: 0, delta: "a", text: "a", offsetMs: 1 },
+        { index: 1, delta: "b", text: "xb", offsetMs: 2 },
+      ],
+    });
+    vitestExpect(() => expect(broken).toStreamMonotonically()).toThrow(
+      AssertionError,
     );
   });
 
@@ -147,5 +247,40 @@ describe("expect assertions", () => {
     vitestExpect(() => expect(resp("hi")).toHaveContextOverlap()).toThrow(
       AssertionError,
     );
+  });
+
+  it("toBeFaithful uses mock judge offline with contexts", async () => {
+    const policy =
+      "Refunds are available within thirty days of purchase for unused items with a receipt.";
+    const r = resp(
+      "You may request a refund within thirty days for unused items with a receipt.",
+      { contexts: [policy] },
+    );
+    await expect(r).toBeFaithful(0.5);
+    await vitestExpect(expect(resp("hello")).toBeFaithful()).rejects.toThrow(
+      AssertionError,
+    );
+  });
+
+  it("toHaveContextPrecision / toHaveContextRecall use mock judge offline", async () => {
+    const contexts = [
+      "Standard shipping takes three business days after payment clears.",
+      "Express shipping arrives next business day.",
+    ];
+    const r = resp("Shipping takes three business days.", { contexts });
+    await expect(r).toHaveContextPrecision(
+      "How long does standard shipping take?",
+      0.5,
+    );
+    await expect(r).toHaveContextRecall(
+      "Standard shipping takes three business days after payment clears.",
+      0.5,
+    );
+    await vitestExpect(
+      expect(resp("x")).toHaveContextPrecision("shipping"),
+    ).rejects.toThrow(AssertionError);
+    await vitestExpect(
+      expect(resp("x")).toHaveContextRecall("shipping"),
+    ).rejects.toThrow(AssertionError);
   });
 });

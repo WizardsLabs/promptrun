@@ -17,6 +17,8 @@ export type {
   BudgetConfig,
   DefaultsConfig,
   CloudConfig,
+  BaselineConfig,
+  ModelPriceConfig,
 } from "./config.js";
 export type {
   TargetResponse,
@@ -24,4 +26,5 @@ export type {
   AskOptions,
   ConversationHandle,
   SimulateUserOptions,
+  StreamChunk,
 } from "./target.js";

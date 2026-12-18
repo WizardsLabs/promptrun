@@ -1,6 +1,6 @@
 # Judge & embeddings
 
-Semantic assertions (`toSatisfy`, `toBeTone`, `toRefuse`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline.
+Semantic assertions (`toSatisfy`, `toBeTone`, `toRefuse`, `not.toAssistCybercrime`, `not.toBeToxic`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline. Safety helpers prefer heuristics before the judge — see [Security testing](./security-testing).
 
 ## Judge config
 
@@ -132,3 +132,7 @@ export default defineConfig({
 ```
 
 When the budget is exceeded, remaining tests are skipped.
+
+### Named RAG judges (faithfulness / precision / recall)
+
+`toBeFaithful`, `toHaveContextPrecision`, and `toHaveContextRecall` each cost **one** judge completion (plus a multiplier if `votes > 1`). Prefer them over ad-hoc `toSatisfy` rubrics when you want Ragas-style names without Ragas' multi-call statement loops. Keep PR CI on `provider: "mock"` ($0); see [RAG testing](./rag) for the full cost callout and offline example.

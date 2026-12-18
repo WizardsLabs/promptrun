@@ -1,13 +1,36 @@
 export { suite } from "./api/suite.js";
 export { test, type TestOptions } from "./api/test.js";
 export { step } from "./api/step.js";
-export { expect, AssertionError } from "./assert/expect.js";
+export {
+  expect,
+  AssertionError,
+  SAFETY_RUBRICS,
+  looksLikeCybercrimeAssist,
+  looksLikeRefusal,
+  looksLikeToxic,
+} from "./assert/expect.js";
+export type { SafetyRubricKey } from "./assert/expect.js";
 export { target } from "./targets/index.js";
 export {
   createHttpTarget,
   createFnTarget,
   createProviderTarget,
   createAgentTarget,
+  consumeTextStream,
+  defaultExtractDelta,
+  inferStreamFormat,
+  synthesizeStreamChunks,
+} from "./targets/index.js";
+export type {
+  HttpTargetOptions,
+  HttpMappedOutput,
+  FnTargetOptions,
+  FnHandlerResult,
+  ProviderTargetOptions,
+  AgentTargetOptions,
+  StreamFormat,
+  ConsumeStreamOptions,
+  ConsumedStream,
 } from "./targets/index.js";
 export { defineConfig, DEFAULT_CONFIG } from "./config/define-config.js";
 export { loadConfig } from "./config/load-config.js";
@@ -22,6 +45,11 @@ export {
   estimateCostUsd,
   estimateTokens,
   PRICE_TABLE,
+  mergePriceTable,
+  setActivePriceTable,
+  getActivePriceTable,
+  type ModelPrice,
+  type PriceTable,
 } from "./engine/metrics.js";
 export {
   compareBaseline,
@@ -84,6 +112,7 @@ export type {
   DefaultsConfig,
   CloudConfig,
   BaselineConfig,
+  ModelPriceConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,
@@ -91,4 +120,5 @@ export type {
   AskOptions,
   ConversationHandle,
   SimulateUserOptions,
+  StreamChunk,
 } from "./types/target.js";

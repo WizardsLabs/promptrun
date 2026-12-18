@@ -4,21 +4,26 @@ The visual runner (`@promptrun/runner-ui`) is a local Next.js app that inspects 
 
 ## Start it
 
-Terminal 1 — engine API:
+One command (Cypress-open parity) starts the engine API and the UI:
 
 ```bash
 pnpm exec promptrun open
-# default: http://127.0.0.1:4318
+# engine: http://127.0.0.1:4318/health
+# UI:     http://127.0.0.1:4317
+# health: http://127.0.0.1:4317/api/health
 ```
 
-Terminal 2 — UI (from this monorepo):
+When the UI is healthy, PromptRun prints the **health deep-link** (`/api/health`) and opens the runner in your browser. Use `--no-browser` to skip the browser, or `--no-ui` for the engine API only.
+
+Point the UI at a custom engine port with `PROMPTRUN_ENGINE_URL` (set automatically by `promptrun open`). When the engine is unreachable, the UI can fall back to **demo mode** (`NEXT_PUBLIC_DEMO` / `PROMPTRUN_DEMO`) with mock data.
+
+Manual two-process flow (optional):
 
 ```bash
-pnpm --filter @promptrun/runner-ui dev
-# default: http://127.0.0.1:4317
+pnpm exec promptrun open --no-ui   # engine only
+pnpm --filter @promptrun/runner-ui serve
+# or: pnpm --filter @promptrun/runner-ui dev
 ```
-
-Point the UI at the engine with `PROMPTRUN_ENGINE_URL` if you change ports. When the engine is unreachable, the UI can fall back to **demo mode** (`NEXT_PUBLIC_DEMO` / `PROMPTRUN_DEMO`) with mock data.
 
 ## Panels
 
@@ -43,6 +48,8 @@ Use this to jump straight to a failing or flaky test.
 Step rail for the selected test:
 
 `input` → `call` → `response` → `tool` → `assertion` → `metric`
+
+Engine timeline events also include `stream:chunk` when a streaming HTTP/provider target is used — one event per delta with `index`, `offsetMs`, `delta`, and cumulative `textLength`. Pair with `toHaveTTFTBelow` / `toStreamMonotonically` in suites (see [`examples/streaming-chat`](../../examples/streaming-chat/)).
 
 - **Back / Forward** along timeline events  
 - Assertion detail: score, expected / actual, criterion text  
@@ -82,7 +89,7 @@ Use after a model or prompt change to spot new failures without reading raw JSON
 |-------|------|
 | `/` | Main runner |
 | `/compare` | Side-by-side runs |
-| `/api/health` | Health |
+| `/api/health` | Health (engine probe + demo status) |
 | `/api/runs` | Run list |
 | `/api/runs/latest` | Latest result |
 | `/api/runs/[id]` | One run |
@@ -91,4 +98,5 @@ Use after a model or prompt change to spot new failures without reading raw JSON
 
 - Run with `--repeat 3` (or higher) when investigating flakes; open the repetitions panel before changing prompts.  
 - Filter the suite tree by tag (`smoke`) during triage.  
-- Prefer timeline assertion detail over scrolling HTML reports for soft judge failures.
+- Prefer timeline assertion detail over scrolling HTML reports for soft judge failures.  
+- Poll `http://127.0.0.1:4317/api/health` after `promptrun open` to confirm live engine connectivity before triage.

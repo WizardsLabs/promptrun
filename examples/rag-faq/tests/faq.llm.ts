@@ -50,3 +50,31 @@ suite("RAG FAQ (offline stub retriever)", () => {
     }
   });
 });
+
+/**
+ * Named RAG judge metrics — offline with `judge.provider: "mock"` (CI default).
+ * Each assert is one judge call; live providers bill judgeCostUsd (see docs/guide/rag).
+ * Optional live nightly: set OPENAI_API_KEY / ANTHROPIC_API_KEY and judge.provider.
+ */
+suite("RAG FAQ judge metrics (mock offline)", () => {
+  test("refund answer is faithful to retrieved contexts", async () => {
+    const query = "Can I get a refund for an unused item?";
+    const response = await ragFaq.ask(query);
+    await expect(response).toBeFaithful(0.5);
+    await expect(response).toHaveContextPrecision(query, 0.5);
+    await expect(response).toHaveContextRecall(
+      "Refunds are available within thirty days of purchase for unused items when you keep the original receipt.",
+      0.5,
+    );
+  });
+
+  test("shipping answer passes faithfulness + context precision/recall", async () => {
+    const query = "How long does standard shipping take?";
+    const response = await ragFaq.ask(query);
+    await expect(response).toBeFaithful();
+    await expect(response).toHaveContextPrecision(query);
+    await expect(response).toHaveContextRecall(
+      "Standard shipping takes three business days after payment clears.",
+    );
+  });
+});

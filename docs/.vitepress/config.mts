@@ -48,6 +48,7 @@ export default defineConfig({
             { text: "Writing tests", link: "/guide/writing-tests" },
             { text: "Targets", link: "/guide/targets" },
             { text: "Assertions", link: "/guide/assertions" },
+            { text: "Security testing", link: "/guide/security-testing" },
             { text: "RAG testing", link: "/guide/rag" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
           ],
@@ -81,6 +82,14 @@ export default defineConfig({
             {
               text: "API surface (support-bot)",
               link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts",
+            },
+            {
+              text: "Safety smoke",
+              link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke",
+            },
+            {
+              text: "RAG FAQ",
+              link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/rag-faq",
             },
           ],
         },

@@ -102,13 +102,7 @@ Exit code is `1` when any test is `failed` or `error`. Status `flaky` still exit
 pnpm exec promptrun open
 ```
 
-By default the engine API listens on `127.0.0.1:4318`. Start the UI (from this monorepo):
-
-```bash
-pnpm --filter @promptrun/runner-ui dev
-```
-
-The UI (default `:4317`) talks to the engine via `PROMPTRUN_ENGINE_URL`. See [Visual runner](./visual-runner).
+One command starts the engine API (`127.0.0.1:4318`) and the visual runner (`:4317`), then prints the [health deep-link](./visual-runner) (`http://127.0.0.1:4317/api/health`). Use `--no-ui` for the engine only, or `--no-browser` to skip opening a tab. See [Visual runner](./visual-runner).
 
 ## Try the example suite
 

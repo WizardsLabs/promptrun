@@ -34,6 +34,8 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `headers` | `Record<string, string>` | Optional |
 | `name` | `string` | Default `` `http:${url}` `` |
 | `mockReply` | `(prompt) => string \| { text, contexts?, retrieved? }` | Used when fetch fails / offline |
+| `stream` | `true \| "sse" \| "ndjson"` | Consume SSE/NDJSON; fills `ttftMs` + `streamChunks` |
+| `streamOutput` | `(event) => string \| null` | Optional delta extractor (OpenAI-style default) |
 
 ### `FnTargetOptions`
 
@@ -53,6 +55,7 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `apiKey` / `baseUrl` | `string` | OpenAI-compatible |
 | `system` | `string` | Default system message |
 | `mockReply` | `(prompt, history) => string \| { text, toolCalls? }` | Offline / error fallback; object form drives tool loops |
+| `stream` | `boolean` | OpenAI-compatible SSE; offline mock synthesizes chunks |
 
 ### `AgentTargetOptions`
 
@@ -97,6 +100,9 @@ interface TargetResponse {
   toolCalls: ToolCall[];
   turns: ConversationTurn[];
   latencyMs: number;
+  /** Streaming targets only */
+  ttftMs?: number;
+  streamChunks?: StreamChunk[];
   /** RAG passages (optional) */
   contexts?: string[];
   /** RAG chunks with ids (optional) */
@@ -105,6 +111,8 @@ interface TargetResponse {
 ```
 
 `AskOptions.messages` is advanced: pass a full `ConversationTurn[]` so the provider uses that list instead of building a one-shot `[system?, user(prompt)]` request. `target.agent` sets this internally each round.
+
+Streaming responses also emit `stream:chunk` timeline events. Example: [`examples/streaming-chat`](https://github.com/WizardsLabs/promptrun/tree/main/examples/streaming-chat).
 
 See [RAG testing](/guide/rag) for attaching contexts from `fn` / `http` mappers.
 

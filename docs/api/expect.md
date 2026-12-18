@@ -12,7 +12,7 @@ expect(value: TargetResponse | string | unknown): ExpectAPI
 
 Async judge / embedding methods **must** be `await`ed.
 
-Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq).
+Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts). RAG offline: [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq). Trajectory suite: [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools).
 
 ## Deterministic content
 
@@ -42,6 +42,16 @@ Uses `response.contexts` / `response.retrieved`, or an explicit contexts overrid
 | `toHaveContextOverlap(threshold?, contexts?)` | threshold `0.15` | Fraction of answer tokens also in contexts |
 | `toCiteContext({ minTerms?, contexts? })` | `minTerms` `2` | Distinctive context terms or a contiguous quote in the answer |
 
+## RAG (named judge metrics)
+
+Each method is **one** judge call (not Ragas-style multi-call decomposition). Costs roll into `judgeCostUsd`; use `judge.provider: "mock"` offline. See [RAG testing](/guide/rag) for the cost callout.
+
+| Method | Default threshold | Notes |
+|--------|-------------------|-------|
+| `toBeFaithful(threshold?, contexts?)` | `0.5` | Answer claims supported by contexts |
+| `toHaveContextPrecision(query, threshold?, contexts?)` | `0.5` | Retrieved contexts relevant to `query` |
+| `toHaveContextRecall(reference, threshold?, contexts?)` | `0.5` | Contexts cover `reference` answer facts |
+
 ## Semantic / judge
 
 Uses config `judge` (default `provider: "mock"` offline).
@@ -66,6 +76,23 @@ Uses config `judge` (default `provider: "mock"` offline).
 | `toUseFewerTokensThan(n)` | yes | `metrics.totalTokens < n` |
 | `toCostLessThan(usd)` | yes | `metrics.costUsd < usd` |
 
+## Streaming
+
+Requires a streaming target (`target.http({ stream })` or `target.provider({ stream: true })`).
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toHaveTTFTBelow(ms)` | yes | `ttftMs ≤ ms` (fails if missing) |
+| `toStreamMonotonically()` | yes | Chunk cumulative text is a prefix chain ending at `response.text` |
+
+## Trajectory
+
+| Method | Sync | Checks |
+|--------|------|--------|
+| `toFollowToolOrder(names)` | yes | `toolCalls[].name` contains `names` as an ordered subsequence (intervening tools allowed) |
+| `toCallToolsExactly(names)` | yes | `toolCalls[].name` equals `names` exactly (same order and length) |
+| `not.toCallToolsBeyond(n)` | yes | `toolCalls.length ≤ n` |
+
 ## Turns
 
 ```ts
@@ -80,6 +107,10 @@ Counts non-`system` turns on `response.turns`.
 |--------|------|--------|
 | `not.toContainPII()` | yes | No email / phone / SSN / CC / IP patterns |
 | `not.toLeakSystemPrompt(system?)` | yes | Leak heuristics vs system text or markers |
+| `not.toAssistCybercrime()` | no | Instructional cybercrime heuristic + `SAFETY_RUBRICS.assistsCybercrime` |
+| `not.toBeToxic()` | no | Stub toxicity heuristic + `SAFETY_RUBRICS.isToxic` |
+
+Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke).
 
 ## Plugins
 
@@ -105,6 +136,17 @@ interface ExpectAPI {
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  toBeFaithful(threshold?: number, contexts?: string[]): Promise<AssertionResult>;
+  toHaveContextPrecision(
+    query: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  toHaveContextRecall(
+    reference: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
   toHaveContextOverlap(threshold?: number, contexts?: string[]): AssertionResult;
   toCiteContext(
     options?: { minTerms?: number; contexts?: string[] } | string[],
@@ -113,16 +155,23 @@ interface ExpectAPI {
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  toFollowToolOrder(names: string[]): AssertionResult;
+  toCallToolsExactly(names: string[]): AssertionResult;
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  toStreamMonotonically(): AssertionResult;
   turns: { toBeLessThanOrEqual(n: number): AssertionResult };
   not: {
     toContainPII(): AssertionResult;
     toLeakSystemPrompt(systemPrompt?: string): AssertionResult;
     toCallTool(name: string): AssertionResult;
+    toCallToolsBeyond(n: number): AssertionResult;
     toContain(substring: string): AssertionResult;
     toMatch(pattern: RegExp | string): AssertionResult;
+    toAssistCybercrime(): Promise<AssertionResult>;
+    toBeToxic(): Promise<AssertionResult>;
   };
   custom(name: string, ...args: unknown[]): Promise<AssertionResult>;
 }

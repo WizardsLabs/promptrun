@@ -156,7 +156,8 @@ interface ConversationTurn {
     | "test:end"
     | "step"
     | "assert"
-    | "log";
+    | "log"
+    | "stream:chunk";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -164,6 +165,8 @@ interface ConversationTurn {
   data?: unknown;
 }
 ```
+
+`stream:chunk` is emitted per streaming delta (`data` includes `index`, `offsetMs`, `delta`, `textLength`).
 
 ## On-disk artifacts
 

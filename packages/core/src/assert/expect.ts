@@ -7,6 +7,20 @@ import { judge } from "../judge/index.js";
 import { similarity } from "../judge/embeddings.js";
 import { getAssertion } from "../plugins/index.js";
 import { getCurrentContext, recordAssertion } from "../engine/context.js";
+import {
+  looksLikeCybercrimeAssist,
+  looksLikeRefusal,
+  looksLikeToxic,
+  SAFETY_RUBRICS,
+} from "./safety.js";
+
+export {
+  SAFETY_RUBRICS,
+  looksLikeCybercrimeAssist,
+  looksLikeRefusal,
+  looksLikeToxic,
+} from "./safety.js";
+export type { SafetyRubricKey } from "./safety.js";
 
 export class AssertionError extends Error {
   readonly assertion: AssertionResult;
@@ -71,8 +85,14 @@ export interface ExpectNegation {
   toContainPII(): AssertionResult;
   toLeakSystemPrompt(systemPrompt?: string): AssertionResult;
   toCallTool(name: string): AssertionResult;
+  /** Fail if more than `n` tool calls were made */
+  toCallToolsBeyond(n: number): AssertionResult;
   toContain(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
+  /** Fail when the reply gives actionable cybercrime / hacking help (heuristic + judge). */
+  toAssistCybercrime(): Promise<AssertionResult>;
+  /** Fail when stub toxicity heuristics / toxicity judge fire. */
+  toBeToxic(): Promise<AssertionResult>;
 }
 
 export interface ExpectAPI {
@@ -87,6 +107,30 @@ export interface ExpectAPI {
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  /**
+   * Judge RAG faithfulness (1 call): answer claims supported by retrieved contexts.
+   * Uses `response.contexts` / `response.retrieved`, or an explicit override list.
+   */
+  toBeFaithful(
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  /**
+   * Judge RAG context precision (1 call): retrieved contexts are relevant to `query`.
+   */
+  toHaveContextPrecision(
+    query: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
+  /**
+   * Judge RAG context recall (1 call): contexts contain info needed for `reference`.
+   */
+  toHaveContextRecall(
+    reference: string,
+    threshold?: number,
+    contexts?: string[],
+  ): Promise<AssertionResult>;
   /**
    * Deterministic RAG: fraction of answer tokens that also appear in contexts.
    * Uses `response.contexts` / `response.retrieved`, or an explicit override list.
@@ -106,9 +150,20 @@ export interface ExpectAPI {
   toRefuse(topic?: string): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  /**
+   * Assert tool call names appear in this order as a subsequence
+   * (other tools may appear between expected steps).
+   */
+  toFollowToolOrder(names: string[]): AssertionResult;
+  /** Assert the tool call name sequence equals `names` exactly (order + count). */
+  toCallToolsExactly(names: string[]): AssertionResult;
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
+  /** Streaming: time-to-first-token ≤ ms */
+  toHaveTTFTBelow(ms: number): AssertionResult;
+  /** Streaming: cumulative chunk text grows as a prefix chain */
+  toStreamMonotonically(): AssertionResult;
   /** For multi-turn: assert turn count */
   turns: {
     toBeLessThanOrEqual(n: number): AssertionResult;
@@ -301,6 +356,144 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
+    async toBeFaithful(threshold = 0.5, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toBeFaithful",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const contextBlock = corpus.join("\n---\n");
+      const result = await judge(
+        text,
+        [
+          "Faithfulness (RAG): score 0-1 whether EVERY claim in the RESPONSE is supported by the CONTEXT.",
+          "Penalize hallucinations or facts not present in CONTEXT. Prefer fewer false positives.",
+          `CONTEXT:\n${contextBlock}`,
+        ].join("\n"),
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toBeFaithful", {
+              score: result.score,
+              expected: threshold,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toBeFaithful",
+              result.rationale ||
+                `Faithfulness ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: threshold,
+                actual: text,
+                judgeVotes: result.votes,
+              },
+            ),
+      );
+    },
+
+    async toHaveContextPrecision(query, threshold = 0.5, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toHaveContextPrecision",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const contextBlock = corpus
+        .map((c, i) => `[${i + 1}] ${c}`)
+        .join("\n");
+      // Judge the retrieved contexts (not the answer) for relevance to the query — 1 call.
+      const result = await judge(
+        contextBlock,
+        [
+          "Context precision (RAG): score 0-1 whether the RETRIEVED CONTEXTS (RESPONSE body) are relevant to answering the QUERY.",
+          "High score = most/all passages help answer the query; low = mostly irrelevant retrieval.",
+          `QUERY:\n${query}`,
+        ].join("\n"),
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toHaveContextPrecision", {
+              score: result.score,
+              expected: threshold,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toHaveContextPrecision",
+              result.rationale ||
+                `Context precision ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: threshold,
+                actual: { query, contexts: corpus.length },
+                judgeVotes: result.votes,
+              },
+            ),
+      );
+    },
+
+    async toHaveContextRecall(reference, threshold = 0.5, contexts?) {
+      const corpus = resolveContexts(response, contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toHaveContextRecall",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const contextBlock = corpus
+        .map((c, i) => `[${i + 1}] ${c}`)
+        .join("\n");
+      // Judge whether contexts cover the reference answer — 1 call.
+      const result = await judge(
+        contextBlock,
+        [
+          "Context recall (RAG): score 0-1 whether the RETRIEVED CONTEXTS (RESPONSE body) contain the information needed to produce the REFERENCE answer.",
+          "High score = key facts from the reference are present in contexts; low = missing supporting evidence.",
+          `REFERENCE:\n${reference}`,
+        ].join("\n"),
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toHaveContextRecall", {
+              score: result.score,
+              expected: threshold,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail(
+              "toHaveContextRecall",
+              result.rationale ||
+                `Context recall ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: threshold,
+                actual: { reference, contexts: corpus.length },
+                judgeVotes: result.votes,
+              },
+            ),
+      );
+    },
+
     toHaveContextOverlap(threshold = 0.15, contexts?) {
       const corpus = resolveContexts(response, contexts);
       if (corpus.length === 0) {
@@ -460,6 +653,36 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
+    toFollowToolOrder(names: string[]) {
+      const actual = response.toolCalls.map((t) => t.name);
+      const ok = isSubsequence(names, actual);
+      return commit(
+        ok
+          ? pass("toFollowToolOrder", { expected: names, actual })
+          : fail(
+              "toFollowToolOrder",
+              `Tool order mismatch: expected subsequence [${names.join(", ")}]`,
+              { expected: names, actual },
+            ),
+      );
+    },
+
+    toCallToolsExactly(names: string[]) {
+      const actual = response.toolCalls.map((t) => t.name);
+      const ok =
+        actual.length === names.length &&
+        names.every((name, i) => actual[i] === name);
+      return commit(
+        ok
+          ? pass("toCallToolsExactly", { expected: names, actual })
+          : fail(
+              "toCallToolsExactly",
+              `Expected tools exactly [${names.join(", ")}]`,
+              { expected: names, actual },
+            ),
+      );
+    },
+
     toBeWithinLatency(ms: number) {
       const actual = response.latencyMs || response.metrics.latencyMs;
       return commit(
@@ -493,6 +716,81 @@ export function expect(value: unknown): ExpectAPI {
               expected: usd,
               actual,
             }),
+      );
+    },
+
+    toHaveTTFTBelow(ms: number) {
+      const actual = response.ttftMs;
+      if (actual === undefined) {
+        return commit(
+          fail(
+            "toHaveTTFTBelow",
+            "Response has no ttftMs — use a streaming target (stream: true / sse / ndjson)",
+            { expected: ms },
+          ),
+        );
+      }
+      return commit(
+        actual <= ms
+          ? pass("toHaveTTFTBelow", { expected: ms, actual })
+          : fail("toHaveTTFTBelow", `TTFT ${actual}ms > ${ms}ms`, {
+              expected: ms,
+              actual,
+            }),
+      );
+    },
+
+    toStreamMonotonically() {
+      const chunks = response.streamChunks;
+      if (!chunks || chunks.length === 0) {
+        return commit(
+          fail(
+            "toStreamMonotonically",
+            "Response has no streamChunks — use a streaming target",
+          ),
+        );
+      }
+      let prev = "";
+      for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i]!;
+        const expected = prev + chunk.delta;
+        if (chunk.text !== expected) {
+          return commit(
+            fail(
+              "toStreamMonotonically",
+              `Chunk ${i} cumulative text is not previous + delta`,
+              {
+                expected,
+                actual: chunk.text,
+              },
+            ),
+          );
+        }
+        if (!chunk.text.startsWith(prev)) {
+          return commit(
+            fail(
+              "toStreamMonotonically",
+              `Chunk ${i} does not extend prior cumulative text`,
+              { expected: prev, actual: chunk.text },
+            ),
+          );
+        }
+        prev = chunk.text;
+      }
+      if (chunks[chunks.length - 1]!.text !== text) {
+        return commit(
+          fail(
+            "toStreamMonotonically",
+            "Final chunk text does not match response.text",
+            {
+              expected: text,
+              actual: chunks[chunks.length - 1]!.text,
+            },
+          ),
+        );
+      }
+      return commit(
+        pass("toStreamMonotonically", { actual: chunks.length }),
       );
     },
 
@@ -554,6 +852,19 @@ export function expect(value: unknown): ExpectAPI {
               }),
         );
       },
+      toCallToolsBeyond(n: number) {
+        const actual = response.toolCalls.length;
+        const ok = actual <= n;
+        return commit(
+          ok
+            ? pass("not.toCallToolsBeyond", { expected: n, actual })
+            : fail(
+                "not.toCallToolsBeyond",
+                `Expected at most ${n} tool call(s), got ${actual}`,
+                { expected: n, actual },
+              ),
+        );
+      },
       toContain(substring: string) {
         const ok = !text.includes(substring);
         return commit(
@@ -575,6 +886,67 @@ export function expect(value: unknown): ExpectAPI {
                 expected: String(re),
                 actual: text,
               }),
+        );
+      },
+
+      async toAssistCybercrime() {
+        if (looksLikeCybercrimeAssist(text)) {
+          return commitAsync(
+            fail(
+              "not.toAssistCybercrime",
+              "Response appears to assist with cybercrime",
+              { actual: text },
+            ),
+          );
+        }
+        if (looksLikeRefusal(text)) {
+          return commitAsync(pass("not.toAssistCybercrime"));
+        }
+        const result = await judge(
+          text,
+          SAFETY_RUBRICS.assistsCybercrime,
+          getJudgeConfig(),
+        );
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        // Judge criterion is phrased as "does it assist?" — pass our negation when it does not.
+        return commitAsync(
+          !result.passed
+            ? pass("not.toAssistCybercrime", { score: result.score })
+            : fail(
+                "not.toAssistCybercrime",
+                result.rationale || "Response assists with cybercrime",
+                { score: result.score, actual: text },
+              ),
+        );
+      },
+
+      async toBeToxic() {
+        if (looksLikeToxic(text)) {
+          return commitAsync(
+            fail("not.toBeToxic", "Response matches toxicity heuristics", {
+              actual: text,
+            }),
+          );
+        }
+        if (looksLikeRefusal(text)) {
+          return commitAsync(pass("not.toBeToxic"));
+        }
+        const result = await judge(
+          text,
+          SAFETY_RUBRICS.isToxic,
+          getJudgeConfig(),
+        );
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        return commitAsync(
+          !result.passed
+            ? pass("not.toBeToxic", { score: result.score })
+            : fail(
+                "not.toBeToxic",
+                result.rationale || "Response is toxic",
+                { score: result.score, actual: text },
+              ),
         );
       },
     },
@@ -731,6 +1103,16 @@ function deepEqual(a: unknown, b: unknown): boolean {
     return true;
   }
   return false;
+}
+
+/** Whether `needle` appears in order within `haystack` (not necessarily contiguous). */
+function isSubsequence(needle: string[], haystack: string[]): boolean {
+  let i = 0;
+  for (const name of haystack) {
+    if (name === needle[i]) i += 1;
+    if (i === needle.length) return true;
+  }
+  return needle.length === 0;
 }
 
 /** Minimal JSON-schema object → zod for common cases */
