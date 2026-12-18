@@ -148,6 +148,10 @@ const convo = handle.startConversation(options?);
 await convo.ask(prompt, options?)
 await convo.simulateUser({ goal, persona?, maxTurns? })
 convo.getTurns()
+
+// Conversation-level expects (full transcript)
+expect(convo).toMentionInTurn(0, "refund")
+await expect(convo).toSatisfy("Stays polite while resolving the refund")
 ```
 
 | Method | Role |
@@ -156,4 +160,4 @@ convo.getTurns()
 | `simulateUser` | Mock “user” loop toward `goal` (capped by `maxTurns`) |
 | `getTurns` | Full `ConversationTurn[]` so far |
 
-Example: [`examples/support-bot/tests/agent-tools.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/agent-tools.llm.ts).
+Pass `convo` to `expect` to judge the whole transcript (`formatTranscript`). See [expect](./expect) and [`examples/agent-tools/tests/conversation-expects.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/conversation-expects.llm.ts).

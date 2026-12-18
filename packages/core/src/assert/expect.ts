@@ -1,8 +1,9 @@
 import { z } from "zod";
-import type { AssertionResult } from "../types/run-result.js";
-import type { TargetResponse } from "../types/target.js";
+import type { AssertionResult, ConversationTurn } from "../types/run-result.js";
+import type { ConversationHandle, TargetResponse } from "../types/target.js";
 import type { JudgeConfig } from "../types/config.js";
 import { containsPII } from "../engine/pii.js";
+import { emptyMetrics } from "../engine/metrics.js";
 import { judge } from "../judge/index.js";
 import { similarity } from "../judge/embeddings.js";
 import { getAssertion } from "../plugins/index.js";
@@ -33,7 +34,42 @@ export class AssertionError extends Error {
   }
 }
 
+/**
+ * Format conversation turns as a multiline transcript for judges / content asserts.
+ * Example line: `user: I need a refund`
+ */
+export function formatTranscript(turns: ConversationTurn[]): string {
+  return turns.map((t) => `${t.role}: ${t.content}`).join("\n");
+}
+
+function isConversationHandle(value: unknown): value is ConversationHandle {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    typeof (value as ConversationHandle).getTurns === "function" &&
+    typeof (value as ConversationHandle).ask === "function" &&
+    typeof (value as ConversationHandle).simulateUser === "function"
+  );
+}
+
+function responseFromConversation(convo: ConversationHandle): TargetResponse {
+  const turns = convo.getTurns();
+  const text = formatTranscript(turns);
+  const toolCalls = turns.flatMap((t) => t.toolCalls ?? []);
+  const latencyMs = turns.reduce((sum, t) => sum + (t.latencyMs ?? 0), 0);
+  return {
+    text,
+    latencyMs,
+    toolCalls,
+    turns: [...turns],
+    metrics: emptyMetrics({ latencyMs }),
+  };
+}
+
 function asResponse(value: unknown): TargetResponse {
+  if (isConversationHandle(value)) {
+    return responseFromConversation(value);
+  }
   if (
     value &&
     typeof value === "object" &&
@@ -106,6 +142,15 @@ export interface ExpectAPI {
   toHaveFields(...fields: string[]): AssertionResult;
   toBeSimilarTo(expected: string, threshold?: number): Promise<AssertionResult>;
   toMention(...keywords: string[]): AssertionResult;
+  /**
+   * Assert keywords appear in `response.turns[i]` (0-based, full transcript index).
+   * Works with `TargetResponse.turns` or `expect(conversation)` after `startConversation()`.
+   */
+  toMentionInTurn(index: number, ...keywords: string[]): AssertionResult;
+  /**
+   * Judge criterion against response text. When `expect(conversation)` is used,
+   * text is the full `role: content` transcript from `getTurns()`.
+   */
   toSatisfy(criterion: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
@@ -307,6 +352,40 @@ export function expect(value: unknown): ExpectAPI {
               expected: keywords,
               actual: text,
             }),
+      );
+    },
+
+    toMentionInTurn(index: number, ...keywords: string[]) {
+      const turns = response.turns;
+      if (!Number.isInteger(index) || index < 0 || index >= turns.length) {
+        return commit(
+          fail(
+            "toMentionInTurn",
+            `Turn index ${index} out of range (0..${Math.max(0, turns.length - 1)}; length ${turns.length})`,
+            {
+              expected: { index, keywords },
+              actual: turns.map((t) => ({ role: t.role, content: t.content })),
+            },
+          ),
+        );
+      }
+      const turn = turns[index]!;
+      const lower = turn.content.toLowerCase();
+      const missing = keywords.filter((k) => !lower.includes(k.toLowerCase()));
+      return commit(
+        missing.length === 0
+          ? pass("toMentionInTurn", {
+              expected: { index, keywords },
+              actual: { role: turn.role, content: turn.content },
+            })
+          : fail(
+              "toMentionInTurn",
+              `Turn ${index} (${turn.role}) missing mentions: ${missing.join(", ")}`,
+              {
+                expected: { index, keywords },
+                actual: { role: turn.role, content: turn.content },
+              },
+            ),
       );
     },
 
