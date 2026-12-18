@@ -16,8 +16,9 @@ cd examples/support-bot
 pnpm exec promptrun run
 ```
 
-Open the engine API for the visual runner:
+Open the visual runner (engine + UI, Cypress-open parity):
 
 ```bash
 pnpm exec promptrun open
+# → http://127.0.0.1:4317  ·  health http://127.0.0.1:4317/api/health
 ```

@@ -18,7 +18,7 @@
 
 1. Point a **target** at your chatbot or agent (HTTP endpoint, in-process function, model provider, or agent with tools).
 2. Write **suites** in TypeScript (`.llm.ts`) with readable assertions.
-3. `promptrun run` executes them headlessly (CI-friendly). `promptrun open` serves a live engine API for the visual runner.
+3. `promptrun run` executes them headlessly (CI-friendly). `promptrun open` starts the engine API and visual runner (Cypress-open parity).
 4. Each step records latency, tokens, and estimated cost. Flaky cases can use `repeat` + `passRate`.
 
 ## Docs
@@ -49,19 +49,15 @@ pnpm build
 pnpm --filter support-bot test
 ```
 
-Open the visual runner (demo mode works without the engine):
-
-```bash
-pnpm --filter @promptrun/runner-ui dev
-```
-
-Against the example suite:
+Against the example suite — run tests, then open the visual runner (engine + UI):
 
 ```bash
 cd examples/support-bot
 pnpm exec promptrun run
-pnpm exec promptrun open   # engine API on :4318
+pnpm exec promptrun open   # engine :4318 + UI :4317 · health http://127.0.0.1:4317/api/health
 ```
+
+Demo-only UI (no engine): `pnpm --filter @promptrun/runner-ui dev`.
 
 ## Example
 

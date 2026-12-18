@@ -6,7 +6,7 @@
 promptrun init
 promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--save-recordings] [--reporters <names...>]
-promptrun open [--port 4318] [--ui-port 4317]
+promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
 ```
 
 ### `promptrun init`
@@ -33,17 +33,27 @@ Exit codes: `failed` / `error` → `1`; `passed` / `flaky` / `skipped` → `0`.
 
 ### `promptrun open`
 
-Starts the engine HTTP API on `127.0.0.1` (default port **4318**) for the visual runner:
+Starts the engine HTTP API on `127.0.0.1` (default port **4318**) and, when `@promptrun/runner-ui` is available in the monorepo, spawns the visual runner (default **4317**). Prints the UI **health deep-link** (`http://127.0.0.1:4317/api/health`) and opens the browser once healthy — Cypress-open parity.
+
+| Flag | Effect |
+|------|--------|
+| `--port <n>` | Engine API port (default `4318`) |
+| `--ui-port <n>` | Runner-ui port (default `4317`) |
+| `--no-ui` | Engine only; do not spawn runner-ui |
+| `--no-browser` | Do not open a browser after UI health succeeds |
+
+Engine routes:
 
 | Route | Purpose |
 |-------|---------|
+| `GET /health` | Engine liveness (also `/api/health`) |
 | `GET /api/suites` | Discovered suites |
 | `POST /api/run` | Run all / filtered |
 | `POST /api/run/:testId` | Run one test |
 | `GET /api/runs/latest` | Latest `RunResult` |
 | `GET /api/events` | SSE timeline |
 
-Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
+If the UI package cannot be resolved, the CLI prints the one-liner to start it manually (`pnpm --filter @promptrun/runner-ui serve` / `dev`). Cross-site state-changing requests with `Sec-Fetch-Site` other than `same-origin` or `none` are refused.
 
 ## `promptrun.config.ts`
 

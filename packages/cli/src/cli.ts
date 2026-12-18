@@ -51,14 +51,18 @@ export async function runCli(argv: string[]): Promise<void> {
 
   program
     .command("open")
-    .description("Start the engine API (:4318) for the visual runner")
+    .description("Start the engine API and visual runner (Cypress-open parity)")
     .option("--port <n>", "Engine API port", (v) => parseInt(v, 10), 4318)
-    .option("--ui-port <n>", "Also print runner-ui port hint", (v) => parseInt(v, 10), 4317)
-    .action(async (opts: { port?: number; uiPort?: number }) => {
-      console.log(
-        `PromptRun engine on http://127.0.0.1:${opts.port ?? 4318} — start UI with: pnpm --filter @promptrun/runner-ui dev (port ${opts.uiPort ?? 4317})`,
-      );
-      await openCommand({ port: opts.port });
+    .option("--ui-port <n>", "Runner-ui port", (v) => parseInt(v, 10), 4317)
+    .option("--no-ui", "Engine API only (do not spawn runner-ui)")
+    .option("--no-browser", "Do not open a browser once the UI is healthy")
+    .action(async (opts: { port?: number; uiPort?: number; ui?: boolean; browser?: boolean }) => {
+      await openCommand({
+        port: opts.port,
+        uiPort: opts.uiPort,
+        ui: opts.ui,
+        openBrowser: opts.browser,
+      });
       await new Promise(() => {});
     });
 

@@ -84,7 +84,7 @@ The engine aggregates suites into a versioned JSON document (`schemaVersion: "1.
 ## 5. Report and inspect
 
 - **Reporters** write `report.json`, `junit.xml`, `report.md`, `report.html` under `.promptrun/results/`.
-- **`promptrun open`** serves an engine API; the runner UI shows suite tree, timeline, metrics, and repeats.
+- **`promptrun open`** starts the engine API and visual runner; the UI shows suite tree, timeline, metrics, and repeats.
 - **`--record`** (or `cloud.enabled`) uploads the run when a cloud endpoint and token are available.
 
 ## Mental model
