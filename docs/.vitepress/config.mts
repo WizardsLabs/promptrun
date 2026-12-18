@@ -56,7 +56,7 @@ export default defineConfig({
           items: [
             { text: "CLI & config", link: "/guide/cli-config" },
             { text: "Visual runner", link: "/guide/visual-runner" },
-            { text: "CI", link: "/guide/ci" },
+            { text: "CI & GitHub Action", link: "/guide/ci" },
             { text: "Python SDK", link: "/guide/python-sdk" },
           ],
         },
@@ -71,6 +71,15 @@ export default defineConfig({
             { text: "expect", link: "/api/expect" },
             { text: "defineConfig", link: "/api/define-config" },
             { text: "RunResult", link: "/api/run-result" },
+          ],
+        },
+        {
+          text: "Examples",
+          items: [
+            {
+              text: "API surface (support-bot)",
+              link: "https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/api-surface.llm.ts",
+            },
           ],
         },
       ],
