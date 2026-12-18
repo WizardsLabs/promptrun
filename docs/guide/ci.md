@@ -129,6 +129,48 @@ Offline VCR fixtures: see [Record & replay](./record-replay.md) and `examples/re
     path: .promptrun/results/
 ```
 
+## Baseline regression gate
+
+Fail CI when the current run is worse than a saved `RunResult` — lower pass rate or higher spend (app + judge cost). Offline and local; no cloud required.
+
+```bash
+# After a green run, commit latest.json (or copy it) as your baseline:
+cp .promptrun/results/latest.json .promptrun/results/baseline.json
+
+promptrun run --baseline .promptrun/results/baseline.json
+```
+
+| Flag / config | Default | Meaning |
+|---------------|---------|---------|
+| `--baseline <path>` | — | Path to a previous RunResult JSON |
+| `--max-pass-rate-drop <n>` | `0` (or `baseline.maxPassRateDrop`) | Allowed absolute drop in pass rate (0–1) |
+| `--max-cost-increase <n>` | `0` (or `baseline.maxCostIncrease`) | Allowed relative cost increase (e.g. `0.1` = +10%) |
+
+Pass rate = `passed / (total − skipped)`. Flaky, failed, and error cases all lower the rate. Cost = `totalCostUsd + totalJudgeCostUsd`.
+
+Exit code `1` if the suite fails **or** the baseline gate reports a regression (missing/invalid baseline file also fails the gate).
+
+### Example fixtures
+
+[`examples/ci-baseline`](https://github.com/WizardsLabs/promptrun/tree/main/examples/ci-baseline) ships two RunResults and an offline checker:
+
+```bash
+pnpm --filter ci-baseline test
+```
+
+- `fixtures/baseline.json` — green reference
+- `fixtures/current-regress.json` — intentional pass-rate + cost regression
+
+In a workflow:
+
+```yaml
+- name: PromptRun with baseline gate
+  uses: WizardsLabs/promptrun/actions/promptrun@main
+  with:
+    working-directory: .
+    args: --baseline .promptrun/results/baseline.json --max-cost-increase 0.1
+```
+
 ## CI recommendations
 
 | Topic | Recommendation |
@@ -136,6 +178,7 @@ Offline VCR fixtures: see [Record & replay](./record-replay.md) and `examples/re
 | Judge | Prefer `provider: "mock"` for PR smoke; live judge on nightly / release |
 | Recordings | Commit fixtures under a non-ignored `recordDir`; always pass `--save-recordings` in CI to replay |
 | Budget | Set `budget.maxCostUsd` when using paid models |
+| Baseline | Commit a known-good RunResult; gate PRs with `--baseline` |
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
 | Cloud | Gate `--record` on `PROMPTRUN_CLOUD_TOKEN` so forks don’t fail |

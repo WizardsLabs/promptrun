@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "run-baseline-fixture",
+  "startedAt": "2026-12-01T12:00:00.000Z",
+  "finishedAt": "2026-12-01T12:00:02.500Z",
+  "durationMs": 2500,
+  "status": "passed",
+  "suites": [
+    {
+      "title": "CI baseline smoke",
+      "durationMs": 2400,
+      "status": "passed",
+      "tests": [
+        {
+          "id": "ci-baseline-smoke-refund-mentions-policy",
+          "title": "refund mentions policy",
+          "suite": "CI baseline smoke",
+          "tags": ["smoke", "baseline"],
+          "status": "passed",
+          "durationMs": 1200,
+          "assertions": [
+            {
+              "name": "toMention",
+              "passed": true
+            }
+          ],
+          "metrics": {
+            "latencyMs": 40,
+            "promptTokens": 12,
+            "completionTokens": 28,
+            "totalTokens": 40,
+            "costUsd": 0.00012,
+            "judgeCostUsd": 0
+          }
+        },
+        {
+          "id": "ci-baseline-smoke-greeting-is-brief",
+          "title": "greeting is brief",
+          "suite": "CI baseline smoke",
+          "tags": ["smoke", "baseline"],
+          "status": "passed",
+          "durationMs": 1100,
+          "assertions": [
+            {
+              "name": "toUseFewerTokensThan",
+              "passed": true
+            }
+          ],
+          "metrics": {
+            "latencyMs": 35,
+            "promptTokens": 8,
+            "completionTokens": 16,
+            "totalTokens": 24,
+            "costUsd": 0.00008,
+            "judgeCostUsd": 0
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "error": 0,
+    "totalCostUsd": 0.0002,
+    "totalJudgeCostUsd": 0
+  },
+  "timeline": [],
+  "config": {
+    "testDir": "tests",
+    "tags": ["smoke"],
+    "repeat": 1,
+    "record": false
+  }
+}

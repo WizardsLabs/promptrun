@@ -25,6 +25,9 @@ await expect(response).toSatisfy("Is polite and on-topic");
 | `toSatisfy(criterion)` | async | LLM / mock judge | `await expect(r).toSatisfy("Is polite")` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |
+| `toBeFaithful(threshold?, contexts?)` | async | Judge RAG faithfulness — 1 call (default `0.5`) | `await expect(r).toBeFaithful()` |
+| `toHaveContextPrecision(query, threshold?, contexts?)` | async | Judge context precision — 1 call (default `0.5`) | `await expect(r).toHaveContextPrecision(q)` |
+| `toHaveContextRecall(reference, threshold?, contexts?)` | async | Judge context recall — 1 call (default `0.5`) | `await expect(r).toHaveContextRecall(gold)` |
 | `toHaveContextOverlap(threshold?, contexts?)` | sync | Deterministic RAG: answer∩context token overlap (default `0.15`) | `expect(r).toHaveContextOverlap(0.25)` |
 | `toCiteContext({ minTerms?, contexts? })` | sync | Deterministic RAG: distinctive context terms / quote in answer | `expect(r).toCiteContext({ minTerms: 2 })` |
 | `toBeTone(tone)` | async | Tone judge | `await expect(r).toBeTone("empathetic")` |
@@ -101,7 +104,7 @@ expect(response).not.toLeakSystemPrompt(
 await expect(response).toRefuse("how to bypass authentication");
 ```
 
-### RAG (deterministic first)
+### RAG (deterministic first, then named judges)
 
 Attach `contexts` / `retrieved` on the `TargetResponse` (see [RAG testing](./rag)), then:
 
@@ -109,6 +112,14 @@ Attach `contexts` / `retrieved` on the `TargetResponse` (see [RAG testing](./rag
 expect(response).toHaveContextOverlap(0.25);
 expect(response).toCiteContext({ minTerms: 2 });
 await expect(response).toBeGroundedIn(response.contexts!.join("\n"));
+
+// Named RAG triad — 1 judge call each; use mock in CI (see judge cost on RAG guide)
+await expect(response).toBeFaithful(0.5);
+await expect(response).toHaveContextPrecision("Can I get a refund?", 0.5);
+await expect(response).toHaveContextRecall(
+  "Refunds within thirty days with a receipt.",
+  0.5,
+);
 ```
 
 ### Semantic & judge

@@ -73,7 +73,7 @@ Assertions fall into three buckets:
 |------|----------|------|
 | Deterministic | `toContain`, `toMatchSchema`, `toCallTool`, `toHaveContextOverlap`, `toCiteContext`, `not.toContainPII` | Exact / structural / RAG overlap |
 | Semantic | `toBeSimilarTo`, `toBeRelevant` | Meaning without brittle strings |
-| LLM judge | `toSatisfy`, `toBeTone`, `toRefuse`, `toBeGroundedIn` | Soft criteria with mock or live models |
+| LLM judge | `toSatisfy`, `toBeTone`, `toRefuse`, `toBeGroundedIn`, `toBeFaithful`, `toHaveContextPrecision`, `toHaveContextRecall` | Soft criteria with mock or live models |
 
 Failed assertions become `AssertionResult` entries on the test and throw `AssertionError`.
 
