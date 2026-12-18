@@ -13,7 +13,9 @@ export async function runCli(argv: string[]): Promise<void> {
 
   program
     .command("init")
-    .description("Scaffold promptrun.config.ts and an example test")
+    .description(
+      "Scaffold promptrun.config.ts and smoke/rag/agent test skeletons",
+    )
     .action(async () => {
       await initCommand(process.cwd());
     });
@@ -21,7 +23,10 @@ export async function runCli(argv: string[]): Promise<void> {
   program
     .command("run")
     .description("Discover and run **/*.llm.ts tests")
-    .option("--tag <tags...>", "Only run tests with these tags")
+    .option(
+      "--tag <tags...>",
+      "Only run tests whose tags include any of these (OR). Suite+test tags are unioned.",
+    )
     .option("--repeat <n>", "Repeat each test n times", (v) => parseInt(v, 10))
     .option("--record", "Upload the run to PromptRun Cloud (requires token)")
     .option(

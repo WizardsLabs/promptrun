@@ -189,6 +189,9 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
     const maxCost = opts.config.budget?.maxCostUsd;
 
     const suiteResults: SuiteResult[] = [];
+    const availableTags = [
+      ...new Set(suites.flatMap((s) => s.tests.flatMap((t) => t.tags))),
+    ].sort();
 
     for (const suite of suites) {
       emit(
@@ -321,6 +324,18 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
       },
     };
 
+    if (tags?.length && summary.total === 0) {
+      console.warn(
+        `No tests matched --tag ${tags.join(" ")}. ` +
+          (availableTags.length
+            ? `Available tags: ${availableTags.join(", ")}.`
+            : "No tags are defined on any suite/test."),
+      );
+      console.warn(
+        "Tags are unioned from suite + test; --tag values are OR'd. Example: promptrun run --tag smoke",
+      );
+    }
+
     const resultsDir = join(cwd, opts.config.resultsDir ?? ".promptrun/results");
     mkdirSync(resultsDir, { recursive: true });
     writeFileSync(join(resultsDir, `${id}.json`), JSON.stringify(result, null, 2));
@@ -344,6 +359,9 @@ export function printSummary(result: RunResult): void {
   console.log(
     `  duration ${result.durationMs}ms · cost $${summary.totalCostUsd.toFixed(6)} · judge $${summary.totalJudgeCostUsd.toFixed(6)}`,
   );
+  if (result.config?.tags?.length) {
+    console.log(`  tags filter: ${result.config.tags.join(", ")}`);
+  }
   console.log(`  status: ${result.status}`);
   console.log(`  result: .promptrun/results/${result.id}.json`);
   console.log("");

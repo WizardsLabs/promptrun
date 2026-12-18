@@ -13,7 +13,14 @@ promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
 
 ### `promptrun init`
 
-Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-run.
+Copies packaged `templates/` into the cwd (safe to re-run; existing files are skipped):
+
+- `promptrun.config.ts` — mock judge + reporters
+- `tests/smoke.llm.ts` — tagged `smoke`
+- `tests/rag.llm.ts` — tagged `rag`
+- `tests/agent.llm.ts` — tagged `agent`
+
+See [Getting started](./getting-started#scaffold-with-promptrun-init).
 
 ### `promptrun run`
 
@@ -26,7 +33,7 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 
 | Flag | Effect |
 |------|--------|
-| `--tag` | Only tests that include these tags |
+| `--tag` | Only tests whose tags include any listed value (OR). Suite+test tags are unioned. Empty match → exit `1` + available-tag hint |
 | `--repeat <n>` | Override `defaults.repeat` |
 | `--reporters` | Comma-separated: `json`, `junit`, `markdown`, `html` |
 | `--record` | Upload run to cloud (see below) |

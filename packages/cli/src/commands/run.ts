@@ -44,6 +44,11 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
 
   printSummary(result);
 
+  // Explicit --tag with zero matches is a filter typo, not a green suite.
+  if (opts.tag?.length && result.summary.total === 0) {
+    return 1;
+  }
+
   let baselineFailed = false;
   if (opts.baseline) {
     try {
