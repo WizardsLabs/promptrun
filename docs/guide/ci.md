@@ -128,5 +128,6 @@ The framework’s own CI still builds packages and runs unit tests explicitly (`
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
 | Cloud | Gate `--record` on `PROMPTRUN_CLOUD_TOKEN` so forks don’t fail |
 | Action | Pin the Action ref; use `args: --tag smoke` on PRs |
+| pnpm | With `packageManager` in `package.json`, omit `version` on `pnpm/action-setup` (avoids dual-version errors) |
 
 See [CLI & config](./cli-config) for upload modes and [Judge & embeddings](./judge-embeddings) for offline vs live judges.
