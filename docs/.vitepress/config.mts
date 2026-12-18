@@ -56,7 +56,7 @@ export default defineConfig({
           items: [
             { text: "CLI & config", link: "/guide/cli-config" },
             { text: "Visual runner", link: "/guide/visual-runner" },
-            { text: "CI", link: "/guide/ci" },
+            { text: "CI & GitHub Action", link: "/guide/ci" },
             { text: "Python SDK", link: "/guide/python-sdk" },
           ],
         },
