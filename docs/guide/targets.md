@@ -81,7 +81,7 @@ const response = await chat.ask("Hello");
 // response.streamChunks — [{ index, delta, text, offsetMs }, ...]
 ```
 
-Each chunk also emits a `stream:chunk` timeline event for the visual runner. See [`examples/streaming-chat`](../../examples/streaming-chat/) for an offline mock SSE server.
+Each chunk also emits a `stream:chunk` timeline event for the visual runner. Tool execution (agent / `mockTools` / HTTP tools) emits `tool:call` then `tool:result`. See [`examples/streaming-chat`](../../examples/streaming-chat/) and [`examples/agent-tools`](../../examples/agent-tools/) for offline CI coverage.
 
 ## Function — `target.fn`
 

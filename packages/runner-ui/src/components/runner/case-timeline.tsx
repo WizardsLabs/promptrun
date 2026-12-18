@@ -10,6 +10,7 @@ import {
   Gauge,
   MessageSquare,
   PhoneCall,
+  Radio,
   Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const ICONS = {
   call: PhoneCall,
   response: Braces,
   tool: Wrench,
+  stream: Radio,
   assertion: CheckCircle2,
   metric: Gauge,
 } as const;

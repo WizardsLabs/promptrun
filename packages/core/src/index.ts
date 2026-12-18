@@ -65,6 +65,17 @@ export {
 } from "./engine/suite-catalog.js";
 export { stableTestId, runId } from "./engine/ids.js";
 export {
+  getCurrentContext,
+  setCurrentContext,
+  recordAssertion,
+  recordStep,
+  recordAsk,
+  recordToolCall,
+  recordToolResult,
+  recordToolEvents,
+  summarizeAskImages,
+} from "./engine/context.js";
+export {
   emptyMetrics,
   mergeMetrics,
   buildMetrics,

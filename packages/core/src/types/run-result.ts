@@ -70,7 +70,12 @@ export interface TimelineEvent {
     | "log"
     /** Multimodal / ask input recorded by targets (images summarized, not raw base64). */
     | "ask"
+    /** Streaming delta for runner-ui (`index`, `offsetMs`, `delta`, `textLength`). */
     | "stream:chunk"
+    /** Tool invocation (name + arguments) before / without local execution. */
+    | "tool:call"
+    /** Tool execution result (name + arguments + result). */
+    | "tool:result"
     /** Watch mode: suite files changed and the catalog was rediscovered. */
     | "suites:reload";
   suite?: string;
@@ -185,6 +190,8 @@ const TimelineEventSchema = z.object({
     "log",
     "ask",
     "stream:chunk",
+    "tool:call",
+    "tool:result",
     "suites:reload",
   ]),
   suite: z.string().optional(),

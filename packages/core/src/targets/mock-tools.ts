@@ -1,3 +1,7 @@
+import {
+  recordToolCall,
+  recordToolResult,
+} from "../engine/context.js";
 import type { ToolCall } from "../types/run-result.js";
 import type { AgentTool } from "./agent.js";
 
@@ -49,6 +53,7 @@ export async function applyToolResults(
 ): Promise<ToolCall[]> {
   const out: ToolCall[] = [];
   for (const call of calls) {
+    recordToolCall(call);
     const tool = tools.find((t) => t.name === call.name);
     let result: unknown = { error: `unknown tool ${call.name}` };
     if (tool) {
@@ -58,7 +63,9 @@ export async function applyToolResults(
         result = { error: String(e) };
       }
     }
-    out.push({ ...call, result });
+    const captured = { ...call, result };
+    recordToolResult(captured);
+    out.push(captured);
   }
   return out;
 }

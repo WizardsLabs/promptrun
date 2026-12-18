@@ -29,14 +29,34 @@ const refundHappy: TestCaseResult = {
       temperature: 0.2,
       messages: 3,
     }, "running"),
+    step("s2a", "stream", "stream chunk #0", 200, {
+      index: 0,
+      offsetMs: 80,
+      delta: "I've ",
+      textLength: 5,
+    }),
+    step("s2b", "stream", "stream chunk #1", 280, {
+      index: 1,
+      offsetMs: 160,
+      delta: "issued a full refund",
+      textLength: 25,
+    }),
     step("s3", "tool", "lookup_order(#4821)", 890, {
       name: "lookup_order",
-      args: { orderId: "4821" },
+      arguments: { orderId: "4821" },
+    }, "running"),
+    step("s3b", "tool", "lookup_order → result", 920, {
+      name: "lookup_order",
+      arguments: { orderId: "4821" },
       result: { status: "delivered", eligible: true, amountUsd: 48.5 },
     }, "passed"),
     step("s4", "tool", "create_refund(#4821)", 1420, {
       name: "create_refund",
-      args: { orderId: "4821", reason: "damaged" },
+      arguments: { orderId: "4821", reason: "damaged" },
+    }, "running"),
+    step("s4b", "tool", "create_refund → result", 1480, {
+      name: "create_refund",
+      arguments: { orderId: "4821", reason: "damaged" },
       result: { refundId: "rf_19a", amountUsd: 48.5 },
     }, "passed"),
     step("s5", "response", "Assistant confirms refund", 1680, {

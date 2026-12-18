@@ -73,11 +73,25 @@ Use this to jump straight to a failing or flaky test.
 
 ### Case timeline
 
-Step rail for the selected test:
+Step rail for the selected test. The UI adapts the engine `RunResult.timeline` into first-class rail steps:
 
-`input` → `call` → `response` → `tool` → `assertion` → `metric`
+| Engine event | Rail type | When |
+|--------------|-----------|------|
+| `ask` | `input` | Multimodal / recorded ask |
+| `step` | `call` | `step("…")` wrappers |
+| `stream:chunk` | `stream` | Streaming HTTP/provider deltas |
+| `tool:call` | `tool` | Tool invocation (name + arguments) |
+| `tool:result` | `tool` | Tool execution result |
+| `assert` | `assertion` | Expect results |
+| *(synthetic)* | `metric` | Tokens / cost / latency |
 
-Engine timeline events also include `stream:chunk` when a streaming HTTP/provider target is used — one event per delta with `index`, `offsetMs`, `delta`, and cumulative `textLength`. Pair with `toHaveTTFTBelow` / `toStreamMonotonically` in suites (see [`examples/streaming-chat`](../../examples/streaming-chat/)).
+Typical rail order:
+
+`input` → `call` → `stream` → `tool` → `response` → `assertion` → `metric`
+
+**Streaming:** each delta is a `stream:chunk` event (`index`, `offsetMs`, `delta`, `textLength`). Pair with `toHaveTTFTBelow` / `toStreamMonotonically` — see [`examples/streaming-chat`](../../examples/streaming-chat/) (`tests/stream-timeline.llm.ts` asserts chunks on the live timeline).
+
+**Tools:** agent / `mockTools` / HTTP tool execution emit `tool:call` then `tool:result` (name, arguments, result). Offline coverage: [`examples/agent-tools`](../../examples/agent-tools/) (`tests/tool-timeline.llm.ts`).
 
 - **Save as test** — export the case timeline as a stub `.llm.ts` download (see below)  
 - **Back / Forward** along timeline events  
@@ -183,4 +197,5 @@ Unit coverage for the same fixtures: `pnpm --filter @promptrun/runner-ui test` (
 - Filter the suite tree by tag (`smoke`) during triage.  
 - Prefer timeline assertion detail over scrolling HTML reports for soft judge failures.  
 - Poll `http://127.0.0.1:4317/api/health` after `promptrun open` to confirm live engine connectivity before triage.  
-- Keep watch on while editing suites; after the reload flash, re-run the case (or `POST /api/run`) so timelines match the new source.
+- Keep watch on while editing suites; after the reload flash, re-run the case (or `POST /api/run`) so timelines match the new source.  
+- For tool/stream failures, step through `tool` / `stream` rail entries — they mirror engine events, not only the final `TargetResponse`.

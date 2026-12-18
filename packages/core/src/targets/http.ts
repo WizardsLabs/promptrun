@@ -11,7 +11,7 @@ import type {
   ToolCall,
 } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
-import { recordAsk } from "../engine/context.js";
+import { recordAsk, recordToolEvents } from "../engine/context.js";
 import {
   getActiveRecorder,
   recordingKey,
@@ -98,10 +98,15 @@ async function toResponse(
   const { text, contexts, retrieved, toolCalls: rawCalls } = normalizeMapped(
     mapped,
   );
-  const toolCalls =
-    rawCalls?.length && tools?.length
-      ? await applyToolResults(tools, rawCalls)
-      : (rawCalls ?? []);
+  let toolCalls: ToolCall[] = [];
+  if (rawCalls?.length) {
+    if (tools?.length) {
+      toolCalls = await applyToolResults(tools, rawCalls);
+    } else {
+      toolCalls = rawCalls;
+      recordToolEvents(rawCalls);
+    }
+  }
   return {
     text,
     raw,
