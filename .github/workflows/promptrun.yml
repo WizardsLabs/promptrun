@@ -22,6 +22,9 @@ jobs:
       - name: Install
         run: pnpm install
 
+      - name: No silent telemetry / analytics SDKs
+        run: pnpm check:telemetry
+
       - name: Build
         run: pnpm build
 

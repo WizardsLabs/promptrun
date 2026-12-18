@@ -21,6 +21,8 @@
 3. `promptrun run` executes them headlessly (CI-friendly). `promptrun open` starts the engine API and visual runner (Cypress-open parity).
 4. Each step records latency, tokens, and estimated cost. Flaky cases can use `repeat` + `passRate`.
 
+**Privacy:** no silent telemetry or analytics SDKs — see [`docs/guide/privacy.md`](./docs/guide/privacy.md).
+
 ## Docs
 
 Full VitePress documentation lives in [`docs/`](./docs):
