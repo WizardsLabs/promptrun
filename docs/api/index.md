@@ -80,6 +80,7 @@ import type {
   BudgetConfig,
   DefaultsConfig,
   CloudConfig,
+  BaselineConfig,
   ModelPriceConfig,
   ModelPrice,
   PriceTable,
