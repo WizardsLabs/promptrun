@@ -9,6 +9,7 @@ import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { emptyMetrics } from "../engine/metrics.js";
 import { createProviderTarget, type ProviderTargetOptions } from "./provider.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
+import { applyToolResults } from "./mock-tools.js";
 
 export interface AgentTool {
   name: string;
@@ -18,6 +19,7 @@ export interface AgentTool {
 }
 
 export interface AgentTargetOptions extends ProviderTargetOptions {
+  /** Local tools — prefer `mockTools({ name: () => fixed })` for offline suites. */
   tools: AgentTool[];
   maxToolRounds?: number;
 }
@@ -98,21 +100,12 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
         break;
       }
 
-      for (const call of roundCalls) {
-        const tool = opts.tools.find((t) => t.name === call.name);
-        let result: unknown = { error: `unknown tool ${call.name}` };
-        if (tool) {
-          try {
-            result = await tool.execute(call.arguments);
-          } catch (e) {
-            result = { error: String(e) };
-          }
-        }
-        const captured: ToolCall = { ...call, result };
+      const withResults = await applyToolResults(opts.tools, roundCalls);
+      for (const captured of withResults) {
         allToolCalls.push(captured);
         turns.push({
           role: "tool",
-          content: JSON.stringify(result),
+          content: JSON.stringify(captured.result),
           toolCalls: [captured],
         });
       }
