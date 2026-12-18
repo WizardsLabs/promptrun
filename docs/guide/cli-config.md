@@ -9,6 +9,9 @@ promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
               [--trace-file <path>] [--trace-format promptrun|otlp-json]
+promptrun upload <results.json|results-dir>
+                 [--endpoint <url>] [--token <token>]
+                 [--upload-mode results-only|full|none] [--project-id <id>]
 promptrun generate-tests <input.jsonl> -o <out.llm.ts>
                        [--suite <name>] [--style each|tests|jsonl]
                        [--target-name <name>] [--jsonl-path <rel>] [--force]
@@ -59,6 +62,26 @@ Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or 
 Exit codes: `failed` / `error` / baseline regression → `1`; `passed` / `flaky` / `skipped` → `0`.
 
 See [CI — Baseline regression gate](./ci#baseline-regression-gate) and `examples/ci-baseline/`.
+
+### `promptrun upload`
+
+Upload a **saved** RunResult JSON to PromptRun Cloud (or a local mock). Prefer this over raw `curl`.
+
+```bash
+promptrun upload results.json
+promptrun upload .promptrun/results          # uses latest.json
+promptrun upload results.json --endpoint http://127.0.0.1:4320 --token promptrun_dev_token
+```
+
+| Flag | Effect |
+|------|--------|
+| `<file>` | RunResult JSON **or** results directory containing `latest.json` |
+| `--endpoint <url>` | Cloud base URL |
+| `--token <token>` | Bearer token |
+| `--upload-mode` | `results-only` \| `full` \| `none` |
+| `--project-id` | Cloud project id |
+
+Exit `0` on success; `1` on missing/invalid file or HTTP failure. Full guide: [Cloud upload](./cloud-upload). Offline mock: `examples/cloud-upload/`.
 
 ### `promptrun comment-pr`
 
@@ -192,15 +215,17 @@ Unknown model ids warn once and fall back to the `default` rate. Full details: [
 
 ## Cloud upload modes
 
-Upload runs when **any** of these are true:
+Upload a **just-finished** run when **any** of these are true:
 
 - CLI `--record`
 - `cloud.enabled: true`
 - `PROMPTRUN_CLOUD_TOKEN` is set
 
+Upload a **saved** RunResult anytime with `promptrun upload <file>` (prefer this over curl). See [Cloud upload](./cloud-upload).
+
 | Mode | Behavior |
 |------|----------|
-| `none` | Do not upload |
+| `none` | Do not upload (for `run`; `upload` defaults to `results-only` unless you pass `--upload-mode none`) |
 | `results-only` | Upload summary / results (default) |
 | `full` | Upload fuller run payload |
 
@@ -211,9 +236,9 @@ Auth / URL env vars:
 | `PROMPTRUN_CLOUD_TOKEN` | Bearer token (also `NOMBRE_CLOUD_TOKEN` / `cloud.apiKey`) |
 | `PROMPTRUN_CLOUD_URL` | Override `cloud.endpoint` |
 
-Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://github.com/WizardsLabs/promptrun-cloud) service is available.
+Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://github.com/WizardsLabs/promptrun-cloud) service is available. Offline mock: `examples/cloud-upload/`.
 
-`--save-recordings` is **local** VCR caching (replay on hit, record on miss) — distinct from cloud `--record`. Deep dive: [Record & replay](./record-replay.md).
+`--save-recordings` is **local** VCR caching (replay on hit, record on miss) — distinct from cloud `--record` / `upload`. Deep dive: [Record & replay](./record-replay.md).
 
 ## Reporters
 
