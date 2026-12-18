@@ -21,7 +21,7 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `http` | `"http"` | Your app’s HTTP API via `fetch` |
 | `fn` | `"fn"` | In-process deterministic handler |
 | `provider` | `"provider"` | OpenAI-compatible chat completions |
-| `agent` | `"agent"` | Provider + local tool execution rounds |
+| `agent` | `"agent"` | Provider + local tool execution with full multi-turn / tool history |
 
 ### `HttpTargetOptions`
 
@@ -52,7 +52,7 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `model` | `string` | Default `"gpt-4o-mini"` |
 | `apiKey` / `baseUrl` | `string` | OpenAI-compatible |
 | `system` | `string` | Default system message |
-| `mockReply` | `(prompt, history) => string` | Offline / error fallback |
+| `mockReply` | `(prompt, history) => string \| { text, toolCalls? }` | Offline / error fallback; object form drives tool loops |
 
 ### `AgentTargetOptions`
 
@@ -62,6 +62,13 @@ Extends `ProviderTargetOptions` with:
 |-------|------|-------|
 | `tools` | `AgentTool[]` | Required; each has `name`, optional `description` / `parameters`, and `execute` |
 | `maxToolRounds` | `number` | Default `3` |
+
+Behavior:
+
+- Each completion is sent with the **full transcript** (`system` / `user` / `assistant` / `tool` turns), including prior conversation asks and tool results from earlier rounds.
+- When the model returns tool calls, matching `tools[].execute` runs locally; results are appended as `tool` turns and the next round sees them.
+- `startConversation().ask` and `simulateUser` reuse the same growing history.
+- Without an API key (or on HTTP errors), `mockReply` drives the loop offline — return `{ text, toolCalls }` to exercise tools in CI.
 
 ## Shared handle
 
@@ -79,6 +86,8 @@ interface AskOptions {
   temperature?: number;
   maxTokens?: number;
   metadata?: Record<string, unknown>;
+  /** Full chat transcript; when set, used as the provider `messages` body. */
+  messages?: ConversationTurn[];
 }
 
 interface TargetResponse {
@@ -90,6 +99,8 @@ interface TargetResponse {
   latencyMs: number;
 }
 ```
+
+`AskOptions.messages` is advanced: pass a full `ConversationTurn[]` so the provider uses that list instead of building a one-shot `[system?, user(prompt)]` request. `target.agent` sets this internally each round.
 
 ## Conversations
 

@@ -11,8 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # version comes from package.json "packageManager" (avoid dual pin with action-setup)
       - uses: pnpm/action-setup@v4
-        # version from package.json packageManager (pnpm@9.15.0)
 
       - uses: actions/setup-node@v4
         with:
@@ -34,6 +34,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Record/replay example
+        run: pnpm --filter record-replay test
+
       - name: Build runner UI
         run: pnpm build:ui
 
@@ -42,7 +45,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: promptrun-reports
-          path: examples/support-bot/.promptrun/results/
+          path: |
+            examples/support-bot/.promptrun/results/
+            examples/record-replay/.promptrun/results/
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)

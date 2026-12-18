@@ -25,7 +25,7 @@ suite("Echo", () => {
 | `suite(title, fn)` | Groups tests; body is sync and registers children |
 | `suite(title, { tags }, fn)` | Suite-level tags inherited by tests |
 | `test(title, fn)` | Async test body |
-| `test(title, { tags, timeout }, fn)` | Per-test tags / options |
+| `test(title, { tags, timeout, repeat, passRate, judgeVotes }, fn)` | Per-test tags / flaky / judge options |
 | `step(name, fn)` | Named timeline event wrapping work |
 
 ## Tags
@@ -110,7 +110,7 @@ test.each(join(__dirname, "cases.csv"))("from csv", async (row) => {
 
 ## Repeat, passRate, and flaky
 
-Configured under `defaults` (and CLI `--repeat`):
+Set suite-wide under `defaults` (and CLI `--repeat`), or **per test** via options:
 
 ```ts
 export default defineConfig({
@@ -120,6 +120,25 @@ export default defineConfig({
   },
 });
 ```
+
+```ts
+test(
+  "shipping FAQ",
+  { repeat: 5, passRate: 0.6, judgeVotes: 3 },
+  async () => {
+    const response = await bot.ask("When will my order ship?");
+    expect(response).toMention("ship");
+    await expect(response).toSatisfy("Mentions a shipping timeframe");
+  },
+);
+```
+
+| Lever | Scope |
+|-------|--------|
+| `defaults.repeat` / `defaults.passRate` | Every test in the run |
+| `test(title, { repeat, passRate, judgeVotes }, fn)` | That test only |
+| `judge.votes` in config | Default judge majority votes |
+| CLI `--repeat N` | Overrides repeat for **all** tests (including per-test) |
 
 ```bash
 promptrun run --repeat 5
@@ -135,7 +154,11 @@ Aggregation rules:
 
 `flaky` still exits **0** from the CLI — useful for soft gates while you stabilize prompts. Raise `passRate` toward `1` for stricter CI.
 
+`judgeVotes` (or config `judge.votes`) runs the judge multiple times and majority-votes; when `votes > 1`, assertions may include `judgeVotes: boolean[]`.
+
 The visual runner shows a **repetitions** panel when a case has two or more repeats.
+
+Runnable example: [`examples/support-bot/tests/flaky-shipping.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/flaky-shipping.llm.ts).
 
 ## Soft tips for QA authors
 

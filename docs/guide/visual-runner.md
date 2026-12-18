@@ -65,7 +65,7 @@ Useful when budgeting CI spend, spotting judge-heavy suites, or catching runaway
 
 ### Repetitions
 
-When `repetitions.length ≥ 2` (from `defaults.repeat` / `--repeat`), the UI shows side-by-side repeat cards so you can see which iterations failed and why a case was marked **flaky**.
+When `repetitions.length ≥ 2` (from per-test `{ repeat }`, `defaults.repeat`, or `--repeat`), the UI shows side-by-side repeat cards so you can see which iterations failed and why a case was marked **flaky**.
 
 ### Compare page (`/compare`)
 
