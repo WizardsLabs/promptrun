@@ -8,6 +8,8 @@ promptrun run [--tag <tags...>] [--repeat <n>] [--record]
               [--save-recordings] [--reporters <names...>]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
+promptrun comment-pr [--results <path>] [--dry-run] [--out <path>]
+                     [--pr <n>] [--repo owner/name] [--title <text>] [--no-update]
 promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
 ```
 
@@ -39,6 +41,22 @@ Writes `promptrun.config.ts` and `tests/example.llm.ts` if missing. Safe to re-r
 Exit codes: `failed` / `error` / baseline regression → `1`; `passed` / `flaky` / `skipped` → `0`.
 
 See [CI — Baseline regression gate](./ci#baseline-regression-gate) and `examples/ci-baseline/`.
+
+### `promptrun comment-pr`
+
+Formats a sticky Markdown PR comment (pass / fail / flaky / cost) from a saved `RunResult` and posts it with `gh`. Prefer the [PR comment Action](./ci#pr-comment-reporter) in GitHub Actions.
+
+| Flag | Effect |
+|------|--------|
+| `--results <path>` | RunResult JSON file or results directory (`latest.json`) |
+| `--dry-run` | Print the body; do not call GitHub (offline / CI mock) |
+| `--out <path>` | Also write the Markdown body to a file |
+| `--pr <n>` | Pull request number |
+| `--repo owner/name` | Repository override |
+| `--title <text>` | Comment heading (default `PromptRun`) |
+| `--no-update` | Always create a new comment (skip sticky upsert) |
+
+See `examples/pr-comment/` for an offline fixture check.
 
 ### `promptrun open`
 
@@ -172,6 +190,7 @@ Built-in writers (via `@promptrun/reporters`):
 | `json` | `report.json` |
 | `junit` | `junit.xml` |
 | `markdown` | `report.md` |
+| _(PR comment)_ | `formatPrComment` / `promptrun comment-pr` — sticky PR summary (not a file reporter) |
 | `html` | `report.html` |
 
 Register custom reporters with `registerReporter` from `@promptrun/core`.

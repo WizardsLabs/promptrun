@@ -1,0 +1,58 @@
+name: PromptRun PR comment
+description: >
+  Post a sticky Markdown PromptRun summary (pass/fail/flaky/cost) on the
+  pull request using the GitHub CLI. Requires `pull-requests: write`.
+author: WizardsLabs
+branding:
+  icon: comment-discussion
+  color: green
+
+inputs:
+  results-path:
+    description: >
+      Path to a RunResult JSON file, or a results directory containing
+      `latest.json` (relative to the workspace unless absolute).
+    required: false
+    default: ".promptrun/results"
+  working-directory:
+    description: Working directory for resolving relative results-path
+    required: false
+    default: "."
+  dry-run:
+    description: >
+      When `true`, write the comment body to `GITHUB_STEP_SUMMARY` and
+      `comment-body` output without calling the GitHub API (offline / forks).
+    required: false
+    default: "false"
+  title:
+    description: Comment heading (default PromptRun)
+    required: false
+    default: "PromptRun"
+  github-token:
+    description: Token with `pull-requests: write` (defaults to GITHUB_TOKEN)
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  body-path:
+    description: Path to the written Markdown comment body
+    value: ${{ steps.post.outputs.body-path }}
+  action:
+    description: `dry-run`, `created`, or `updated`
+    value: ${{ steps.post.outputs.action }}
+
+runs:
+  using: composite
+  steps:
+    - name: Post PromptRun PR comment
+      id: post
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        PROMPTRUN_RESULTS: ${{ inputs.results-path }}
+        PROMPTRUN_DRY_RUN: ${{ inputs.dry-run }}
+        PROMPTRUN_TITLE: ${{ inputs.title }}
+        PROMPTRUN_ACTION_PATH: ${{ github.action_path }}
+      run: bash "${{ github.action_path }}/run.sh"

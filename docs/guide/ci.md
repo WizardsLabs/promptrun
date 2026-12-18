@@ -154,6 +154,96 @@ Budget (`budget.maxCostUsd`) counts **app + judge**. Prefer `provider: "mock"` o
 
 See [Visual runner](./visual-runner) for the same split in the metrics panel, and [Judge & embeddings](./judge-embeddings) for live vs mock judges.
 
+## PR comment reporter
+
+Post a sticky Markdown summary (pass / fail / flaky / app vs judge cost) on the pull request after a run. Uses the GitHub CLI (`gh`) under the hood — **no PromptRun telemetry**.
+
+### Permissions
+
+The job needs `pull-requests: write` (in addition to the usual `contents: read`):
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+```
+
+### Official Action
+
+Composite action: [`actions/promptrun-pr-comment`](https://github.com/WizardsLabs/promptrun/tree/main/actions/promptrun-pr-comment).
+
+```yaml
+name: PromptRun
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: PromptRun
+        uses: WizardsLabs/promptrun/actions/promptrun@main
+        with:
+          reporters: json junit markdown
+
+      - name: PromptRun PR comment
+        if: github.event_name == 'pull_request'
+        uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@main
+        with:
+          results-path: .promptrun/results
+```
+
+| Input | Default | Description |
+|-------|---------|-------------|
+| `results-path` | `.promptrun/results` | `latest.json` directory or a RunResult JSON file |
+| `working-directory` | `.` | Base directory for relative paths |
+| `dry-run` | `false` | Write the body to the job summary only (no API) |
+| `title` | `PromptRun` | Comment heading |
+| `github-token` | `${{ github.token }}` | Token with `pull-requests: write` |
+
+On re-runs the Action **updates** the existing sticky comment (HTML marker `<!-- promptrun-report -->`) instead of spamming new ones.
+
+### CLI (`gh`)
+
+```bash
+# After promptrun run wrote .promptrun/results/latest.json:
+promptrun comment-pr --results .promptrun/results
+
+# Offline preview (no GitHub call):
+promptrun comment-pr --results .promptrun/results --dry-run --out comment.md
+```
+
+| Flag | Effect |
+|------|--------|
+| `--results <path>` | RunResult JSON or results dir (`latest.json`) |
+| `--dry-run` | Print body; do not call GitHub |
+| `--out <path>` | Also write the Markdown file |
+| `--pr <n>` | PR number (auto-detected in Actions / `gh pr view`) |
+| `--repo owner/name` | Override repository |
+| `--no-update` | Always create a new comment |
+
+### Offline example (CI)
+
+[`examples/pr-comment`](https://github.com/WizardsLabs/promptrun/tree/main/examples/pr-comment) formats a fixture RunResult and exercises `comment-pr --dry-run` with no network:
+
+```bash
+pnpm --filter pr-comment test
+```
+
+For forks or jobs without write permission, set `dry-run: true` on the Action.
+
 ## Baseline regression gate
 
 Fail CI when the current run is worse than a saved `RunResult` — lower pass rate or higher spend (app + judge cost). Offline and local; no cloud required.
@@ -205,6 +295,7 @@ In a workflow:
 | Budget | Set `budget.maxCostUsd` when using paid models (covers app + judge) |
 | Cost reports | Upload `markdown`/`html` artifacts; read App vs Judge before raising limits |
 | Baseline | Commit a known-good RunResult; gate PRs with `--baseline` |
+| PR comments | Grant `pull-requests: write`; use `promptrun-pr-comment` (or `--dry-run` on forks) |
 | Tags | `promptrun run --tag smoke` on every PR; full suite on main |
 | Reports | Keep `junit` for GitHub / Jenkins test reporting |
 | Cloud | Gate `--record` on `PROMPTRUN_CLOUD_TOKEN` so forks don’t fail |

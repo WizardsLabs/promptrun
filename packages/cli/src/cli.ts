@@ -2,6 +2,7 @@ import { Command } from "commander";
 import { initCommand } from "./commands/init.js";
 import { runCommand } from "./commands/run.js";
 import { openCommand } from "./commands/open.js";
+import { commentPrCommand } from "./commands/comment-pr.js";
 
 export async function runCli(argv: string[]): Promise<void> {
   const program = new Command();
@@ -84,6 +85,55 @@ export async function runCli(argv: string[]): Promise<void> {
         openBrowser: opts.browser,
       });
       await new Promise(() => {});
+    });
+
+  program
+    .command("comment-pr")
+    .description(
+      "Post a Markdown pass/fail/flaky/cost summary as a sticky GitHub PR comment (via gh)",
+    )
+    .option(
+      "--results <path>",
+      "RunResult JSON file or results directory (uses latest.json)",
+      ".promptrun/results",
+    )
+    .option("--dry-run", "Print the comment body; do not call GitHub")
+    .option("--out <path>", "Also write the Markdown body to a file")
+    .option("--pr <n>", "Pull request number", (v) => parseInt(v, 10))
+    .option("--repo <owner/name>", "GitHub repository (default: current / GITHUB_REPOSITORY)")
+    .option("--title <text>", "Comment heading (default: PromptRun)")
+    .option("--no-update", "Always create a new comment (skip sticky upsert)")
+    .action(async (opts: {
+      results?: string;
+      dryRun?: boolean;
+      out?: string;
+      pr?: number;
+      repo?: string;
+      title?: string;
+      update?: boolean;
+    }) => {
+      try {
+        const res = await commentPrCommand({
+          results: opts.results,
+          dryRun: opts.dryRun,
+          out: opts.out,
+          pr: opts.pr,
+          repo: opts.repo,
+          title: opts.title,
+          noUpdate: opts.update === false,
+        });
+        if (!opts.dryRun) {
+          console.error(
+            `PromptRun: PR #${res.pr} comment ${res.action}` +
+              (res.commentId ? ` (${res.commentId})` : ""),
+          );
+        }
+      } catch (err) {
+        console.error(
+          err instanceof Error ? err.message : String(err),
+        );
+        process.exitCode = 1;
+      }
     });
 
   await program.parseAsync(argv);

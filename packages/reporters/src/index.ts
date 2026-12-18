@@ -16,6 +16,11 @@ export {
   summaryJudgeCostUsd,
   summaryCombinedCostUsd,
 } from "./cost.js";
+export {
+  formatPrComment,
+  PR_COMMENT_MARKER,
+  type FormatPrCommentOptions,
+} from "./pr-comment.js";
 
 export type ReporterName = "junit" | "json" | "markdown" | "html";
 

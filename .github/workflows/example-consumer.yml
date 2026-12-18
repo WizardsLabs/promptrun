@@ -2,12 +2,18 @@
 # PromptRun composite action after installing/building dependencies.
 # In a real consumer repo, skip the monorepo build and keep PromptRun
 # as a normal dependency (or pass `version` to the action to install it).
+# PR comment step uses dry-run so forks / missing write perms still pass;
+# flip dry-run to false when you grant pull-requests: write.
 name: Example consumer (PromptRun Action)
 
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   promptrun:
@@ -37,6 +43,14 @@ jobs:
           working-directory: examples/support-bot
           reporters: json junit markdown html
           artifact-name: example-consumer-promptrun-reports
+
+      - name: PR comment (dry-run — copy path for consumers)
+        if: always()
+        uses: ./actions/promptrun-pr-comment
+        with:
+          working-directory: examples/support-bot
+          results-path: .promptrun/results
+          dry-run: "true"
 
       - name: Show Action outputs
         if: always()
