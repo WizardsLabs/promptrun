@@ -89,4 +89,33 @@ describe("expect assertions", () => {
       0.9,
     );
   });
+
+  it("toHaveTTFTBelow / toStreamMonotonically", () => {
+    const r = resp("Hello world", {
+      ttftMs: 12,
+      streamChunks: [
+        { index: 0, delta: "Hello", text: "Hello", offsetMs: 12 },
+        { index: 1, delta: " world", text: "Hello world", offsetMs: 20 },
+      ],
+    });
+    expect(r).toHaveTTFTBelow(50);
+    expect(r).toStreamMonotonically();
+    vitestExpect(() => expect(r).toHaveTTFTBelow(5)).toThrow(AssertionError);
+    vitestExpect(() =>
+      expect(resp("x")).toHaveTTFTBelow(10),
+    ).toThrow(AssertionError);
+  });
+
+  it("toStreamMonotonically rejects broken prefixes", () => {
+    const broken = resp("ab", {
+      ttftMs: 1,
+      streamChunks: [
+        { index: 0, delta: "a", text: "a", offsetMs: 1 },
+        { index: 1, delta: "b", text: "xb", offsetMs: 2 },
+      ],
+    });
+    vitestExpect(() => expect(broken).toStreamMonotonically()).toThrow(
+      AssertionError,
+    );
+  });
 });

@@ -12,6 +12,17 @@ export interface AskOptions {
   metadata?: Record<string, unknown>;
 }
 
+/** One delta from an SSE/NDJSON stream. */
+export interface StreamChunk {
+  index: number;
+  /** Text appended in this chunk */
+  delta: string;
+  /** Full assistant text after this chunk */
+  text: string;
+  /** Milliseconds from request start when this chunk arrived */
+  offsetMs: number;
+}
+
 export interface TargetResponse {
   text: string;
   raw?: unknown;
@@ -20,6 +31,10 @@ export interface TargetResponse {
   turns: ConversationTurn[];
   /** Wall-clock latency for this ask */
   latencyMs: number;
+  /** Time to first token (streaming targets only) */
+  ttftMs?: number;
+  /** Ordered stream chunks (streaming targets only) */
+  streamChunks?: StreamChunk[];
 }
 
 export interface SimulateUserOptions {

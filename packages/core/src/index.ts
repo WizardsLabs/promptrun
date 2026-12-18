@@ -8,6 +8,19 @@ export {
   createFnTarget,
   createProviderTarget,
   createAgentTarget,
+  consumeTextStream,
+  defaultExtractDelta,
+  inferStreamFormat,
+  synthesizeStreamChunks,
+} from "./targets/index.js";
+export type {
+  HttpTargetOptions,
+  FnTargetOptions,
+  ProviderTargetOptions,
+  AgentTargetOptions,
+  StreamFormat,
+  ConsumeStreamOptions,
+  ConsumedStream,
 } from "./targets/index.js";
 export { defineConfig, DEFAULT_CONFIG } from "./config/define-config.js";
 export { loadConfig } from "./config/load-config.js";
@@ -74,4 +87,5 @@ export type {
   AskOptions,
   ConversationHandle,
   SimulateUserOptions,
+  StreamChunk,
 } from "./types/target.js";

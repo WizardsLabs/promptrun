@@ -39,7 +39,15 @@ export interface AssertionResult {
 
 export interface TimelineEvent {
   ts: number;
-  type: "suite:start" | "suite:end" | "test:start" | "test:end" | "step" | "assert" | "log";
+  type:
+    | "suite:start"
+    | "suite:end"
+    | "test:start"
+    | "test:end"
+    | "step"
+    | "assert"
+    | "log"
+    | "stream:chunk";
   suite?: string;
   testId?: string;
   testTitle?: string;
@@ -138,6 +146,7 @@ const TimelineEventSchema = z.object({
     "step",
     "assert",
     "log",
+    "stream:chunk",
   ]),
   suite: z.string().optional(),
   testId: z.string().optional(),

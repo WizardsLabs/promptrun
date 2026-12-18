@@ -8,6 +8,7 @@ import type {
 import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics, estimateTokens } from "../engine/metrics.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
+import { consumeTextStream, synthesizeStreamChunks } from "./stream.js";
 
 export interface ProviderTargetOptions {
   name?: string;
@@ -17,6 +18,8 @@ export interface ProviderTargetOptions {
   system?: string;
   /** Offline mock when no key / fetch fails */
   mockReply?: (prompt: string, history: ConversationTurn[]) => string;
+  /** Request OpenAI-compatible SSE streaming (`stream: true`) */
+  stream?: boolean;
 }
 
 function mockDefault(prompt: string): string {
@@ -32,11 +35,49 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
   const model = opts.model ?? "gpt-4o-mini";
   const baseUrl = opts.baseUrl ?? "https://api.openai.com/v1";
 
+  function mockResponse(
+    messages: ConversationTurn[],
+    started: number,
+    recorder: ReturnType<typeof getActiveRecorder>,
+    key: string,
+  ): TargetResponse {
+    const text = (opts.mockReply ?? ((p) => mockDefault(p)))(
+      messages.filter((m) => m.role === "user").at(-1)?.content ?? "",
+      messages,
+    );
+    const latencyMs = Date.now() - started;
+    const streamed = opts.stream
+      ? synthesizeStreamChunks(text, started)
+      : undefined;
+    const payload = {
+      text,
+      toolCalls: [] as ToolCall[],
+      mock: true,
+      stream: Boolean(opts.stream),
+    };
+    recorder?.put(key, messages, payload);
+    return {
+      text,
+      raw: payload,
+      latencyMs,
+      toolCalls: [],
+      turns: messages.concat([{ role: "assistant", content: text, latencyMs }]),
+      metrics: buildMetrics({
+        latencyMs,
+        prompt: messages.map((m) => m.content).join("\n"),
+        completion: text,
+        model: "mock",
+      }),
+      ttftMs: streamed?.ttftMs,
+      streamChunks: streamed?.chunks,
+    };
+  }
+
   async function chat(
     messages: ConversationTurn[],
     options?: AskOptions,
   ): Promise<TargetResponse> {
-    const key = recordingKey({ model, messages, options });
+    const key = recordingKey({ model, messages, options, stream: opts.stream });
     const recorder = getActiveRecorder();
     const cached = recorder?.get(key);
     if (cached && typeof cached.response === "object" && cached.response) {
@@ -45,6 +86,9 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
         toolCalls?: ToolCall[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
+      const streamed = opts.stream
+        ? synthesizeStreamChunks(r.text, Date.now())
+        : undefined;
       return {
         text: r.text,
         raw: cached.response,
@@ -61,6 +105,8 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
           promptTokens: r.usage?.prompt_tokens,
           completionTokens: r.usage?.completion_tokens,
         }),
+        ttftMs: streamed?.ttftMs ?? (opts.stream ? 1 : undefined),
+        streamChunks: streamed?.chunks,
       };
     }
 
@@ -68,26 +114,7 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
     const started = Date.now();
 
     if (!apiKey) {
-      const text = (opts.mockReply ?? ((p) => mockDefault(p)))(
-        messages.filter((m) => m.role === "user").at(-1)?.content ?? "",
-        messages,
-      );
-      const latencyMs = Date.now() - started;
-      const payload = { text, toolCalls: [] as ToolCall[], mock: true };
-      recorder?.put(key, messages, payload);
-      return {
-        text,
-        raw: payload,
-        latencyMs,
-        toolCalls: [],
-        turns: messages.concat([{ role: "assistant", content: text, latencyMs }]),
-        metrics: buildMetrics({
-          latencyMs,
-          prompt: messages.map((m) => m.content).join("\n"),
-          completion: text,
-          model: "mock",
-        }),
-      };
+      return mockResponse(messages, started, recorder, key);
     }
 
     const openAiMessages = messages.map((m) => ({
@@ -100,6 +127,7 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
       messages: openAiMessages,
       temperature: options?.temperature ?? 0,
       max_tokens: options?.maxTokens,
+      stream: Boolean(opts.stream),
     };
     if (options?.tools?.length) {
       body.tools = options.tools.map((t) => ({
@@ -118,11 +146,50 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          ...(opts.stream ? { Accept: "text/event-stream" } : {}),
         },
         body: JSON.stringify(body),
       });
-      const latencyMs = Date.now() - started;
       if (!res.ok) throw new Error(`provider HTTP ${res.status}`);
+
+      if (opts.stream) {
+        const streamed = await consumeTextStream(res, {
+          format: "sse",
+          startedAt: started,
+        });
+        const latencyMs = Date.now() - started;
+        const text = streamed.text;
+        const payload = {
+          text,
+          toolCalls: [] as ToolCall[],
+          stream: true,
+          events: streamed.rawEvents,
+        };
+        recorder?.put(key, messages, payload);
+        return {
+          text,
+          raw: payload,
+          latencyMs,
+          toolCalls: [],
+          turns: messages.concat([
+            { role: "assistant", content: text, latencyMs },
+          ]),
+          metrics: buildMetrics({
+            latencyMs,
+            prompt: messages.map((m) => m.content).join("\n"),
+            completion: text,
+            model,
+            promptTokens: estimateTokens(
+              messages.map((m) => m.content).join("\n"),
+            ),
+            completionTokens: estimateTokens(text),
+          }),
+          ttftMs: streamed.ttftMs,
+          streamChunks: streamed.chunks,
+        };
+      }
+
+      const latencyMs = Date.now() - started;
       const data = (await res.json()) as {
         choices?: Array<{
           message?: {
@@ -172,23 +239,7 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
         }),
       };
     } catch {
-      const text = (opts.mockReply ?? ((p) => mockDefault(p)))(
-        messages.filter((m) => m.role === "user").at(-1)?.content ?? "",
-        messages,
-      );
-      const latencyMs = Date.now() - started;
-      return {
-        text,
-        latencyMs,
-        toolCalls: [],
-        turns: messages.concat([{ role: "assistant", content: text, latencyMs }]),
-        metrics: buildMetrics({
-          latencyMs,
-          prompt: messages.map((m) => m.content).join("\n"),
-          completion: text,
-          model: "mock",
-        }),
-      };
+      return mockResponse(messages, started, recorder, key);
     }
   }
 

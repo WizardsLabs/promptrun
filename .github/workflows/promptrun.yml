@@ -32,6 +32,9 @@ jobs:
       - name: Example suite
         run: pnpm --filter support-bot test
 
+      - name: Streaming example
+        run: pnpm --filter streaming-chat test
+
       - name: Build runner UI
         run: pnpm build:ui
 

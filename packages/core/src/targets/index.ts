@@ -5,6 +5,15 @@ import { createAgentTarget, type AgentTargetOptions } from "./agent.js";
 import type { TargetHandle } from "../types/target.js";
 
 export type { HttpTargetOptions, FnTargetOptions, ProviderTargetOptions, AgentTargetOptions };
+export {
+  consumeTextStream,
+  defaultExtractDelta,
+  inferStreamFormat,
+  synthesizeStreamChunks,
+  type StreamFormat,
+  type ConsumeStreamOptions,
+  type ConsumedStream,
+} from "./stream.js";
 
 export const target = {
   http(opts: HttpTargetOptions): TargetHandle {

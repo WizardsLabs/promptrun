@@ -40,6 +40,8 @@ Shape (simplified):
 }
 ```
 
+`TimelineEvent.type` includes suite/test lifecycle, `step`, `assert`, `log`, and `stream:chunk` (emitted per streaming delta with `index` / `offsetMs` / `delta`).
+
 Each `TestResult` includes `assertions`, `metrics`, optional `turns`, `passRate`, and `repeats`.
 
 ## Reporters
