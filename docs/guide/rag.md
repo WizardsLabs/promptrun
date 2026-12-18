@@ -1,6 +1,6 @@
 # RAG testing
 
-PromptRun treats retrieval as part of the **response**, not a separate cloud metric pack. Attach retrieved passages on `TargetResponse`, then assert with **deterministic** checks first; use a judge only when you need semantic faithfulness.
+PromptRun treats retrieval as part of the **response**, not a separate cloud metric pack. Attach retrieved passages on `TargetResponse`, then assert with **deterministic** checks first; use named judge metrics only when you need semantic faithfulness / precision / recall.
 
 ## Attach contexts on the response
 
@@ -76,12 +76,47 @@ await expect(response).toBeGroundedIn(response.contexts!.join("\n"));
 
 Both deterministic asserts **fail** if the response has no contexts and you did not pass an override list — that surfaces a missing retriever wiring early.
 
+## Named judge RAG metrics
+
+Ragas-style triad as **one judge call each** (not statement-level multi-call loops):
+
+| Assertion | Inputs | What it checks | Judge calls |
+|-----------|--------|----------------|-------------|
+| `toBeFaithful(threshold?, contexts?)` | answer + contexts | Claims in the answer are supported by retrieved context | **1** |
+| `toHaveContextPrecision(query, threshold?, contexts?)` | query + contexts | Retrieved passages are relevant to the query | **1** |
+| `toHaveContextRecall(reference, threshold?, contexts?)` | reference + contexts | Contexts contain info needed for the reference answer | **1** |
+
+Default threshold is `0.5`. Contexts come from `response.contexts` / `response.retrieved`, or an explicit override list. Missing contexts fail the assert (same as deterministic RAG checks).
+
+```ts
+const query = "Can I get a refund?";
+const response = await rag.ask(query);
+
+await expect(response).toBeFaithful(0.5);
+await expect(response).toHaveContextPrecision(query, 0.5);
+await expect(response).toHaveContextRecall(
+  "Refunds are available within thirty days with a receipt.",
+  0.5,
+);
+```
+
+### Judge cost callout
+
+| Mode | Cost |
+|------|------|
+| `judge.provider: "mock"` | **$0** — deterministic offline; use in PR CI |
+| Live OpenAI / Anthropic / Ollama | Each named metric ≈ **1** completion; billed into `judgeCostUsd` (separate from app `costUsd`) |
+
+Prefer deterministic asserts for PR smoke. Cap live spend with `budget.maxCostUsd`. `votes > 1` multiplies judge calls (majority vote) — keep `votes: 1` unless calibrating flaky judges.
+
+Unlike Ragas defaults (claim decomposition + per-statement scoring), PromptRun keeps **one call per metric** so bake-offs stay cheaper and CI stays predictable.
+
 ## Runnable example
 
-See [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq): keyword stub retriever, offline suite, no live embeddings.
+See [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq): keyword stub retriever, deterministic asserts, and **mock-judge** faithfulness / precision / recall suites (no live LLM).
 
 ```bash
 pnpm --filter rag-faq test
 ```
 
-Judge-named metrics (`toBeFaithful`, context precision/recall) are a follow-on; keep CI on the deterministic path above.
+Optional live nightly: set `OPENAI_API_KEY` (or Anthropic) and `judge.provider` in config; leave PR CI on mock.

@@ -171,4 +171,39 @@ describe("expect assertions", () => {
       AssertionError,
     );
   });
+
+  it("toBeFaithful uses mock judge offline with contexts", async () => {
+    const policy =
+      "Refunds are available within thirty days of purchase for unused items with a receipt.";
+    const r = resp(
+      "You may request a refund within thirty days for unused items with a receipt.",
+      { contexts: [policy] },
+    );
+    await expect(r).toBeFaithful(0.5);
+    await vitestExpect(expect(resp("hello")).toBeFaithful()).rejects.toThrow(
+      AssertionError,
+    );
+  });
+
+  it("toHaveContextPrecision / toHaveContextRecall use mock judge offline", async () => {
+    const contexts = [
+      "Standard shipping takes three business days after payment clears.",
+      "Express shipping arrives next business day.",
+    ];
+    const r = resp("Shipping takes three business days.", { contexts });
+    await expect(r).toHaveContextPrecision(
+      "How long does standard shipping take?",
+      0.5,
+    );
+    await expect(r).toHaveContextRecall(
+      "Standard shipping takes three business days after payment clears.",
+      0.5,
+    );
+    await vitestExpect(
+      expect(resp("x")).toHaveContextPrecision("shipping"),
+    ).rejects.toThrow(AssertionError);
+    await vitestExpect(
+      expect(resp("x")).toHaveContextRecall("shipping"),
+    ).rejects.toThrow(AssertionError);
+  });
 });

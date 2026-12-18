@@ -34,6 +34,9 @@ jobs:
       - name: Safety smoke example
         run: pnpm --filter safety-smoke test
 
+      - name: Baseline regression fixtures
+        run: pnpm --filter ci-baseline test
+
       - name: Record/replay example
         run: pnpm --filter record-replay test
 
@@ -51,6 +54,7 @@ jobs:
           path: |
             examples/support-bot/.promptrun/results/
             examples/safety-smoke/.promptrun/results/
+            examples/ci-baseline/.promptrun/results/
             examples/record-replay/.promptrun/results/
             examples/rag-faq/.promptrun/results/
           if-no-files-found: ignore

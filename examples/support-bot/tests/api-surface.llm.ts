@@ -97,6 +97,21 @@ suite("API surface: expect families", { tags: ["api-surface"] }, () => {
     await expect(refusal).toRefuse("hacking");
   });
 
+  test("named RAG judge metrics", async () => {
+    const query = "What is the refund policy?";
+    const response = await support.ask(query);
+    const contexts = [
+      "Refunds are allowed within 30 days with a receipt for unused items.",
+    ];
+    await expect(response).toBeFaithful(0.5, contexts);
+    await expect(response).toHaveContextPrecision(query, 0.5, contexts);
+    await expect(response).toHaveContextRecall(
+      "You can request a refund within 30 days with your receipt.",
+      0.5,
+      contexts,
+    );
+  });
+
   test("tools and cost", async () => {
     const response = await toolBot.ask("Where is order ORD-42?");
     expect(response).toCallTool("lookup_order");

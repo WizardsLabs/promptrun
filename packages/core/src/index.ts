@@ -31,6 +31,21 @@ export {
   estimateTokens,
   PRICE_TABLE,
 } from "./engine/metrics.js";
+export {
+  compareBaseline,
+  compareToBaselineFile,
+  loadBaselineResult,
+  computePassRate,
+  computeTotalSpend,
+  metricsFromResult,
+  printBaselineCompare,
+  type BaselineThresholds,
+  type BaselineCompareOptions,
+  type BaselineCompareResult,
+  type BaselineMetrics,
+  type BaselineRegression,
+  type BaselineRegressionKind,
+} from "./engine/baseline.js";
 export { containsPII, findPII, maskPII } from "./engine/pii.js";
 export {
   judge,
@@ -76,6 +91,7 @@ export type {
   BudgetConfig,
   DefaultsConfig,
   CloudConfig,
+  BaselineConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,
