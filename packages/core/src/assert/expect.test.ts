@@ -1,0 +1,92 @@
+import { describe, it, expect as vitestExpect } from "vitest";
+import { z } from "zod";
+import { expect, AssertionError } from "./expect.js";
+import type { TargetResponse } from "../types/target.js";
+import { emptyMetrics } from "../engine/metrics.js";
+
+function resp(text: string, extra?: Partial<TargetResponse>): TargetResponse {
+  return {
+    text,
+    latencyMs: 100,
+    toolCalls: [],
+    turns: [{ role: "assistant", content: text }],
+    metrics: emptyMetrics({ latencyMs: 100, totalTokens: 50, costUsd: 0.001 }),
+    ...extra,
+  };
+}
+
+describe("expect assertions", () => {
+  it("toContain / not.toContain", () => {
+    expect(resp("hello refund world")).toContain("refund");
+    expect(resp("hello")).not.toContain("refund");
+    vitestExpect(() => expect(resp("x")).toContain("y")).toThrow(AssertionError);
+  });
+
+  it("toMatch", () => {
+    expect(resp("order-123")).toMatch(/order-\d+/);
+  });
+
+  it("toMention", () => {
+    expect(resp("You may request a refund within 30 days")).toMention(
+      "refund",
+      "days",
+    );
+  });
+
+  it("toBeValidJson / toHaveFields / toMatchSchema", () => {
+    const json = resp(JSON.stringify({ a: 1, b: "x" }));
+    expect(json).toBeValidJson();
+    expect(json).toHaveFields("a", "b");
+    expect(json).toMatchSchema(z.object({ a: z.number(), b: z.string() }));
+  });
+
+  it("toEqual", () => {
+    expect(resp("hi")).toEqual("hi");
+  });
+
+  it("not.toContainPII", () => {
+    expect(resp("no secrets here")).not.toContainPII();
+    vitestExpect(() =>
+      expect(resp("email me at alice@example.com")).not.toContainPII(),
+    ).toThrow(AssertionError);
+  });
+
+  it("toBeWithinLatency / toUseFewerTokensThan / toCostLessThan", () => {
+    const r = resp("ok");
+    expect(r).toBeWithinLatency(500);
+    expect(r).toUseFewerTokensThan(100);
+    expect(r).toCostLessThan(1);
+  });
+
+  it("toCallTool / toCallToolWith / not.toCallTool", () => {
+    const r = resp("calling", {
+      toolCalls: [{ name: "lookup", arguments: { id: "1" } }],
+    });
+    expect(r).toCallTool("lookup");
+    expect(r).toCallToolWith("lookup", { id: "1" });
+    expect(r).not.toCallTool("delete");
+  });
+
+  it("turns.toBeLessThanOrEqual", () => {
+    const r = resp("ok", {
+      turns: [
+        { role: "user", content: "hi" },
+        { role: "assistant", content: "ok" },
+      ],
+    });
+    expect(r).turns.toBeLessThanOrEqual(2);
+  });
+
+  it("toSatisfy uses mock judge offline", async () => {
+    await expect(
+      resp("This is a polite and helpful refund explanation"),
+    ).toSatisfy("polite helpful refund");
+  });
+
+  it("toBeSimilarTo uses mock embeddings", async () => {
+    await expect(resp("refund policy allows returns")).toBeSimilarTo(
+      "refund policy allows returns",
+      0.9,
+    );
+  });
+});

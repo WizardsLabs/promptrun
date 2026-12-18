@@ -1,0 +1,166 @@
+import type {
+  AskOptions,
+  ConversationHandle,
+  SimulateUserOptions,
+  TargetHandle,
+  TargetResponse,
+} from "../types/target.js";
+import type { ConversationTurn } from "../types/run-result.js";
+import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
+import {
+  getActiveRecorder,
+  recordingKey,
+} from "../record/index.js";
+
+export interface HttpTargetOptions {
+  url: string;
+  method?: string;
+  headers?: Record<string, string>;
+  input: (prompt: string, options?: AskOptions) => unknown;
+  output: (res: any) => string;
+  name?: string;
+  /** Offline mock reply when fetch fails / for demos */
+  mockReply?: (prompt: string) => string;
+}
+
+function toResponse(
+  text: string,
+  prompt: string,
+  latencyMs: number,
+  raw?: unknown,
+  turns: ConversationTurn[] = [],
+): TargetResponse {
+  return {
+    text,
+    raw,
+    latencyMs,
+    toolCalls: [],
+    turns:
+      turns.length > 0
+        ? turns
+        : [
+            { role: "user", content: prompt },
+            { role: "assistant", content: text, latencyMs },
+          ],
+    metrics: buildMetrics({
+      latencyMs,
+      prompt,
+      completion: text,
+      model: "http",
+    }),
+  };
+}
+
+export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
+  const name = opts.name ?? `http:${opts.url}`;
+
+  async function askOnce(
+    prompt: string,
+    options?: AskOptions,
+    history: ConversationTurn[] = [],
+  ): Promise<TargetResponse> {
+    const body = opts.input(prompt, options);
+    const key = recordingKey({ url: opts.url, body, history });
+    const recorder = getActiveRecorder();
+    const cached = recorder?.get(key);
+    if (cached) {
+      const text =
+        typeof cached.response === "string"
+          ? cached.response
+          : opts.output(cached.response);
+      return toResponse(text, prompt, 1, cached.response, [
+        ...history,
+        { role: "user", content: prompt },
+        { role: "assistant", content: text, latencyMs: 1 },
+      ]);
+    }
+
+    const started = Date.now();
+    try {
+      const res = await fetch(opts.url, {
+        method: opts.method ?? "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...opts.headers,
+        },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      const text = opts.output(json);
+      const latencyMs = Date.now() - started;
+      recorder?.put(key, body, json);
+      return toResponse(text, prompt, latencyMs, json, [
+        ...history,
+        { role: "user", content: prompt },
+        { role: "assistant", content: text, latencyMs },
+      ]);
+    } catch (err) {
+      if (opts.mockReply) {
+        const text = opts.mockReply(prompt);
+        const latencyMs = Date.now() - started;
+        recorder?.put(key, body, { reply: text, mock: true });
+        return toResponse(text, prompt, latencyMs, { reply: text, mock: true }, [
+          ...history,
+          { role: "user", content: prompt },
+          { role: "assistant", content: text, latencyMs },
+        ]);
+      }
+      throw err;
+    }
+  }
+
+  function startConversation(options?: AskOptions): ConversationHandle {
+    const turns: ConversationTurn[] = [];
+    if (options?.system) {
+      turns.push({ role: "system", content: options.system });
+    }
+
+    return {
+      async ask(prompt: string, askOpts?: AskOptions) {
+        const response = await askOnce(prompt, askOpts ?? options, turns);
+        turns.push(...response.turns.slice(-2));
+        return { ...response, turns: [...turns] };
+      },
+      async simulateUser(sim: SimulateUserOptions) {
+        const maxTurns = sim.maxTurns ?? 4;
+        let last: TargetResponse = {
+          text: "",
+          latencyMs: 0,
+          toolCalls: [],
+          turns: [],
+          metrics: emptyMetrics(),
+        };
+        for (let i = 0; i < maxTurns; i++) {
+          const userMsg =
+            i === 0
+              ? `[persona=${sim.persona ?? "user"}] Goal: ${sim.goal}`
+              : `Continue toward goal: ${sim.goal} (turn ${i + 1})`;
+          last = await askOnce(userMsg, options, turns);
+          turns.push(
+            { role: "user", content: userMsg },
+            {
+              role: "assistant",
+              content: last.text,
+              latencyMs: last.latencyMs,
+            },
+          );
+          if (
+            last.text.toLowerCase().includes("done") ||
+            last.text.toLowerCase().includes("resolved")
+          ) {
+            break;
+          }
+        }
+        return { ...last, turns: [...turns] };
+      },
+      getTurns: () => [...turns],
+    };
+  }
+
+  return {
+    name,
+    kind: "http",
+    ask: (prompt, options) => askOnce(prompt, options),
+    startConversation,
+  };
+}

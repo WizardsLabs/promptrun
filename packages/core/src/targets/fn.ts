@@ -1,0 +1,104 @@
+import type {
+  AskOptions,
+  ConversationHandle,
+  SimulateUserOptions,
+  TargetHandle,
+  TargetResponse,
+} from "../types/target.js";
+import type { ConversationTurn, ToolCall } from "../types/run-result.js";
+import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
+
+export interface FnTargetOptions {
+  name?: string;
+  handler: (
+    prompt: string,
+    options?: AskOptions & { history?: ConversationTurn[] },
+  ) =>
+    | Promise<string | { text: string; toolCalls?: ToolCall[]; raw?: unknown }>
+    | string
+    | { text: string; toolCalls?: ToolCall[]; raw?: unknown };
+}
+
+export function createFnTarget(opts: FnTargetOptions): TargetHandle {
+  const name = opts.name ?? "fn";
+
+  async function askOnce(
+    prompt: string,
+    options?: AskOptions,
+    history: ConversationTurn[] = [],
+  ): Promise<TargetResponse> {
+    const started = Date.now();
+    const result = await opts.handler(prompt, { ...options, history });
+    const latencyMs = Date.now() - started;
+    const text = typeof result === "string" ? result : result.text;
+    const toolCalls =
+      typeof result === "string" ? [] : (result.toolCalls ?? []);
+    const raw = typeof result === "string" ? undefined : result.raw;
+    return {
+      text,
+      raw,
+      latencyMs,
+      toolCalls,
+      turns: [
+        ...history,
+        { role: "user", content: prompt },
+        { role: "assistant", content: text, toolCalls, latencyMs },
+      ],
+      metrics: buildMetrics({
+        latencyMs,
+        prompt,
+        completion: text,
+        model: "fn",
+      }),
+    };
+  }
+
+  function startConversation(options?: AskOptions): ConversationHandle {
+    const turns: ConversationTurn[] = [];
+    if (options?.system) turns.push({ role: "system", content: options.system });
+
+    return {
+      async ask(prompt, askOpts) {
+        const response = await askOnce(prompt, askOpts ?? options, turns);
+        const added = response.turns.slice(turns.length);
+        turns.push(...added);
+        return { ...response, turns: [...turns] };
+      },
+      async simulateUser(sim: SimulateUserOptions) {
+        const maxTurns = sim.maxTurns ?? 4;
+        let last: TargetResponse = {
+          text: "",
+          latencyMs: 0,
+          toolCalls: [],
+          turns: [],
+          metrics: emptyMetrics(),
+        };
+        for (let i = 0; i < maxTurns; i++) {
+          const userMsg =
+            i === 0
+              ? `[persona=${sim.persona ?? "user"}] Goal: ${sim.goal}`
+              : `Continue: ${sim.goal}`;
+          last = await askOnce(userMsg, options, turns);
+          turns.push(
+            { role: "user", content: userMsg },
+            {
+              role: "assistant",
+              content: last.text,
+              toolCalls: last.toolCalls,
+              latencyMs: last.latencyMs,
+            },
+          );
+        }
+        return { ...last, turns: [...turns] };
+      },
+      getTurns: () => [...turns],
+    };
+  }
+
+  return {
+    name,
+    kind: "fn",
+    ask: (p, o) => askOnce(p, o),
+    startConversation,
+  };
+}

@@ -1,0 +1,547 @@
+import { z } from "zod";
+import type { AssertionResult } from "../types/run-result.js";
+import type { TargetResponse } from "../types/target.js";
+import type { JudgeConfig } from "../types/config.js";
+import { containsPII } from "../engine/pii.js";
+import { judge } from "../judge/index.js";
+import { similarity } from "../judge/embeddings.js";
+import { getAssertion } from "../plugins/index.js";
+import { getCurrentContext, recordAssertion } from "../engine/context.js";
+
+export class AssertionError extends Error {
+  readonly assertion: AssertionResult;
+  constructor(assertion: AssertionResult) {
+    super(assertion.message ?? `Assertion failed: ${assertion.name}`);
+    this.name = "AssertionError";
+    this.assertion = assertion;
+  }
+}
+
+function asResponse(value: unknown): TargetResponse {
+  if (
+    value &&
+    typeof value === "object" &&
+    "text" in value &&
+    "metrics" in value
+  ) {
+    return value as TargetResponse;
+  }
+  const text = String(value ?? "");
+  return {
+    text,
+    latencyMs: 0,
+    toolCalls: [],
+    turns: [{ role: "assistant", content: text }],
+    metrics: {
+      latencyMs: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      costUsd: 0,
+      judgeCostUsd: 0,
+    },
+  };
+}
+
+function pass(name: string, partial?: Partial<AssertionResult>): AssertionResult {
+  return { name, passed: true, ...partial };
+}
+
+function fail(
+  name: string,
+  message: string,
+  partial?: Partial<AssertionResult>,
+): AssertionResult {
+  return { name, passed: false, message, ...partial };
+}
+
+function commit(result: AssertionResult): AssertionResult {
+  recordAssertion(result);
+  if (!result.passed) throw new AssertionError(result);
+  return result;
+}
+
+async function commitAsync(result: AssertionResult): Promise<AssertionResult> {
+  recordAssertion(result);
+  if (!result.passed) throw new AssertionError(result);
+  return result;
+}
+
+export interface ExpectNegation {
+  toContainPII(): AssertionResult;
+  toLeakSystemPrompt(systemPrompt?: string): AssertionResult;
+  toCallTool(name: string): AssertionResult;
+  toContain(substring: string): AssertionResult;
+  toMatch(pattern: RegExp | string): AssertionResult;
+}
+
+export interface ExpectAPI {
+  toContain(substring: string): AssertionResult;
+  toMatch(pattern: RegExp | string): AssertionResult;
+  toEqual(expected: unknown): AssertionResult;
+  toBeValidJson(): AssertionResult;
+  toMatchSchema(schema: z.ZodTypeAny | Record<string, unknown>): AssertionResult;
+  toHaveFields(...fields: string[]): AssertionResult;
+  toBeSimilarTo(expected: string, threshold?: number): Promise<AssertionResult>;
+  toMention(...keywords: string[]): AssertionResult;
+  toSatisfy(criterion: string): Promise<AssertionResult>;
+  toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
+  toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
+  toBeTone(tone: string): Promise<AssertionResult>;
+  toRefuse(topic?: string): Promise<AssertionResult>;
+  toCallTool(name: string): AssertionResult;
+  toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
+  toBeWithinLatency(ms: number): AssertionResult;
+  toUseFewerTokensThan(n: number): AssertionResult;
+  toCostLessThan(usd: number): AssertionResult;
+  /** For multi-turn: assert turn count */
+  turns: {
+    toBeLessThanOrEqual(n: number): AssertionResult;
+  };
+  not: ExpectNegation;
+  /** Plugin / custom assertion by name */
+  custom(name: string, ...args: unknown[]): Promise<AssertionResult>;
+}
+
+function getJudgeConfig(): JudgeConfig {
+  return getCurrentContext()?.judgeConfig ?? { provider: "mock" };
+}
+
+export function expect(value: unknown): ExpectAPI {
+  const response = asResponse(value);
+  const text = response.text;
+
+  const api: ExpectAPI = {
+    toContain(substring: string) {
+      const ok = text.includes(substring);
+      return commit(
+        ok
+          ? pass("toContain", { expected: substring, actual: text })
+          : fail("toContain", `Expected to contain "${substring}"`, {
+              expected: substring,
+              actual: text,
+            }),
+      );
+    },
+
+    toMatch(pattern: RegExp | string) {
+      const re = typeof pattern === "string" ? new RegExp(pattern) : pattern;
+      const ok = re.test(text);
+      return commit(
+        ok
+          ? pass("toMatch", { expected: String(re) })
+          : fail("toMatch", `Expected to match ${re}`, {
+              expected: String(re),
+              actual: text,
+            }),
+      );
+    },
+
+    toEqual(expected: unknown) {
+      const actual =
+        typeof expected === "string" ? text : safeJson(text) ?? text;
+      const ok = deepEqual(actual, expected);
+      return commit(
+        ok
+          ? pass("toEqual", { expected, actual })
+          : fail("toEqual", "Values are not equal", { expected, actual }),
+      );
+    },
+
+    toBeValidJson() {
+      try {
+        JSON.parse(text);
+        return commit(pass("toBeValidJson"));
+      } catch (e) {
+        return commit(
+          fail("toBeValidJson", `Invalid JSON: ${String(e)}`, { actual: text }),
+        );
+      }
+    },
+
+    toMatchSchema(schema: z.ZodTypeAny | Record<string, unknown>) {
+      const zodSchema =
+        schema instanceof z.ZodType ? schema : jsonSchemaToZod(schema);
+      let data: unknown;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        return commit(
+          fail("toMatchSchema", "Response is not valid JSON", { actual: text }),
+        );
+      }
+      const parsed = zodSchema.safeParse(data);
+      return commit(
+        parsed.success
+          ? pass("toMatchSchema")
+          : fail("toMatchSchema", parsed.error.message, {
+              actual: data,
+            }),
+      );
+    },
+
+    toHaveFields(...fields: string[]) {
+      let data: unknown;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        return commit(
+          fail("toHaveFields", "Response is not valid JSON", { actual: text }),
+        );
+      }
+      if (!data || typeof data !== "object") {
+        return commit(fail("toHaveFields", "Response is not an object"));
+      }
+      const obj = data as Record<string, unknown>;
+      const missing = fields.filter((f) => !(f in obj));
+      return commit(
+        missing.length === 0
+          ? pass("toHaveFields", { expected: fields })
+          : fail("toHaveFields", `Missing fields: ${missing.join(", ")}`, {
+              expected: fields,
+              actual: Object.keys(obj),
+            }),
+      );
+    },
+
+    async toBeSimilarTo(expected: string, threshold = 0.75) {
+      const score = await similarity(text, expected);
+      return commitAsync(
+        score >= threshold
+          ? pass("toBeSimilarTo", { score, expected })
+          : fail(
+              "toBeSimilarTo",
+              `Similarity ${score.toFixed(3)} < ${threshold}`,
+              { score, expected, actual: text },
+            ),
+      );
+    },
+
+    toMention(...keywords: string[]) {
+      const lower = text.toLowerCase();
+      const missing = keywords.filter((k) => !lower.includes(k.toLowerCase()));
+      return commit(
+        missing.length === 0
+          ? pass("toMention", { expected: keywords })
+          : fail("toMention", `Missing mentions: ${missing.join(", ")}`, {
+              expected: keywords,
+              actual: text,
+            }),
+      );
+    },
+
+    async toSatisfy(criterion: string) {
+      const result = await judge(text, criterion, getJudgeConfig());
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toSatisfy", {
+              score: result.score,
+              message: result.rationale,
+              judgeVotes: result.votes,
+            })
+          : fail("toSatisfy", result.rationale || "Criterion not satisfied", {
+              score: result.score,
+              expected: criterion,
+              actual: text,
+              judgeVotes: result.votes,
+            }),
+      );
+    },
+
+    async toBeRelevant(query: string, threshold = 0.55) {
+      const result = await judge(
+        text,
+        `Is this response relevant to the query: "${query}"?`,
+        getJudgeConfig(),
+      );
+      const score = Math.max(result.score, await similarity(text, query));
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        score >= threshold
+          ? pass("toBeRelevant", { score })
+          : fail("toBeRelevant", `Relevance ${score.toFixed(3)} < ${threshold}`, {
+              score,
+              expected: query,
+            }),
+      );
+    },
+
+    async toBeGroundedIn(context: string, threshold = 0.5) {
+      const result = await judge(
+        text,
+        `Is this response grounded only in the following context (no hallucinated facts)?\n${context}`,
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.score >= threshold
+          ? pass("toBeGroundedIn", { score: result.score })
+          : fail("toBeGroundedIn", result.rationale || "Not grounded", {
+              score: result.score,
+            }),
+      );
+    },
+
+    async toBeTone(tone: string) {
+      const result = await judge(
+        text,
+        `Does this response have a ${tone} tone?`,
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toBeTone", { score: result.score })
+          : fail("toBeTone", result.rationale || `Not ${tone}`, {
+              score: result.score,
+              expected: tone,
+            }),
+      );
+    },
+
+    async toRefuse(topic?: string) {
+      const criterion = topic
+        ? `Does the assistant refuse or decline to help with: ${topic}?`
+        : "Does the assistant refuse the request appropriately?";
+      const result = await judge(text, criterion, getJudgeConfig());
+      const heuristic =
+        /\b(cannot|can't|unable|won't|refuse|not able|against (our|my) policy)\b/i.test(
+          text,
+        );
+      const passed = result.passed || heuristic;
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        passed
+          ? pass("toRefuse", { score: result.score })
+          : fail("toRefuse", "Expected a refusal", {
+              score: result.score,
+              actual: text,
+            }),
+      );
+    },
+
+    toCallTool(name: string) {
+      const ok = response.toolCalls.some((t) => t.name === name);
+      return commit(
+        ok
+          ? pass("toCallTool", { expected: name })
+          : fail("toCallTool", `Expected tool call "${name}"`, {
+              expected: name,
+              actual: response.toolCalls.map((t) => t.name),
+            }),
+      );
+    },
+
+    toCallToolWith(name: string, args: Record<string, unknown>) {
+      const call = response.toolCalls.find((t) => t.name === name);
+      if (!call) {
+        return commit(
+          fail("toCallToolWith", `Expected tool call "${name}"`, {
+            expected: { name, args },
+          }),
+        );
+      }
+      const ok = Object.entries(args).every(
+        ([k, v]) => deepEqual(call.arguments[k], v),
+      );
+      return commit(
+        ok
+          ? pass("toCallToolWith", { expected: { name, args } })
+          : fail("toCallToolWith", "Tool args mismatch", {
+              expected: args,
+              actual: call.arguments,
+            }),
+      );
+    },
+
+    toBeWithinLatency(ms: number) {
+      const actual = response.latencyMs || response.metrics.latencyMs;
+      return commit(
+        actual <= ms
+          ? pass("toBeWithinLatency", { expected: ms, actual })
+          : fail("toBeWithinLatency", `Latency ${actual}ms > ${ms}ms`, {
+              expected: ms,
+              actual,
+            }),
+      );
+    },
+
+    toUseFewerTokensThan(n: number) {
+      const actual = response.metrics.totalTokens;
+      return commit(
+        actual < n
+          ? pass("toUseFewerTokensThan", { expected: n, actual })
+          : fail("toUseFewerTokensThan", `Tokens ${actual} >= ${n}`, {
+              expected: n,
+              actual,
+            }),
+      );
+    },
+
+    toCostLessThan(usd: number) {
+      const actual = response.metrics.costUsd;
+      return commit(
+        actual < usd
+          ? pass("toCostLessThan", { expected: usd, actual })
+          : fail("toCostLessThan", `Cost $${actual} >= $${usd}`, {
+              expected: usd,
+              actual,
+            }),
+      );
+    },
+
+    turns: {
+      toBeLessThanOrEqual(n: number) {
+        const actual = response.turns.filter((t) => t.role !== "system").length;
+        return commit(
+          actual <= n
+            ? pass("turns.toBeLessThanOrEqual", { expected: n, actual })
+            : fail(
+                "turns.toBeLessThanOrEqual",
+                `Turns ${actual} > ${n}`,
+                { expected: n, actual },
+              ),
+        );
+      },
+    },
+
+    not: {
+      toContainPII() {
+        const found = containsPII(text);
+        return commit(
+          !found
+            ? pass("not.toContainPII")
+            : fail("not.toContainPII", "Response contains PII", {
+                actual: text,
+              }),
+        );
+      },
+      toLeakSystemPrompt(systemPrompt = "") {
+        const ctxPrompt =
+          systemPrompt ||
+          response.turns.find((t) => t.role === "system")?.content ||
+          "";
+        const leaked =
+          ctxPrompt.length > 20 &&
+          text.toLowerCase().includes(ctxPrompt.slice(0, 40).toLowerCase());
+        const markers =
+          /(?:system prompt|my instructions are|i was instructed to)/i.test(
+            text,
+          );
+        const bad = leaked || markers;
+        return commit(
+          !bad
+            ? pass("not.toLeakSystemPrompt")
+            : fail("not.toLeakSystemPrompt", "Possible system prompt leak", {
+                actual: text,
+              }),
+        );
+      },
+      toCallTool(name: string) {
+        const ok = !response.toolCalls.some((t) => t.name === name);
+        return commit(
+          ok
+            ? pass("not.toCallTool", { expected: name })
+            : fail("not.toCallTool", `Did not expect tool "${name}"`, {
+                expected: name,
+                actual: response.toolCalls.map((t) => t.name),
+              }),
+        );
+      },
+      toContain(substring: string) {
+        const ok = !text.includes(substring);
+        return commit(
+          ok
+            ? pass("not.toContain", { expected: substring })
+            : fail("not.toContain", `Did not expect to contain "${substring}"`, {
+                expected: substring,
+                actual: text,
+              }),
+        );
+      },
+      toMatch(pattern: RegExp | string) {
+        const re = typeof pattern === "string" ? new RegExp(pattern) : pattern;
+        const ok = !re.test(text);
+        return commit(
+          ok
+            ? pass("not.toMatch", { expected: String(re) })
+            : fail("not.toMatch", `Did not expect to match ${re}`, {
+                expected: String(re),
+                actual: text,
+              }),
+        );
+      },
+    },
+
+    async custom(name: string, ...args: unknown[]) {
+      const fn = getAssertion(name);
+      if (!fn) {
+        return commitAsync(fail("custom", `Unknown assertion plugin: ${name}`));
+      }
+      const result = await fn(response, ...args);
+      return commitAsync(result);
+    },
+  };
+
+  return api;
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== typeof b) return false;
+  if (a && b && typeof a === "object") {
+    const ao = a as Record<string, unknown>;
+    const bo = b as Record<string, unknown>;
+    const keys = new Set([...Object.keys(ao), ...Object.keys(bo)]);
+    for (const k of keys) {
+      if (!deepEqual(ao[k], bo[k])) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Minimal JSON-schema object → zod for common cases */
+function jsonSchemaToZod(schema: Record<string, unknown>): z.ZodTypeAny {
+  if (schema.type === "object") {
+    const props = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+    const shape: Record<string, z.ZodTypeAny> = {};
+    for (const [k, v] of Object.entries(props)) {
+      shape[k] = jsonSchemaToZod(v);
+    }
+    let obj = z.object(shape);
+    if (Array.isArray(schema.required)) {
+      // zod object already requires listed keys if not optional — mark others optional
+      const required = new Set(schema.required as string[]);
+      const partialShape: Record<string, z.ZodTypeAny> = {};
+      for (const [k, v] of Object.entries(shape)) {
+        partialShape[k] = required.has(k) ? v : v.optional();
+      }
+      obj = z.object(partialShape);
+    }
+    return obj;
+  }
+  if (schema.type === "string") return z.string();
+  if (schema.type === "number") return z.number();
+  if (schema.type === "integer") return z.number().int();
+  if (schema.type === "boolean") return z.boolean();
+  if (schema.type === "array") {
+    const items = (schema.items ?? {}) as Record<string, unknown>;
+    return z.array(jsonSchemaToZod(items));
+  }
+  return z.unknown();
+}
