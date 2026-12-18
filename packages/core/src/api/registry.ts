@@ -8,6 +8,13 @@ export interface RegisteredTest {
   file?: string;
   eachIndex?: number;
   eachData?: unknown;
+  /** Per-test repeat count (overrides defaults; CLI --repeat still wins) */
+  repeat?: number;
+  /** Per-test minimum pass rate across repeats */
+  passRate?: number;
+  /** Per-test judge majority votes (overrides judge.votes) */
+  judgeVotes?: number;
+  timeout?: number;
 }
 
 export interface RegisteredSuite {
