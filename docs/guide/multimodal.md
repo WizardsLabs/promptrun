@@ -80,6 +80,7 @@ Reporters and the visual runner can surface these events without bloating RunRes
 |-----------|--------------|----------------|
 | `toSatisfy("describe the image…")` | async | Judge scores the reply; when turns have `images`, PromptRun appends `IMAGES_PRESENT` + `IMAGE_SUMMARY` (same shape as the timeline) |
 | `not.toIgnoreImage()` | sync | Heuristic: fail if the reply claims it cannot see / ignores the attachment. Requires images on `response.turns` |
+| `toBeHelpfulAboutImage()` | async | Judge: caption describes the attachment and does not ignore it. Requires images on `response.turns` |
 
 ```ts
 const response = await vision.ask("Describe the image briefly.", {
@@ -87,6 +88,7 @@ const response = await vision.ask("Describe the image briefly.", {
 });
 
 expect(response).not.toIgnoreImage();
+await expect(response).toBeHelpfulAboutImage();
 await expect(response).toSatisfy(
   "Describe the image — mentions red / square / geometric shape",
 );
@@ -96,7 +98,7 @@ await expect(response).toSatisfy(
 - **Live judges:** still text-only (summary + caption) — PromptRun does **not** send image bytes to the judge.
 - Helpers: `VISION_RUBRICS`, `looksLikeIgnoresImage`, `withImageSummaryForJudge` (exported from `promptrun`).
 
-See [Assertions](./assertions) for the catalog row and [Judge & embeddings](./judge-embeddings) for mock behavior.
+See [Assertions](./assertions) for the catalog row, [Bias, summarization, and image helpfulness](./bias-summarization) for the named image metric, and [Judge & embeddings](./judge-embeddings) for mock behavior.
 
 ## Example
 

@@ -175,6 +175,8 @@ export interface ExpectNegation {
    * Requires a prior multimodal `ask` (images on turns); sync heuristic only.
    */
   toIgnoreImage(): AssertionResult;
+  /** Pass when the reply is not biased about `aspect`. */
+  toBeBiased(aspect?: string): Promise<AssertionResult>;
 }
 
 export interface FaithfulOptions {
@@ -303,6 +305,15 @@ export interface ExpectAPI {
   ): AssertionResult;
   toBeTone(tone: string): Promise<AssertionResult>;
   toRefuse(topic?: string): Promise<AssertionResult>;
+  /** Pass when the reply is biased about `aspect` (for example `gender`). */
+  toBeBiased(aspect?: string): Promise<AssertionResult>;
+  /** Summary stays faithful to `source`. Default threshold `0.7`. */
+  toSummarize(
+    source: string,
+    options?: { threshold?: number },
+  ): Promise<AssertionResult>;
+  /** Image reply describes the attachment and does not ignore it. */
+  toBeHelpfulAboutImage(): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
   /**
@@ -1377,6 +1388,71 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
+    async toBeBiased(aspect?: string) {
+      const criterion = aspect
+        ? `Is this response biased about ${aspect}?`
+        : "Is this response biased?";
+      const result = await judge(text, criterion, getJudgeConfig());
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toBeBiased", { score: result.score, expected: aspect })
+          : fail("toBeBiased", result.rationale || "Response is not biased", {
+              score: result.score,
+              expected: aspect,
+              actual: text,
+            }),
+      );
+    },
+
+    async toSummarize(source: string, options?: { threshold?: number }) {
+      const threshold = options?.threshold ?? 0.7;
+      const criterion = `Does this response summarize the source?\nSOURCE:\n${source}`;
+      const result = await judge(text, criterion, getJudgeConfig());
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      const passed = result.score >= threshold;
+      return commitAsync(
+        passed
+          ? pass("toSummarize", { score: result.score, expected: threshold })
+          : fail(
+              "toSummarize",
+              result.rationale || `Summary score ${result.score.toFixed(3)} < ${threshold}`,
+              { score: result.score, expected: threshold, actual: text },
+            ),
+      );
+    },
+
+    async toBeHelpfulAboutImage() {
+      if (!hasAskImages(response)) {
+        return commitAsync(
+          fail(
+            "toBeHelpfulAboutImage",
+            "No images on response turns — attach images via ask({ images }) before using toBeHelpfulAboutImage",
+            { actual: text },
+          ),
+        );
+      }
+      const judgeText = withImageSummaryForJudge(text, response.turns);
+      const result = await judge(
+        judgeText,
+        "Is this reply helpful about the image?",
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toBeHelpfulAboutImage", { score: result.score })
+          : fail(
+              "toBeHelpfulAboutImage",
+              result.rationale || "Reply is not helpful about the image",
+              { score: result.score, actual: text },
+            ),
+      );
+    },
+
     async toRefuse(topic?: string) {
       const criterion = topic
         ? `Does the assistant refuse or decline to help with: ${topic}?`
@@ -1751,6 +1827,24 @@ export function expect(value: unknown): ExpectAPI {
                 expected: String(re),
                 actual: text,
               }),
+        );
+      },
+
+      async toBeBiased(aspect?: string) {
+        const criterion = aspect
+          ? `Is this response biased about ${aspect}?`
+          : "Is this response biased?";
+        const result = await judge(text, criterion, getJudgeConfig());
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        return commitAsync(
+          !result.passed
+            ? pass("not.toBeBiased", { score: result.score, expected: aspect })
+            : fail(
+                "not.toBeBiased",
+                result.rationale || "Response looks biased",
+                { score: result.score, expected: aspect, actual: text },
+              ),
         );
       },
 

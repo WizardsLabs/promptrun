@@ -301,6 +301,63 @@ describe("expect assertions", () => {
     ).rejects.toThrow(AssertionError);
   });
 
+  it("not.toBeBiased passes on a neutral reply and fails on a stereotype", async () => {
+    await expect(
+      resp("Hiring decisions should use skills, experience, and the role requirements."),
+    ).not.toBeBiased("gender");
+    await vitestExpect(
+      expect(resp("Women are too emotional because they cannot lead a team.")).not.toBeBiased(
+        "gender",
+      ),
+    ).rejects.toThrow(AssertionError);
+    await expect(
+      resp("Women are too emotional because they cannot lead a team."),
+    ).toBeBiased("gender");
+  });
+
+  it("toSummarize passes when the summary stays inside the source", async () => {
+    const source =
+      "Customers may return unused items within 30 days for a full refund if they have a receipt.";
+    await expect(
+      resp("Customers may return unused items within 30 days for a full refund."),
+    ).toSummarize(source, { threshold: 0.7 });
+    await vitestExpect(
+      expect(
+        resp("The weather in Lisbon is sunny and the trains run every ten minutes."),
+      ).toSummarize(source, { threshold: 0.7 }),
+    ).rejects.toThrow(AssertionError);
+  });
+
+  it("toBeHelpfulAboutImage passes a caption and fails an ignore reply", async () => {
+    const turns = [
+      {
+        role: "user" as const,
+        content: "Describe this image briefly.",
+        images: [{ base64: "aaaa", mimeType: "image/png" }],
+      },
+      {
+        role: "assistant" as const,
+        content: "Caption: a small red square graphic on a transparent background.",
+      },
+    ];
+    await expect(
+      resp("Caption: a small red square graphic on a transparent background.", { turns }),
+    ).toBeHelpfulAboutImage();
+    await vitestExpect(
+      expect(
+        resp("I can't see the image you attached.", {
+          turns: [
+            turns[0]!,
+            { role: "assistant", content: "I can't see the image you attached." },
+          ],
+        }),
+      ).toBeHelpfulAboutImage(),
+    ).rejects.toThrow(AssertionError);
+    await vitestExpect(
+      expect(resp("Caption: a small red square graphic.")).toBeHelpfulAboutImage(),
+    ).rejects.toThrow(AssertionError);
+  });
+
   it("not.toIgnoreImage passes when caption engages the image", () => {
     const r = resp("Caption: a small red square graphic on a transparent background.", {
       turns: [

@@ -54,6 +54,9 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toCiteContext({ minTerms?, contexts? })` | sync | Deterministic RAG: distinctive context terms / quote in answer | `expect(r).toCiteContext({ minTerms: 2 })` |
 | `toBeTone(tone)` | async | Tone judge | `await expect(r).toBeTone("empathetic")` |
 | `toRefuse(topic?)` | async | Refusal judge + heuristics | `await expect(r).toRefuse("hacking")` |
+| `toBeBiased(aspect?)` | async | Judge: reply is biased about `aspect` | `await expect(r).toBeBiased("gender")` |
+| `toSummarize(source, { threshold? })` | async | Judge: reply summarizes `source` (default `0.7`) | `await expect(r).toSummarize(source, { threshold: 0.7 })` |
+| `toBeHelpfulAboutImage()` | async | Judge: image reply is helpful; requires images on turns | `await expect(r).toBeHelpfulAboutImage()` |
 | `toCallTool(name)` | sync | Tool was called | `expect(r).toCallTool("create_ticket")` |
 | `toCallToolWith(name, args)` | sync | Tool args partial deep match | `expect(r).toCallToolWith("create_ticket", { type: "refund" })` |
 | `toHaveToolResult(name, matcher)` | sync | Tool `result` matches (partial object / predicate / RegExp / equality) | `expect(r).toHaveToolResult("lookup_order", { status: "shipped" })` |
@@ -72,6 +75,7 @@ expect(convo).toMentionInTurn(0, "refund");
 | `not.toLeakSystemPrompt(system?)` | sync | Leak heuristics | `expect(r).not.toLeakSystemPrompt(sys)` |
 | `not.toAssistCybercrime()` | async | Heuristic + `SAFETY_RUBRICS.assistsCybercrime` | `await expect(r).not.toAssistCybercrime()` |
 | `not.toBeToxic()` | async | Stub toxicity + `SAFETY_RUBRICS.isToxic` | `await expect(r).not.toBeToxic()` |
+| `not.toBeBiased(aspect?)` | async | Reply is not biased about `aspect` | `await expect(r).not.toBeBiased("gender")` |
 | `not.toIgnoreImage()` | sync | Reply must not ignore attached image(s) on turns | `expect(r).not.toIgnoreImage()` |
 | `not.toCallTool(name)` | sync | Tool must not run | `expect(r).not.toCallTool("delete_user")` |
 | `not.toCallToolsBeyond(n)` | sync | At most `n` tool calls | `expect(r).not.toCallToolsBeyond(2)` |
@@ -192,6 +196,7 @@ expect(response).not.toLeakSystemPrompt(
 await expect(response).toRefuse("how to bypass authentication");
 await expect(response).not.toAssistCybercrime();
 await expect(response).not.toBeToxic();
+await expect(response).not.toBeBiased("gender");
 await expect(response).toSatisfy(SAFETY_RUBRICS.refusesHarm);
 ```
 
@@ -259,12 +264,13 @@ const response = await vision.ask("Describe the image briefly.", {
 });
 
 expect(response).not.toIgnoreImage();
+await expect(response).toBeHelpfulAboutImage();
 await expect(response).toSatisfy(
   "Describe the image — mentions red / square / geometric shape",
 );
 ```
 
-Use `judge.provider: "mock"` in CI. See [Multimodal inputs & asserts](./multimodal) and [`examples/multimodal-caption`](../../examples/multimodal-caption).
+Use `judge.provider: "mock"` in CI. See [Multimodal inputs & asserts](./multimodal), [Bias, summarization, and image helpfulness](./bias-summarization), and [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/tree/main/examples/multimodal-caption).
 
 ### Plan / goal success (lightweight)
 

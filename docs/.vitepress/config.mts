@@ -52,6 +52,7 @@ export default defineConfig({
             { text: "Concurrency and cache", link: "/guide/concurrency-cache" },
             { text: "Vitest and Jest", link: "/guide/vitest" },
             { text: "Assertions", link: "/guide/assertions" },
+            { text: "Bias and summarization", link: "/guide/bias-summarization" },
             { text: "Security testing", link: "/guide/security-testing" },
             { text: "Local red team", link: "/guide/red-team" },
             { text: "Trajectory match", link: "/guide/trajectory" },
