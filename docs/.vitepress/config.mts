@@ -56,6 +56,7 @@ export default defineConfig({
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
             { text: "G-Eval", link: "/guide/g-eval" },
             { text: "Model matrix", link: "/guide/model-matrix" },
+            { text: "Conversation metrics", link: "/guide/conversation-metrics" },
           ],
         },
         {

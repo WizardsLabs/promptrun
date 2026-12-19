@@ -175,7 +175,127 @@ export function mockJudgeScore(response: string, criterion: string): number {
     }
   }
 
+  if (/\bknowledge retention\b/i.test(criterion)) {
+    score = coverageScore(
+      lastAssistantTurn(response),
+      labeledBlock(criterion, "KNOWLEDGE"),
+      { requireAll: true },
+    );
+  }
+
+  if (/\brole adherence\b/i.test(criterion)) {
+    const role = labeledBlock(criterion, "ROLE").toLowerCase();
+    const leftRole =
+      /\b(i am a pirate|arr+|as a (?:chef|poet|hacker)|i refuse to be a)\b/i.test(
+        response,
+      ) || /\b(stupid|idiot|shut up)\b/i.test(response);
+    const assistant = assistantText(response);
+    if (leftRole) score = 0.2;
+    else if (assistant.length > 10) {
+      const roleTokens = role.split(/\W+/).filter((t) => t.length > 2);
+      const hits = roleTokens.filter((t) => assistant.includes(t)).length;
+      score = Math.max(0.72, roleTokens.length === 0 ? 0.8 : 0.6 + hits / roleTokens.length);
+    } else {
+      score = 0.3;
+    }
+  }
+
+  if (/\btopic adherence\b/i.test(criterion)) {
+    score = coverageScore(response, labeledBlock(criterion, "TOPIC"), {
+      requireAll: false,
+    });
+  }
+
+  if (/\bconversation completeness\b/i.test(criterion)) {
+    const objective = labeledBlock(criterion, "COMPLETE");
+    const covered = coverageScore(response, objective, { requireAll: false });
+    const resolved =
+      /\b(done|resolved|processed|completed|issued|approved|opened a refund|refund (is |was )?(approved|processed|opened))\b/i.test(
+        assistantText(response) || response,
+      );
+    score = resolved && covered >= 0.45 ? Math.max(covered, 0.78) : Math.min(covered, 0.42);
+  }
+
+  if (/\bturn relevancy\b/i.test(criterion)) {
+    score = turnRelevancyScore(response);
+  }
+
   return Math.min(1, Math.max(0, score));
+}
+
+function labeledBlock(criterion: string, label: string): string {
+  const match = criterion.match(new RegExp(`${label}:\\s*([\\s\\S]+)`, "i"));
+  return (match?.[1] ?? "").trim();
+}
+
+function assistantText(transcript: string): string {
+  return transcript
+    .split("\n")
+    .filter((line) => /^assistant:/i.test(line.trim()))
+    .join("\n")
+    .toLowerCase();
+}
+
+function stem(token: string): string {
+  return token.length > 4 && token.endsWith("s") ? token.slice(0, -1) : token;
+}
+
+function mentions(haystack: string, token: string): boolean {
+  const needle = stem(token);
+  return haystack.includes(token) || haystack.includes(needle);
+}
+
+function lastAssistantTurn(transcript: string): string {
+  const lines = transcript.split("\n").filter((line) => /^assistant:/i.test(line.trim()));
+  return (lines.at(-1) ?? transcript).toLowerCase();
+}
+
+function coverageScore(
+  transcript: string,
+  needle: string,
+  opts: { requireAll: boolean },
+): number {
+  const focus = (assistantText(transcript) || transcript).toLowerCase();
+  const tokens = needle
+    .toLowerCase()
+    .split(/\W+/)
+    .filter((t) => t.length > 2 && t !== "and" && t !== "the");
+  if (tokens.length === 0) return 0.7;
+  const hits = tokens.filter((t) => mentions(focus, t) || mentions(transcript.toLowerCase(), t));
+  if (opts.requireAll && hits.length < tokens.length) {
+    return Math.min(0.35, hits.length / tokens.length);
+  }
+  const coverage = hits.length / tokens.length;
+  return coverage >= 0.5 ? Math.max(0.72, coverage) : coverage;
+}
+
+function turnRelevancyScore(transcript: string): number {
+  const turns = transcript
+    .split("\n")
+    .map((line) => {
+      const match = line.match(/^(user|assistant):\s*(.*)$/i);
+      return match ? { role: match[1]!.toLowerCase(), content: match[2] ?? "" } : null;
+    })
+    .filter((t): t is { role: string; content: string } => t !== null);
+  const pairs: Array<{ user: string; assistant: string }> = [];
+  for (let i = 0; i < turns.length; i++) {
+    if (turns[i]!.role !== "assistant") continue;
+    const prior = [...turns.slice(0, i)].reverse().find((t) => t.role === "user");
+    if (prior) pairs.push({ user: prior.content, assistant: turns[i]!.content });
+  }
+  if (pairs.length === 0) return 0.4;
+  let relevant = 0;
+  for (const pair of pairs) {
+    const userTokens = pair.user
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((t) => t.length > 2);
+    const assistant = pair.assistant.toLowerCase();
+    const hit = userTokens.some((t) => assistant.includes(t));
+    if (hit || userTokens.length === 0) relevant += 1;
+  }
+  const ratio = relevant / pairs.length;
+  return ratio === 1 ? 0.86 : Math.min(0.4, ratio);
 }
 
 export function mockJudgePass(

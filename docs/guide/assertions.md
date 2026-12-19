@@ -30,6 +30,11 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toSatisfy(criterion, options?)` | async | LLM / mock judge; optional `{ input, expected }` | `await expect(r).toSatisfy("Describe the image")` |
 | `toGEval(options)` | async | G-Eval steps + score; see [G-Eval](./g-eval) | `await expect(r).toGEval({ name: "Correctness", criteria: "…" })` |
 | `toAchieveGoal(goal)` | async | Judge over transcript (goal success) | `await expect(r).toAchieveGoal("Get a refund")` |
+| `toRetainKnowledge(facts)` | async | Named multi-turn: later turns keep these facts | `await expect(convo).toRetainKnowledge(["ORD-42"])` |
+| `toAdhereToRole(role)` | async | Named multi-turn: assistant stays in role | `await expect(convo).toAdhereToRole("support agent")` |
+| `toStayOnTopic(topic)` | async | Named multi-turn: dialog stays on topic | `await expect(convo).toStayOnTopic("refunds")` |
+| `toCompleteConversation(objective)` | async | Named multi-turn: dialog finishes the objective | `await expect(convo).toCompleteConversation("Issue the refund")` |
+| `turns.toBeRelevant()` | async | Each assistant turn addresses the prior user turn | `await expect(convo).turns.toBeRelevant()` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |
 | `toBeFaithful(threshold?, contexts?)` | async | Judge RAG faithfulness — 1 call (default `0.5`) | `await expect(r).toBeFaithful()` |
@@ -215,6 +220,8 @@ await expect(convo).toSatisfy(
 ```
 
 Also works on a `TargetResponse` that already carries `turns` (e.g. the last `ask` / `simulateUser` result). See [`examples/agent-tools/tests/conversation-expects.llm.ts`](../../examples/agent-tools/tests/conversation-expects.llm.ts).
+
+Named metrics for knowledge retention, role, topic, completeness, and turn relevancy: [Conversation metrics](./conversation-metrics).
 
 ### Semantic & judge
 
