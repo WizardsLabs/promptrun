@@ -54,7 +54,7 @@ The CLI reads those names from the environment and from a `.env` file in the wor
 
 ```bash
 # .env
-PROMPTRUN_CLOUD_URL=https://promptrun.wizardslabs.com
+PROMPTRUN_CLOUD_URL=https://cloud.promptrun.dev
 PROMPTRUN_CLOUD_TOKEN=<token from the Cloud dashboard>
 ```
 
@@ -63,7 +63,7 @@ promptrun run --record
 promptrun upload results.json
 ```
 
-For PromptRun Cloud, create the token after you log in at [promptrun.wizardslabs.com](https://promptrun.wizardslabs.com). The dashboard shows the secret once. Put it in `.env` as `PROMPTRUN_CLOUD_TOKEN`.
+For PromptRun Cloud, create the token after you log in at [cloud.promptrun.dev](https://cloud.promptrun.dev). The dashboard shows the secret once. Put it in `.env` as `PROMPTRUN_CLOUD_TOKEN`.
 
 `PROMPTRUN_CLOUD_TOKEN` in the environment or in `.env` also uploads on `promptrun run` without `--record`, the same as exporting the variable. `cloud.enabled: true` uploads too.
 

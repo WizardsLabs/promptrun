@@ -250,7 +250,7 @@ Auth / URL env vars:
 
 ```bash
 # .env  (project root — do not commit the token)
-PROMPTRUN_CLOUD_URL=https://promptrun.wizardslabs.com
+PROMPTRUN_CLOUD_URL=https://cloud.promptrun.dev
 PROMPTRUN_CLOUD_TOKEN=<token copied once from the Cloud dashboard>
 ```
 
