@@ -337,4 +337,23 @@ This repo’s main workflow also installs the companion package under `sdks/pyth
 | Action | Pin the Action ref; use `args: --tag smoke` on PRs |
 | pnpm | With `packageManager` in `package.json`, omit `version` on `pnpm/action-setup` (avoids dual-version errors) |
 
+## Publishing the npm package
+
+Merging to `main` publishes the npm package. [`.github/workflows/publish.yml`](../../.github/workflows/publish.yml) builds the package, runs the packed-install check, and publishes with npm trusted publishing (OIDC). The workflow can also be started with **Run workflow** (`workflow_dispatch`).
+
+The job needs `id-token: write` so GitHub Actions can mint the OIDC token. It does not use `NPM_TOKEN` or `NODE_AUTH_TOKEN`. There is no GitHub environment on this job.
+
+On npm, the package trusted publisher must match:
+
+| Field | Value |
+|-------|--------|
+| Organization or user | `WizardsLabs` |
+| Repository | `promptrun` |
+| Workflow filename | `publish.yml` |
+| Environment name | _(empty)_ |
+| Allow npm publish | checked |
+| Allow npm dist-tag | unchecked |
+
+If `packages/promptrun/package.json` still has a version that is already on the registry, the workflow skips the publish and succeeds. Bump that version before merging a release. The first trusted-publisher run must succeed within two days of creating the npm configuration.
+
 See [CLI & config](./cli-config) for upload modes and [Judge & embeddings](./judge-embeddings) for offline vs live judges.

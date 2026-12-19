@@ -174,7 +174,7 @@ pnpm install
 pnpm build
 ```
 
-The published package is assembled from `packages/core`, `packages/cli`, and `packages/reporters`. Example suites in `examples/` run against those workspace packages.
+The published package is assembled from `packages/core`, `packages/cli`, and `packages/reporters`. Example suites in `examples/` run against those workspace packages. Maintainers publish `@wizardslabs/promptrun` from `main` with npm trusted publishing — see [CI — Publishing the npm package](./ci#publishing-the-npm-package).
 
 ## Next steps
 

@@ -85,6 +85,8 @@ pnpm --filter prompt-injection test  # toRefuse / not.toLeakSystemPrompt templat
 pnpm --filter streaming-chat test   # SSE/NDJSON + TTFT asserts
 ```
 
+Maintainers publish `@wizardslabs/promptrun` from `main` with [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) and npm trusted publishing. See [Publishing the npm package](./docs/guide/ci.md#publishing-the-npm-package).
+
 Against the example suite — run tests, then open the visual runner (engine + UI):
 
 ```bash
