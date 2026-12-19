@@ -1,6 +1,19 @@
 # PromptRun documentation
 
-VitePress site for the PromptRun framework (**Cypress for LLMs**).
+These pages are the source of truth for the PromptRun framework (**Cypress for LLMs**).
+
+The public docs at [https://promptrunlanding.wizardslabs.com/docs](https://promptrunlanding.wizardslabs.com/docs) are generated from this tree on `main`. After a docs change lands here, the site repository fetches `main`, rebuilds `/docs`, and republishes. Do not delete this folder, and do not maintain a second copy of these guides on the site.
+
+VitePress remains the local preview.
+
+## Publish path
+
+1. Edit markdown under `docs/guide/` or `docs/api/`, and add the page to `.vitepress/config.mts` when it should appear in the VitePress sidebar.
+2. Merge that change to `main`.
+3. [`.github/workflows/publish-public-docs.yml`](../.github/workflows/publish-public-docs.yml) notifies [`WizardsLabs/promptrun-site`](https://github.com/WizardsLabs/promptrun-site) when `SITE_DISPATCH_TOKEN` is configured.
+4. The site also regenerates from `main` on a schedule and on every site deploy, so published `/docs` follows this repository even if a dispatch is delayed.
+
+A new guide file is published even before it is added to the sidebar. Adding it to the sidebar sets the public nav label and order.
 
 ## Run locally
 
