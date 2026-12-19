@@ -25,10 +25,9 @@
 
 ## Docs
 
-Product docs live in [`docs/`](./docs). The public site at
-[https://promptrunlanding.wizardslabs.com/docs](https://promptrunlanding.wizardslabs.com/docs)
-is generated from this repository's `main` branch. A docs change here is enough
-to update those pages; the site does not keep a second hand-edited copy.
+Product docs live in [`docs/`](./docs). Public `/docs` is generated from this
+repository's `main` branch. A docs change here is enough to update those pages;
+the site does not keep a second hand-edited copy.
 
 Preview the same sources locally with VitePress:
 
