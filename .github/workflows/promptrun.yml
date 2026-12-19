@@ -31,7 +31,7 @@ jobs:
       - name: Lean published deps (install-size note)
         run: pnpm check:lean-deps
 
-      - name: npm install promptrun (packed consumer)
+      - name: npm install @wizardslabs/promptrun (packed consumer)
         run: pnpm check:npm-consumer
 
       - name: Unit tests (core)

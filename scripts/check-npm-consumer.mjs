@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Pack `promptrun` and install it the way a consumer does:
- *   npm install promptrun
+ * Pack `@wizardslabs/promptrun` and install it the way a consumer does:
+ *   npm install @wizardslabs/promptrun
  * then init, run, and import the public entry points.
  */
 import { execFileSync } from "node:child_process";
@@ -58,9 +58,9 @@ try {
   if (!existsSync(bin)) throw new Error("npm install did not link the promptrun bin");
 
   const installed = JSON.parse(
-    readFileSync(join(appDir, "node_modules", "promptrun", "package.json"), "utf8"),
+    readFileSync(join(appDir, "node_modules", "@wizardslabs", "promptrun", "package.json"), "utf8"),
   );
-  if (installed.name !== "promptrun") {
+  if (installed.name !== "@wizardslabs/promptrun") {
     throw new Error(`installed package name is ${installed.name}`);
   }
 
@@ -69,8 +69,8 @@ try {
     throw new Error(`promptrun init produced unexpected output:\n${init}`);
   }
   const smoke = readFileSync(join(appDir, "tests", "smoke.llm.ts"), "utf8");
-  if (!smoke.includes('from "promptrun"')) {
-    throw new Error("scaffolded test does not import promptrun");
+  if (!smoke.includes('from "@wizardslabs/promptrun"')) {
+    throw new Error("scaffolded test does not import @wizardslabs/promptrun");
   }
   if (smoke.includes("@promptrun/")) {
     throw new Error("scaffolded test still imports a scoped @promptrun package");
@@ -85,10 +85,10 @@ try {
   writeFileSync(
     probe,
     [
-      'import { suite, defineConfig, target } from "promptrun";',
-      'import { writeReports } from "promptrun/reporters";',
-      'import { RunResultSchema } from "promptrun/schema";',
-      'import { runCli } from "promptrun/cli";',
+      'import { suite, defineConfig, target } from "@wizardslabs/promptrun";',
+      'import { writeReports } from "@wizardslabs/promptrun/reporters";',
+      'import { RunResultSchema } from "@wizardslabs/promptrun/schema";',
+      'import { runCli } from "@wizardslabs/promptrun/cli";',
       "if (typeof suite !== 'function') throw new Error('suite');",
       "if (typeof defineConfig !== 'function') throw new Error('defineConfig');",
       "if (typeof target?.http !== 'function') throw new Error('target.http');",

@@ -7,7 +7,7 @@ Semantic assertions (`toSatisfy`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `not.
 In `promptrun.config.ts`:
 
 ```ts
-import { defineConfig } from "promptrun";
+import { defineConfig } from "@wizardslabs/promptrun";
 
 export default defineConfig({
   judge: {
@@ -93,7 +93,7 @@ For release gates on tone or policy, prefer a live provider and higher `votes`.
 ## Programmatic judge helpers
 
 ```ts
-import { judge, mockJudgeScore, mockJudgePass } from "promptrun";
+import { judge, mockJudgeScore, mockJudgePass } from "@wizardslabs/promptrun";
 
 const result = await judge({
   response: "You can return items within 30 days.",
@@ -105,7 +105,7 @@ const result = await judge({
 ## Embeddings
 
 ```ts
-import { embed, similarity, mockEmbed } from "promptrun";
+import { embed, similarity, mockEmbed } from "@wizardslabs/promptrun";
 
 const vec = await embed("refund policy");
 const score = await similarity(

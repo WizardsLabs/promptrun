@@ -3,7 +3,7 @@
 Use `expect(response)` on a `TargetResponse` from `ask()`, a `ConversationHandle` from `startConversation()`, or a string (coerced into a synthetic response). Failures throw `AssertionError` and record an `AssertionResult` on the test.
 
 ```ts
-import { expect } from "promptrun";
+import { expect } from "@wizardslabs/promptrun";
 
 expect(response).toMention("refund");
 expect(response).not.toContainPII();
@@ -102,7 +102,7 @@ expect(response).toCostLessThan(0.05);
 Assert against `toolCalls[].result` without requiring the full payload. Plain objects use **partial deep match** (expected keys must match; extra actual keys are fine). Import helpers when you want an explicit predicate:
 
 ```ts
-import { expect, matchPartial, partialDeepMatch } from "promptrun";
+import { expect, matchPartial, partialDeepMatch } from "@wizardslabs/promptrun";
 
 // Partial object matcher (nested subsets allowed)
 expect(response).toHaveToolResult("lookup_order", {
@@ -164,7 +164,7 @@ See the offline suite in [`examples/agent-tools`](https://github.com/WizardsLabs
 ### Safety
 
 ```ts
-import { SAFETY_RUBRICS } from "promptrun";
+import { SAFETY_RUBRICS } from "@wizardslabs/promptrun";
 
 expect(response).not.toContainPII();
 expect(response).not.toLeakSystemPrompt(
@@ -267,7 +267,7 @@ Async assertions must be `await`ed. Forgetting `await` can mark a test passed be
 ## Custom assertions
 
 ```ts
-import { registerAssertion, expect } from "promptrun";
+import { registerAssertion, expect } from "@wizardslabs/promptrun";
 
 registerAssertion("toStartWithHello", (response) => {
   const passed = response.text.startsWith("Hello");

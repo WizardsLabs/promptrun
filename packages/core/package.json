@@ -2,7 +2,7 @@
   "name": "@promptrun/core",
   "version": "1.0.0",
   "private": true,
-  "description": "PromptRun core test engine — Cypress for LLMs. Workspace source; published as the unscoped promptrun package.",
+  "description": "PromptRun core test engine — Cypress for LLMs. Workspace source; published as @wizardslabs/promptrun.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "./dist/index.js",

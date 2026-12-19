@@ -2,7 +2,7 @@
   "name": "@promptrun/cli",
   "version": "1.0.0",
   "private": true,
-  "description": "PromptRun CLI workspace package. Published as the unscoped promptrun bin.",
+  "description": "PromptRun CLI workspace package. Vendored into the published @wizardslabs/promptrun package (bin: promptrun).",
   "license": "AGPL-3.0",
   "type": "module",
   "bin": {

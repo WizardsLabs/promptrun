@@ -2,7 +2,7 @@
 /**
  * Keep the published PromptRun install lean.
  *
- * npm publishes one package: `promptrun` (zod, commander, tsx).
+ * npm publishes one package: `@wizardslabs/promptrun` (zod, commander, tsx).
  * `@promptrun/core`, `@promptrun/cli`, and `@promptrun/reporters` are private
  * workspace sources vendored into that tarball. Their runtime deps stay on
  * the same allow-list (no provider SDKs, no Next/Chromium).
@@ -10,7 +10,7 @@
  * Prints a short install-size note for CI logs (dependency count + pack
  * tarball bytes when `npm pack` is available).
  *
- * Heavy UI (`@promptrun/runner-ui`) stays out of `npm install promptrun`.
+ * Heavy UI (`@promptrun/runner-ui`) stays out of `npm install @wizardslabs/promptrun`.
  * Provider judges/targets use native `fetch` — install `openai` / Anthropic
  * SDKs only if *your* app needs them, not for PromptRun itself.
  */
@@ -23,9 +23,9 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 
-/** Packages that must stay slim. `promptrun` is the npm install. */
+/** Packages that must stay slim. `@wizardslabs/promptrun` is the npm install. */
 const PUBLISHED = {
-  promptrun: {
+  "@wizardslabs/promptrun": {
     dir: "packages/promptrun",
     allowedDependencies: new Set(["zod", "commander", "tsx"]),
   },

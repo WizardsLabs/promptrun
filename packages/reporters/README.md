@@ -3,11 +3,11 @@
 Workspace source for JUnit, JSON, Markdown, and HTML reporters, plus a compact PR comment formatter. Published as a subpath of the npm package:
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 ```
 
 ```ts
-import { writeReports, formatPrComment } from "promptrun/reporters";
+import { writeReports, formatPrComment } from "@wizardslabs/promptrun/reporters";
 await writeReports(result, ".promptrun/results");
 const body = formatPrComment(result); // sticky Markdown for `gh` / Actions
 ```

@@ -3,7 +3,7 @@
 Guides: [CLI & config](/guide/cli-config)
 
 ```ts
-import { defineConfig, loadConfig, DEFAULT_CONFIG } from "promptrun";
+import { defineConfig, loadConfig, DEFAULT_CONFIG } from "@wizardslabs/promptrun";
 import type {
   PromptRunConfig,
   JudgeConfig,
@@ -12,7 +12,7 @@ import type {
   BaselineConfig,
   CloudConfig,
   TraceConfig,
-} from "promptrun";
+} from "@wizardslabs/promptrun";
 ```
 
 ## `defineConfig(config)`

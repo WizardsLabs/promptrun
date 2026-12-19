@@ -5,7 +5,7 @@ Guides: [Writing tests](/guide/writing-tests)
 Discovery loads every file under `testDir` ending in `.llm.ts` or `.llm.js` (skips `node_modules`, `dist`, `.promptrun`).
 
 ```ts
-import { suite, test, step, type TestOptions } from "promptrun";
+import { suite, test, step, type TestOptions } from "@wizardslabs/promptrun";
 ```
 
 ## `suite`

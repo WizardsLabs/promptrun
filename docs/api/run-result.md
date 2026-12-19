@@ -17,7 +17,7 @@ import {
   RUN_RESULT_SCHEMA_VERSION,
   compareBaseline,
   compareToBaselineFile,
-} from "promptrun";
+} from "@wizardslabs/promptrun";
 import type {
   RunResult,
   RunStatus,
@@ -28,10 +28,10 @@ import type {
   TimelineEvent,
   ToolCall,
   ConversationTurn,
-} from "promptrun";
+} from "@wizardslabs/promptrun";
 
 // Schema-only package path:
-import { RunResultSchema } from "promptrun/schema";
+import { RunResultSchema } from "@wizardslabs/promptrun/schema";
 ```
 
 `RUN_RESULT_SCHEMA_VERSION` is `"1.0.0"`. `RunResultSchema` is the Zod schema used to validate serialized runs.
@@ -210,7 +210,7 @@ import {
   parseTraceFile,
   TraceFileSchema,
   TRACE_SCHEMA_VERSION,
-} from "promptrun";
+} from "@wizardslabs/promptrun";
 
 await exportTraceFile(result, {
   file: ".promptrun/trace.json",
@@ -221,7 +221,7 @@ await exportTraceFile(result, {
 
 | Format | Shape |
 |--------|--------|
-| `promptrun` | `{ schemaVersion, format, runId, startedAt, finishedAt, status, timeline }` |
+| `@wizardslabs/promptrun` | `{ schemaVersion, format, runId, startedAt, finishedAt, status, timeline }` |
 | `otlp-json` | Same envelope + `resourceSpans[]` with INTERNAL spans derived from timeline events |
 
 CLI: `promptrun run --trace-file <path> [--trace-format promptrun\|otlp-json]`. Privacy: [opt-in local traces](/guide/privacy#opt-in-local-traces). Offline validator: `examples/support-bot/scripts/validate-trace.mjs`.
@@ -233,7 +233,7 @@ CLI: `promptrun run --trace-file <path> [--trace-format promptrun\|otlp-json]`. 
 ## Reporters (`promptrun/reporters`)
 
 ```ts
-import { writeReports, formatPrComment } from "promptrun/reporters";
+import { writeReports, formatPrComment } from "@wizardslabs/promptrun/reporters";
 
 await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
 const prBody = formatPrComment(result); // sticky PR comment (pass/fail/flaky/cost)

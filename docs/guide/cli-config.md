@@ -130,7 +130,7 @@ If the UI package cannot be resolved, the CLI prints the one-liner to start it m
 ## `promptrun.config.ts`
 
 ```ts
-import { defineConfig } from "promptrun";
+import { defineConfig } from "@wizardslabs/promptrun";
 
 export default defineConfig({
   testDir: "tests",
@@ -189,7 +189,7 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
 | `reporters` | all four | Report formats |
 | `trace.file` | — | Opt-in local trace path (CLI `--trace-file` wins) |
-| `trace.format` | `promptrun` | `promptrun` \| `otlp-json` |
+| `trace.format` | `@wizardslabs/promptrun` | `promptrun` \| `otlp-json` |
 | `trace.maskPii` | `true` | Mask emails/phones/etc. in exported timeline |
 | `cloud.upload` | `results-only` | Upload payload mode |
 
