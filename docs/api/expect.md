@@ -30,6 +30,10 @@ Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](http
 | `toContain(substring)` | yes | Substring present |
 | `toMatch(pattern)` | yes | `RegExp` or string → `RegExp` |
 | `toEqual(expected)` | yes | Deep equal; parses JSON text when `expected` is non-string |
+| `toEqualIgnoringCase(expected)` | yes | Case-insensitive string equality |
+| `toStartWith(prefix)` | yes | Response text starts with `prefix` |
+| `toHaveRougeL(reference, threshold?)` | yes | ROUGE-L F1 vs reference (default `0.7`) |
+| `toHaveLevenshteinAtMost(reference, max)` | yes | Edit distance ≤ `max` |
 | `toMention(...keywords)` | yes | Case-insensitive includes for every keyword |
 | `toMentionInTurn(index, ...keywords)` | yes | Keywords in `turns[index]` (0-based; works on `TargetResponse` or `expect(convo)`) |
 | `not.toContain(substring)` | yes | Substring absent |
@@ -69,6 +73,8 @@ Uses config `judge` (default `provider: "mock"` offline).
 | Method | Default threshold | Notes |
 |--------|-------------------|-------|
 | `toBeSimilarTo(expected, threshold?)` | `0.75` | Embedding cosine similarity |
+| `toBeFactual(reference)` | — | Factuality labels A–E vs a reference. See [Reference graders](/guide/reference-graders) |
+| `toPassClosedQA({ input, expected })` | — | Closed QA grade against the expected answer |
 | `toSatisfy(criterion, { input?, expected? })` | — | Judge pass/fail + score; sees input and expected when set (otherwise last user turn). Full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images |
 | `toGEval({ name, criteria, evaluationSteps?, input?, expected?, threshold? })` | `0.5` | G-Eval protocol (steps then score). See [G-Eval](/guide/g-eval) |
 | `toAchieveGoal(goal)` | — | Judge whether the **transcript** (`turns`) achieves `goal` (lightweight plan/goal success; 1 call) |

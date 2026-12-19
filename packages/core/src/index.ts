@@ -127,6 +127,12 @@ export {
 } from "./judge/index.js";
 export type { JudgeResult, JudgeFields, GEvalOptions, GEvalResult } from "./judge/index.js";
 export {
+  levenshtein,
+  rougeL,
+  mockFactualityLabel,
+  type FactualityLabel,
+} from "./assert/reference.js";
+export {
   plugins,
   registerAssertion,
   registerReporter,
