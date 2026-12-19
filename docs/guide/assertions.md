@@ -27,7 +27,8 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toMention(...keywords)` | sync | Case-insensitive includes | `expect(r).toMention("refund", "30")` |
 | `toMentionInTurn(i, ...keywords)` | sync | Keywords in `turns[i]` (0-based) | `expect(convo).toMentionInTurn(1, "order")` |
 | `toBeSimilarTo(expected, threshold?)` | async | Embedding cosine similarity (default `0.75`) | `await expect(r).toBeSimilarTo(gold)` |
-| `toSatisfy(criterion)` | async | LLM / mock judge (full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images) | `await expect(r).toSatisfy("Describe the image")` |
+| `toSatisfy(criterion, options?)` | async | LLM / mock judge; optional `{ input, expected }` | `await expect(r).toSatisfy("Describe the image")` |
+| `toGEval(options)` | async | G-Eval steps + score; see [G-Eval](./g-eval) | `await expect(r).toGEval({ name: "Correctness", criteria: "…" })` |
 | `toAchieveGoal(goal)` | async | Judge over transcript (goal success) | `await expect(r).toAchieveGoal("Get a refund")` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |

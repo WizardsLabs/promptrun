@@ -69,7 +69,8 @@ Uses config `judge` (default `provider: "mock"` offline).
 | Method | Default threshold | Notes |
 |--------|-------------------|-------|
 | `toBeSimilarTo(expected, threshold?)` | `0.75` | Embedding cosine similarity |
-| `toSatisfy(criterion)` | — | Judge pass/fail + score; full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images |
+| `toSatisfy(criterion, { input?, expected? })` | — | Judge pass/fail + score; sees input and expected when set (otherwise last user turn). Full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images |
+| `toGEval({ name, criteria, evaluationSteps?, input?, expected?, threshold? })` | `0.5` | G-Eval protocol (steps then score). See [G-Eval](/guide/g-eval) |
 | `toAchieveGoal(goal)` | — | Judge whether the **transcript** (`turns`) achieves `goal` (lightweight plan/goal success; 1 call) |
 | `toBeRelevant(query, threshold?)` | `0.55` | Judge + similarity max |
 | `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |

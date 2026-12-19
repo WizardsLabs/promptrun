@@ -31,6 +31,7 @@ export default defineConfig({
     baseUrl: undefined,
     votes: 1,
     temperature: undefined,
+    failOnFallback: undefined, // live providers fail the assertion on judge errors
   },
   defaults: {
     timeoutMs: 60_000,

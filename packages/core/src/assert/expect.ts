@@ -4,8 +4,9 @@ import type { ConversationHandle, TargetResponse } from "../types/target.js";
 import type { JudgeConfig } from "../types/config.js";
 import { containsPII } from "../engine/pii.js";
 import { emptyMetrics } from "../engine/metrics.js";
-import { judge } from "../judge/index.js";
-import { similarity } from "../judge/embeddings.js";
+import { judge, gEval, type GEvalOptions, type JudgeFields } from "../judge/index.js";
+import { similarity, EmbeddingError } from "../judge/embeddings.js";
+import { failClosed, resolveProvider } from "../judge/complete.js";
 import { getAssertion } from "../plugins/index.js";
 import { getCurrentContext, recordAssertion } from "../engine/context.js";
 import {
@@ -178,7 +179,15 @@ export interface ExpectAPI {
    * When turns include `images`, an `IMAGE_SUMMARY` block is appended so criteria
    * like "describe the image" can be scored offline (mock) or live without pixels.
    */
-  toSatisfy(criterion: string): Promise<AssertionResult>;
+  toSatisfy(
+    criterion: string,
+    options?: { input?: string; expected?: string },
+  ): Promise<AssertionResult>;
+  /**
+   * G-Eval: evaluation steps (supplied or generated) then a 0-1 score.
+   * Conversational form: `expect(convo).toGEval(...)` scores the transcript.
+   */
+  toGEval(options: GEvalOptions): Promise<AssertionResult>;
   /**
    * Lightweight plan/goal success: judge whether the conversation transcript
    * achieves `goal` (not full TruLens plan metrics). Uses `response.turns`
@@ -263,6 +272,33 @@ export interface ExpectAPI {
 
 function getJudgeConfig(): JudgeConfig {
   return getCurrentContext()?.judgeConfig ?? { provider: "mock" };
+}
+
+function lastUserInput(response: TargetResponse): string | undefined {
+  for (let i = response.turns.length - 1; i >= 0; i--) {
+    const turn = response.turns[i]!;
+    if (turn.role === "user" && turn.content.trim()) return turn.content;
+  }
+  return undefined;
+}
+
+function judgeFields(
+  response: TargetResponse,
+  options?: { input?: string; expected?: string },
+): JudgeFields {
+  return {
+    input: options?.input ?? lastUserInput(response),
+    expected: options?.expected,
+  };
+}
+
+function embedOptsFromJudge(cfg: JudgeConfig) {
+  const provider = resolveProvider(cfg) ?? "mock";
+  return {
+    apiKey: cfg.apiKey,
+    baseUrl: cfg.baseUrl,
+    failOnFallback: failClosed(cfg, provider),
+  };
 }
 
 export function expect(value: unknown): ExpectAPI {
@@ -363,7 +399,17 @@ export function expect(value: unknown): ExpectAPI {
     },
 
     async toBeSimilarTo(expected: string, threshold = 0.75) {
-      const score = await similarity(text, expected);
+      let score: number;
+      try {
+        score = await similarity(text, expected, embedOptsFromJudge(getJudgeConfig()));
+      } catch (e) {
+        if (e instanceof EmbeddingError) {
+          return commitAsync(
+            fail("toBeSimilarTo", e.message, { expected, actual: text }),
+          );
+        }
+        throw e;
+      }
       return commitAsync(
         score >= threshold
           ? pass("toBeSimilarTo", { score, expected })
@@ -422,9 +468,17 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
-    async toSatisfy(criterion: string) {
+    async toSatisfy(
+      criterion: string,
+      options?: { input?: string; expected?: string },
+    ) {
       const judgeText = withImageSummaryForJudge(text, response.turns);
-      const result = await judge(judgeText, criterion, getJudgeConfig());
+      const result = await judge(
+        judgeText,
+        criterion,
+        getJudgeConfig(),
+        judgeFields(response, options),
+      );
       const ctx = getCurrentContext();
       if (ctx) ctx.judgeCostUsd += result.costUsd;
       return commitAsync(
@@ -440,6 +494,40 @@ export function expect(value: unknown): ExpectAPI {
               actual: text,
               judgeVotes: result.votes,
             }),
+      );
+    },
+
+    async toGEval(options: GEvalOptions) {
+      const judgeText = withImageSummaryForJudge(text, response.turns);
+      const fields = judgeFields(response, {
+        input: options.input,
+        expected: options.expected,
+      });
+      const result = await gEval(
+        judgeText,
+        { ...options, input: fields.input, expected: fields.expected },
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      const threshold = options.threshold ?? 0.5;
+      return commitAsync(
+        result.passed
+          ? pass("toGEval", {
+              score: result.score,
+              message: result.rationale,
+              expected: { name: options.name, threshold, steps: result.steps },
+            })
+          : fail(
+              "toGEval",
+              result.rationale ||
+                `G-Eval ${options.name} ${result.score.toFixed(3)} < ${threshold}`,
+              {
+                score: result.score,
+                expected: { name: options.name, threshold, criteria: options.criteria },
+                actual: text,
+              },
+            ),
       );
     },
 
@@ -485,7 +573,16 @@ export function expect(value: unknown): ExpectAPI {
         `Is this response relevant to the query: "${query}"?`,
         getJudgeConfig(),
       );
-      const score = Math.max(result.score, await similarity(text, query));
+      let similar = 0;
+      try {
+        similar = await similarity(text, query, embedOptsFromJudge(getJudgeConfig()));
+      } catch (e) {
+        if (e instanceof EmbeddingError) {
+          return commitAsync(fail("toBeRelevant", e.message, { expected: query }));
+        }
+        throw e;
+      }
+      const score = Math.max(result.score, similar);
       const ctx = getCurrentContext();
       if (ctx) ctx.judgeCostUsd += result.costUsd;
       return commitAsync(

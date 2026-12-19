@@ -32,6 +32,8 @@ import {
   loadTestFiles,
   printSummary,
   judge,
+  gEval,
+  mockGEvalScore,
   mockJudgeScore,
   mockJudgePass,
   embed,
