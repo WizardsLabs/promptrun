@@ -43,7 +43,25 @@
     "./cli": {
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js"
+    },
+    "./vitest": {
+      "types": "./dist/core/adapters/vitest.d.ts",
+      "import": "./dist/core/adapters/vitest.js"
+    },
+    "./vitest/setup": {
+      "types": "./dist/core/adapters/vitest-setup.d.ts",
+      "import": "./dist/core/adapters/vitest-setup.js"
+    },
+    "./jest": {
+      "types": "./dist/core/adapters/jest.d.ts",
+      "import": "./dist/core/adapters/jest.js"
     }
+  },
+  "peerDependencies": {
+    "vitest": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": { "optional": true }
   },
   "files": [
     "dist",
