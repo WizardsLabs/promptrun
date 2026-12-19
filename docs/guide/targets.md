@@ -1,6 +1,6 @@
 # Targets
 
-A **target** is the system under test. Create one with `target.http`, `target.fn`, `target.provider`, or `target.agent`, then call `ask()` or start a conversation.
+A **target** is the system under test. Create one with `target.http`, `target.fn`, `target.provider`, `target.agent`, or `target.mcp`, then call `ask()` or start a conversation.
 
 ## Shared surface
 
@@ -9,7 +9,7 @@ interface TargetHandle {
   ask(prompt: string, options?: AskOptions): Promise<TargetResponse>;
   startConversation(options?: AskOptions): ConversationHandle;
   readonly name: string;
-  readonly kind: "http" | "fn" | "provider" | "agent";
+  readonly kind: "http" | "fn" | "provider" | "agent" | "mcp";
 }
 
 interface AskOptions {
@@ -109,7 +109,7 @@ expect(response).toCallToolWith("create_ticket", { type: "refund" });
 
 ## Provider — `target.provider`
 
-OpenAI-compatible `/chat/completions`.
+OpenAI-compatible `/chat/completions` by default. Set `api` to `anthropic`, `google`, `groq`, or `azure`. See [Providers, MCP, and webhook grader](./providers-mcp).
 
 ```ts
 const gpt = target.provider({
@@ -160,6 +160,10 @@ await tools.apply([{ name: "lookup_order", arguments: { orderId: "42" } }]);
 | `target.http({ tools })` | When `output` / `mockReply` returns `{ text, toolCalls }`, each call gets a local `result` |
 
 See [`examples/agent-tools/tests/mock-tools.llm.ts`](../../examples/agent-tools/tests/mock-tools.llm.ts) for an offline agent + HTTP suite.
+
+## MCP — `target.mcp`
+
+Spawn a stdio MCP server and run its tools through the agent loop. Offline suites pass `mockReply` and a local server. See [Providers, MCP, and webhook grader](./providers-mcp).
 
 ## Agent — `target.agent`
 

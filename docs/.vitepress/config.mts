@@ -48,6 +48,7 @@ export default defineConfig({
           items: [
             { text: "Writing tests", link: "/guide/writing-tests" },
             { text: "Targets", link: "/guide/targets" },
+            { text: "Providers, MCP, webhook", link: "/guide/providers-mcp" },
             { text: "Assertions", link: "/guide/assertions" },
             { text: "Security testing", link: "/guide/security-testing" },
             { text: "Local red team", link: "/guide/red-team" },

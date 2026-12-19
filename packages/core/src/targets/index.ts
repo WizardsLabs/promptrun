@@ -14,7 +14,9 @@ import {
   type AgentTargetOptions,
   type AgentTool,
 } from "./agent.js";
+import { createMcpTarget, type McpTargetOptions } from "./mcp.js";
 import type { TargetHandle } from "../types/target.js";
+import type { ProviderApi } from "./provider-apis.js";
 
 export type {
   HttpTargetOptions,
@@ -24,6 +26,8 @@ export type {
   ProviderTargetOptions,
   AgentTargetOptions,
   AgentTool,
+  McpTargetOptions,
+  ProviderApi,
 };
 export {
   consumeTextStream,
@@ -57,6 +61,9 @@ export const target = {
   agent(opts: AgentTargetOptions): TargetHandle {
     return createAgentTarget(opts);
   },
+  mcp(opts: McpTargetOptions): TargetHandle {
+    return createMcpTarget(opts);
+  },
 };
 
 export {
@@ -64,4 +71,5 @@ export {
   createFnTarget,
   createProviderTarget,
   createAgentTarget,
+  createMcpTarget,
 };

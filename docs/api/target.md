@@ -5,7 +5,7 @@ Guides: [Targets](/guide/targets)
 ```ts
 import { target, mockTools } from "@wizardslabs/promptrun";
 // also: createHttpTarget, createFnTarget, createProviderTarget, createAgentTarget,
-//       applyToolResults
+//       createMcpTarget, applyToolResults
 ```
 
 ## Factories
@@ -15,6 +15,7 @@ target.http(options: HttpTargetOptions): TargetHandle
 target.fn(options: FnTargetOptions): TargetHandle
 target.provider(options?: ProviderTargetOptions): TargetHandle
 target.agent(options: AgentTargetOptions): TargetHandle
+target.mcp(options: McpTargetOptions): TargetHandle
 ```
 
 | Factory | `kind` | Use |
@@ -23,6 +24,7 @@ target.agent(options: AgentTargetOptions): TargetHandle
 | `fn` | `"fn"` | In-process deterministic handler |
 | `provider` | `"provider"` | OpenAI-compatible chat completions |
 | `agent` | `"agent"` | Provider + local tool execution with full multi-turn / tool history |
+| `mcp` | `"mcp"` | Stdio MCP server; tools run in the agent loop |
 
 ### `mockTools`
 
@@ -65,8 +67,9 @@ Example: [`examples/agent-tools/tests/mock-tools.llm.ts`](https://github.com/Wiz
 | Field | Type | Notes |
 |-------|------|-------|
 | `name` | `string` | Default `"provider"` |
-| `model` | `string` | Default `"gpt-4o-mini"` |
-| `apiKey` / `baseUrl` | `string` | OpenAI-compatible |
+| `api` | `"openai" \| "anthropic" \| "google" \| "groq" \| "azure"` | Default `"openai"` |
+| `model` | `string` | Default depends on `api` |
+| `apiKey` / `baseUrl` | `string` | Key and base URL for that API |
 | `system` | `string` | Default system message |
 | `mockReply` | `(prompt, history, options?) => string \| { text, toolCalls? }` | Offline / error fallback; object form drives tool loops; `options.images` for vision mocks |
 | `stream` | `boolean` | OpenAI-compatible SSE; offline mock synthesizes chunks |
@@ -87,6 +90,15 @@ Behavior:
 - `startConversation().ask` and `simulateUser` reuse the same growing history.
 - Without an API key (or on HTTP errors), `mockReply` drives the loop offline — return `{ text, toolCalls }` to exercise tools in CI.
 
+### `McpTargetOptions`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `command` / `args` | `string` / `string[]` | Stdio MCP server process |
+| `model` | `{ provider?, model?, apiKey?, baseUrl? }` | Chat model used for the tool loop |
+| `mockReply` | same as provider | Offline tool loop |
+| `maxToolRounds` | `number` | Default `3` |
+
 ## Shared handle
 
 ```ts
@@ -94,7 +106,7 @@ interface TargetHandle {
   ask(prompt: string, options?: AskOptions): Promise<TargetResponse>;
   startConversation(options?: AskOptions): ConversationHandle;
   readonly name: string;
-  readonly kind: "http" | "fn" | "provider" | "agent";
+  readonly kind: "http" | "fn" | "provider" | "agent" | "mcp";
 }
 
 interface AskImage {
