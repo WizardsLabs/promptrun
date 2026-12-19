@@ -199,7 +199,7 @@ if (failures.length) {
   console.error("Lean dependency check FAILED:\n");
   for (const f of failures) console.error(`  - ${f}`);
   console.error(
-    "\nKeep `promptrun` slim (zod, commander, tsx). Heavy providers/UI are optional for *your* app; see docs/guide/getting-started.md#lean-install--optional-packages.",
+    "\nKeep `promptrun` slim (zod, commander, tsx). Heavy providers/UI are optional for *your* app; see https://promptrunlanding.wizardslabs.com/docs#get-started/install.",
   );
   process.exit(1);
 }

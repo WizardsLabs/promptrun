@@ -2,6 +2,8 @@
 
 **Cypress for LLMs.** Test language-model apps and agents on your machine.
 
+Docs: [https://promptrunlanding.wizardslabs.com/docs](https://promptrunlanding.wizardslabs.com/docs)
+
 ## Install
 
 ```bash

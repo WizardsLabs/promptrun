@@ -21,4 +21,4 @@ pnpm --filter dataset-generator generate
 pnpm --filter dataset-generator generate:docs
 ```
 
-The generated stub target echoes dataset context so `toHaveContextOverlap` / `toCiteContext` pass without a live LLM. Replace it with your RAG target when integrating. Docs: [Dataset generator](../../docs/guide/dataset-generator.md).
+The generated stub target echoes dataset context so `toHaveContextOverlap` / `toCiteContext` pass without a live LLM. Replace it with your RAG target when integrating. Docs: [Dataset generator](https://promptrunlanding.wizardslabs.com/docs#guide/dataset-generator).

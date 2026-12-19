@@ -28,4 +28,4 @@ permissions:
 
 Set `dry-run: true` to write the body to the job summary without calling the API (no `pull-requests: write` needed).
 
-See [CI guide — PR comment reporter](../../docs/guide/ci.md#pr-comment-reporter).
+See [CI guide — PR comment reporter](https://promptrunlanding.wizardslabs.com/docs#guide/ci).

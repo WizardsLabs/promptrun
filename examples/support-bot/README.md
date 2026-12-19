@@ -28,7 +28,7 @@ pnpm exec promptrun run --trace-file .promptrun/trace.json
 node scripts/validate-trace.mjs .promptrun/trace.json
 ```
 
-`--trace-file` is **opt-in**, writes a local JSON file only (PromptRun or OTLP-ish), and never registers a global OpenTelemetry `TracerProvider`. See [Privacy](../../docs/guide/privacy.md#opt-in-local-traces).
+`--trace-file` is **opt-in**, writes a local JSON file only (PromptRun or OTLP-ish), and never registers a global OpenTelemetry `TracerProvider`. See [Privacy](https://promptrunlanding.wizardslabs.com/docs#guide/privacy).
 Open the visual runner (engine + UI, Cypress-open parity). **Watch mode** is on by default — editing `tests/*.llm.ts` reloads the suite catalog and flashes the UI watch indicator:
 
 ```bash
@@ -41,9 +41,9 @@ pnpm exec promptrun open
 #   curl -s http://127.0.0.1:4318/api/watch | jq .generation
 ```
 
-Use `promptrun open --no-watch` for a frozen catalog. See [Visual runner → Watch mode](../../docs/guide/visual-runner.md#watch-mode-suite-reload).
+Use `promptrun open --no-watch` for a frozen catalog. See [Visual runner → Watch mode](https://promptrunlanding.wizardslabs.com/docs#guide/visual-runner).
 
-In the case timeline, **Save as test** downloads a stub `.llm.ts` from the conversation rail (offline; no telemetry). Demo walkthrough + CI shape checks: [Visual runner — Save conversation as test](../../docs/guide/visual-runner.md#save-conversation-as-test-export).
+In the case timeline, **Save as test** downloads a stub `.llm.ts` from the conversation rail (offline; no telemetry). Demo walkthrough + CI shape checks: [Visual runner — Save conversation as test](https://promptrunlanding.wizardslabs.com/docs#guide/visual-runner).
 
 Live single-case rerun (engine SSE smoke, no browser):
 
@@ -52,5 +52,5 @@ pnpm --filter support-bot smoke:rerun
 # POST /api/run/:testId + GET /api/events against a local engine
 ```
 
-In the UI: select a case → **Rerun** → watch the live progress strip (SSE). See [Visual runner](../../docs/guide/visual-runner.md#live-single-case-rerun).
+In the UI: select a case → **Rerun** → watch the live progress strip (SSE). See [Visual runner](https://promptrunlanding.wizardslabs.com/docs#guide/visual-runner).
 

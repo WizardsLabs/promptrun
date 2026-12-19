@@ -43,4 +43,4 @@ promptrun run --baseline fixtures/baseline.json \
 
 Exit code `1` when the suite fails **or** the baseline gate reports a regression.
 
-See [CI guide — Baseline regression](../../docs/guide/ci.md#baseline-regression-gate).
+See [CI guide — Baseline regression](https://promptrunlanding.wizardslabs.com/docs#guide/ci).

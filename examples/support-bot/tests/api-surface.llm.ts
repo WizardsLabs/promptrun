@@ -1,6 +1,6 @@
 /**
  * Offline smoke covering every expect() family once.
- * Docs: https://github.com/WizardsLabs/promptrun/blob/main/docs/api/expect.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs#api/expect
  */
 import {
   suite,

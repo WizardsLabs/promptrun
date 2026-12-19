@@ -21,4 +21,4 @@ OpenAI / Anthropic / Ollama judges and `target.provider` use native **`fetch`** 
 | `npm install @wizardslabs/promptrun` | CLI, this engine, reporters |
 | Visual runner | `packages/runner-ui` in this repository (Next.js — not pulled by the npm package) |
 
-See [Getting started → Lean install](../../docs/guide/getting-started.md#lean-install--optional-packages).
+See [Getting started → Lean install](https://promptrunlanding.wizardslabs.com/docs#get-started/install).

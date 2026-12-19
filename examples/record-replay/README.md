@@ -1,6 +1,6 @@
 # Record / replay example
 
-Offline demo of PromptRun’s local VCR: `--save-recordings` loads and updates JSON fixtures under `fixtures/recordings/` (see [Record & replay](../../docs/guide/record-replay.md)).
+Offline demo of PromptRun’s local VCR: `--save-recordings` loads and updates JSON fixtures under `fixtures/recordings/` (see [Record & replay](https://promptrunlanding.wizardslabs.com/docs#guide/record-replay)).
 
 ## Why not `.promptrun/recordings`?
 

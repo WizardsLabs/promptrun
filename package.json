@@ -18,13 +18,9 @@
     "check:telemetry": "node scripts/check-no-telemetry.mjs",
     "check:lean-deps": "node scripts/check-lean-deps.mjs",
     "dev:ui": "pnpm --filter @promptrun/runner-ui dev",
-    "dev:engine": "pnpm --filter @promptrun/cli exec promptrun open",
-    "docs:dev": "vitepress dev docs --port 4321 --host 127.0.0.1",
-    "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs --port 4321 --host 127.0.0.1"
+    "dev:engine": "pnpm --filter @promptrun/cli exec promptrun open"
   },
   "devDependencies": {
-    "typescript": "^5.7.2",
-    "vitepress": "1.6.3"
+    "typescript": "^5.7.2"
   }
 }

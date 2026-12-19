@@ -12,4 +12,4 @@ Composite action that runs `promptrun run`, uploads `.promptrun/results` artifac
     reporters: json junit markdown html
 ```
 
-See [CI guide](../../docs/guide/ci.md) for full inputs, exit codes, and a consumer workflow example.
+See [CI guide](https://promptrunlanding.wizardslabs.com/docs#guide/ci) for full inputs, exit codes, and a consumer workflow example.

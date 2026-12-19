@@ -6,4 +6,4 @@ Offline refund policy rubric. Each node is one mock judge call.
 pnpm --filter dag-rubric test
 ```
 
-See [DAG rubrics](../../docs/guide/dag.md).
+See [DAG rubrics](https://promptrunlanding.wizardslabs.com/docs).

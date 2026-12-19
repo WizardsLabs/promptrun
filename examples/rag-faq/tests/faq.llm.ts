@@ -53,7 +53,7 @@ suite("RAG FAQ (offline stub retriever)", () => {
 
 /**
  * Named RAG judge metrics — offline with `judge.provider: "mock"` (CI default).
- * Each assert is one judge call; live providers bill judgeCostUsd (see docs/guide/rag).
+ * Each assert is one judge call; live providers bill judgeCostUsd (see https://promptrunlanding.wizardslabs.com/docs#guide/rag).
  * Optional live nightly: set OPENAI_API_KEY / ANTHROPIC_API_KEY and judge.provider.
  */
 suite("RAG FAQ judge metrics (mock offline)", () => {

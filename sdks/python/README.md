@@ -76,4 +76,4 @@ run = (
 write_results(run, "results.json")
 ```
 
-See the full guide: [`docs/guide/python-sdk.md`](../../docs/guide/python-sdk.md).
+See the full guide: [Python companion SDK](https://promptrunlanding.wizardslabs.com/docs#guide/python-sdk).

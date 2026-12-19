@@ -8,4 +8,4 @@ pnpm --filter model-matrix test
 
 Open the visual runner to see the case × target grid at `/matrix`. This compares targets. It is a local grid.
 
-See [Model matrix](../../docs/guide/model-matrix.md).
+See [Model matrix](https://promptrunlanding.wizardslabs.com/docs).

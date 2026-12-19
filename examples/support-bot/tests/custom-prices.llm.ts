@@ -1,6 +1,6 @@
 /**
  * Offline demo: custom `prices` in promptrun.config.ts drive cost estimates
- * without republishing @promptrun/core. See docs/api/define-config.md.
+ * without republishing @promptrun/core. See https://promptrunlanding.wizardslabs.com/docs#api/define-config.
  */
 import {
   suite,

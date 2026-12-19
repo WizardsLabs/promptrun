@@ -40,4 +40,4 @@ expect(response).toHaveTTFTBelow(2000);
 expect(response).toStreamMonotonically();
 ```
 
-See the [Targets](../../docs/guide/targets.md) and [Assertions](../../docs/guide/assertions.md) guides.
+See the [Targets](https://promptrunlanding.wizardslabs.com/docs#guide/targets) and [Assertions](https://promptrunlanding.wizardslabs.com/docs#guide/assertions) guides.

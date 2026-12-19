@@ -6,4 +6,4 @@ Offline checks for string, ROUGE-L, Levenshtein, factuality, and closed QA.
 pnpm --filter reference-graders test
 ```
 
-See [Reference graders](../../docs/guide/reference-graders.md).
+See [Reference graders](https://promptrunlanding.wizardslabs.com/docs).

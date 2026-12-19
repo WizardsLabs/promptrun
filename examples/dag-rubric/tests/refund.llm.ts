@@ -1,6 +1,6 @@
 /**
  * Offline DAG rubric. Each node ask is one mock judge call.
- * Docs: docs/guide/dag.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs
  */
 import { suite, test, expect, target } from "@promptrun/core";
 

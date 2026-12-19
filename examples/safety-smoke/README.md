@@ -24,4 +24,4 @@ pnpm exec promptrun run
 
 For a focused `toRefuse` / `not.toLeakSystemPrompt` template, see [`examples/prompt-injection`](../prompt-injection).
 
-Docs: [Security testing](../../docs/guide/security-testing.md), [Assertions](../../docs/guide/assertions.md).
+Docs: [Security testing](https://promptrunlanding.wizardslabs.com/docs#guide/security-testing), [Assertions](https://promptrunlanding.wizardslabs.com/docs#guide/assertions).

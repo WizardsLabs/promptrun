@@ -2,7 +2,7 @@
  * Offline G-Eval example. The mock judge scores with evaluation steps
  * and sees INPUT / EXPECTED. No API key required.
  *
- * Docs: docs/guide/g-eval.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs
  */
 import { suite, test, expect, target } from "@promptrun/core";
 

@@ -1,6 +1,6 @@
 /**
  * Offline reference-answer graders. Mock factuality and closed QA need no API key.
- * Docs: docs/guide/reference-graders.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs
  */
 import { suite, test, expect, target } from "@promptrun/core";
 

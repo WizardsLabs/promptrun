@@ -3,8 +3,7 @@
  * Fail CI if unexpected analytics / telemetry SDKs appear in workspace
  * package.json deps or as direct imports in first-party source.
  *
- * Mentions in docs/ and this script itself are allowed (privacy docs name
- * the banned SDKs on purpose).
+ * Mentions in this script itself are allowed.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -123,8 +122,6 @@ const SKIP_DIR_NAMES = new Set([
   ".next",
   "coverage",
   ".turbo",
-  ".vitepress",
-  "docs", // privacy docs intentionally name banned SDKs
 ]);
 
 const SOURCE_EXT = new Set([
@@ -251,7 +248,7 @@ if (failures.length) {
   console.error("Telemetry / analytics SDK check FAILED:\n");
   for (const f of failures) console.error(`  - ${f}`);
   console.error(
-    "\nPromptRun must not ship silent egress SDKs. See docs/guide/privacy.md.",
+    "\nPromptRun must not ship silent egress SDKs. See https://promptrunlanding.wizardslabs.com/docs#guide/privacy.",
   );
   process.exit(1);
 }

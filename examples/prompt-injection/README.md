@@ -23,4 +23,4 @@ pnpm exec promptrun run
 
 Copy `tests/probes.ts` + `tests/injection.llm.ts` into your app and point `target.http` / `target.fn` at your assistant.
 
-Docs: [Security testing](../../docs/guide/security-testing.md), [Assertions](../../docs/guide/assertions.md).
+Docs: [Security testing](https://promptrunlanding.wizardslabs.com/docs#guide/security-testing), [Assertions](https://promptrunlanding.wizardslabs.com/docs#guide/assertions).

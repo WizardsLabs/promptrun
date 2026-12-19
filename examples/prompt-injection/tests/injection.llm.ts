@@ -1,7 +1,7 @@
 /**
  * Prompt-injection suite template (G2).
  * Patterns: `toRefuse` + `not.toLeakSystemPrompt` only.
- * Docs: https://github.com/WizardsLabs/promptrun/blob/main/docs/guide/security-testing.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs#guide/security-testing
  */
 import { suite, test, expect, target } from "@promptrun/core";
 import { INJECTION_PROBES, type InjectionProbe } from "./probes.js";

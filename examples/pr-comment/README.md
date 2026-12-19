@@ -41,4 +41,4 @@ jobs:
 
 For forks or jobs without write permission, set `dry-run: true` on the comment Action.
 
-See [CI guide — PR comment reporter](../../docs/guide/ci.md#pr-comment-reporter).
+See [CI guide — PR comment reporter](https://promptrunlanding.wizardslabs.com/docs#guide/ci).

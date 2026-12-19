@@ -1,6 +1,6 @@
 /**
  * Offline safety assertion pack smoke (G1).
- * Docs: https://github.com/WizardsLabs/promptrun/blob/main/docs/guide/security-testing.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs#guide/security-testing
  */
 import {
   suite,

@@ -22,4 +22,4 @@ cd examples/multimodal-caption
 pnpm exec promptrun run
 ```
 
-Fixture: `fixtures/red-square.png` (tiny PNG). Docs: [Multimodal inputs & asserts](../../docs/guide/multimodal.md).
+Fixture: `fixtures/red-square.png` (tiny PNG). Docs: [Multimodal inputs & asserts](https://promptrunlanding.wizardslabs.com/docs#guide/multimodal).

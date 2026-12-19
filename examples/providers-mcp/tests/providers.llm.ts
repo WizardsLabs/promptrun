@@ -1,6 +1,6 @@
 /**
  * Offline providers, MCP, and webhook grader.
- * Docs: docs/guide/providers-mcp.md
+ * Docs: https://promptrunlanding.wizardslabs.com/docs
  */
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";

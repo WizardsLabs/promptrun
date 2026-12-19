@@ -20,4 +20,4 @@ cd examples/rag-faq
 pnpm exec promptrun run
 ```
 
-Config already sets `judge: { provider: "mock", votes: 1 }` so CI stays offline. For an optional live nightly, point `judge.provider` at `openai` / `anthropic` and set the matching API key — each named metric is **one** judge call (see [RAG testing](../../docs/guide/rag.md) cost callout).
+Config already sets `judge: { provider: "mock", votes: 1 }` so CI stays offline. For an optional live nightly, point `judge.provider` at `openai` / `anthropic` and set the matching API key — each named metric is **one** judge call (see [RAG testing](https://promptrunlanding.wizardslabs.com/docs#guide/rag) cost callout).
