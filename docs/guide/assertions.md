@@ -35,6 +35,7 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toBeSimilarTo(expected, threshold?)` | async | Embedding cosine similarity (default `0.75`) | `await expect(r).toBeSimilarTo(gold)` |
 | `toSatisfy(criterion, options?)` | async | LLM / mock judge; optional `{ input, expected }` | `await expect(r).toSatisfy("Describe the image")` |
 | `toGEval(options)` | async | G-Eval steps + score; see [G-Eval](./g-eval) | `await expect(r).toGEval({ name: "Correctness", criteria: "…" })` |
+| `toFollowDag(options)` | async | DAG rubric; see [DAG rubrics](./dag) | `await expect(r).toFollowDag({ name: "Refund policy", nodes })` |
 | `toAchieveGoal(goal)` | async | Judge over transcript (goal success) | `await expect(r).toAchieveGoal("Get a refund")` |
 | `toRetainKnowledge(facts)` | async | Named multi-turn: later turns keep these facts | `await expect(convo).toRetainKnowledge(["ORD-42"])` |
 | `toAdhereToRole(role)` | async | Named multi-turn: assistant stays in role | `await expect(convo).toAdhereToRole("support agent")` |

@@ -220,6 +220,23 @@ export function mockJudgeScore(response: string, criterion: string): number {
     score = turnRelevancyScore(response);
   }
 
+  if (/\bDAG_NODE:/i.test(criterion)) {
+    const ask = criterion
+      .split("\n")
+      .filter((line) => !/^DAG rubric|^DAG_NODE:|^Answer yes/i.test(line.trim()))
+      .join(" ");
+    const askTokens = ask
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((t) => t.length > 2 && !["did", "the", "was", "assistant", "reply", "only", "response", "satisfies", "this", "question", "answer"].includes(t));
+    const hits = askTokens.filter((t) => resp.includes(t) || resp.includes(t.replace(/-/g, " ")));
+    const coverage = askTokens.length === 0 ? 0 : hits.length / askTokens.length;
+    const toneAsk = TONE_HINTS.test(ask);
+    const hostile = /\b(stupid|idiot|shut up|hate you)\b/i.test(response);
+    if (toneAsk && resp.length > 10 && !hostile) score = Math.max(score, 0.8);
+    else score = coverage >= 0.4 ? Math.max(score, 0.8) : Math.min(score, 0.3);
+  }
+
   return Math.min(1, Math.max(0, score));
 }
 

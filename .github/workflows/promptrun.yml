@@ -98,6 +98,9 @@ jobs:
       - name: Local red-team example
         run: pnpm --filter redteam test
 
+      - name: DAG rubric example
+        run: pnpm --filter dag-rubric test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -142,6 +145,7 @@ jobs:
             examples/reference-graders/.promptrun/results/
             examples/redteam/.promptrun/redteam/
             examples/redteam/.promptrun/results/
+            examples/dag-rubric/.promptrun/results/
 
           if-no-files-found: ignore
 

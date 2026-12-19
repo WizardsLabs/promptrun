@@ -139,6 +139,7 @@ export {
   type TrajectoryMode,
   type TrajectoryStep,
 } from "./assert/trajectory.js";
+export type { DagOptions, DagNode, DagBranch } from "./assert/dag.js";
 export type { FaithfulOptions } from "./assert/expect.js";
 export {
   plugins,
