@@ -56,6 +56,7 @@ npx promptrun run --tag smoke
 npx promptrun open
 npx promptrun upload results.json
 npx promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts
+npx promptrun generate-tests --from-docs ./kb --out dataset/faq.jsonl
 ```
 
 `promptrun open` starts the engine API. The Next.js visual runner ships in the [monorepo](https://github.com/WizardsLabs/promptrun) (`packages/runner-ui`) and is not part of this install.

@@ -4,6 +4,15 @@ Turn a plain `{question, context}` **JSONL** file into a PromptRun `.llm.ts` sui
 
 Use this when product/QA already owns FAQ or RAG evaluation rows and you want a first-pass suite that CI can run offline.
 
+When there is no golden set yet, generate the same JSONL from local documents:
+
+```bash
+promptrun generate-tests --from-docs ./kb --out dataset/faq.jsonl --count 20
+promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts
+```
+
+The mock generator reads `.md` and `.txt` files, writes one row per passage, and sets `expect` from a distinctive term in that passage. Generated rows need human review before they are a release gate. No hosted synthesizer is involved.
+
 ## JSONL schema
 
 One JSON object per line:
@@ -29,11 +38,15 @@ promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts
 promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts --force
 promptrun generate-tests dataset/faq.jsonl -o tests/from-jsonl.llm.ts \
   --style jsonl --jsonl-path ../dataset/faq.jsonl --suite "FAQ from JSONL"
+promptrun generate-tests --from-docs ./kb --out dataset/faq.jsonl --count 20
 ```
 
 | Flag | Effect |
 |------|--------|
-| `-o, --output` | Output `.llm.ts` path (**required**) |
+| `-o, --output` | Output `.llm.ts` path (required unless `--from-docs`) |
+| `--from-docs <dir>` | Read local `.md` / `.txt` and write `{question, context, expect}` JSONL |
+| `--out <path>` | JSONL path used with `--from-docs` |
+| `--count <n>` | Max document cases (default 20) |
 | `--suite <name>` | Suite title (default `Generated dataset`) |
 | `--style each` | Inline `test.each([...ROWS])` (**default**) |
 | `--style tests` | One `test()` per row |
@@ -53,6 +66,7 @@ import {
   parseDatasetJsonl,
   generateLlmSuiteSource,
   generateTestsCommand,
+  generateCasesFromDocs,
 } from "@wizardslabs/promptrun/cli";
 
 const rows = parseDatasetJsonl(rawJsonl);
@@ -66,6 +80,8 @@ await generateTestsCommand({
   output: "tests/generated.llm.ts",
   force: true,
 });
+
+const fromDocs = generateCasesFromDocs("./kb", 20);
 ```
 
 ## Runnable example
@@ -75,6 +91,7 @@ await generateTestsCommand({
 1. `dataset/faq.jsonl` — source rows  
 2. A regenerate script that calls `promptrun generate-tests`  
 3. Committed `tests/generated.llm.ts` that CI runs offline  
+4. `kb/` fixture documents for `--from-docs`  
 
 ```bash
 pnpm --filter dataset-generator test

@@ -3,8 +3,9 @@
 C4 — offline dataset → suite hook.
 
 1. **Source:** `dataset/faq.jsonl` (`{question, context}` rows)  
-2. **Generator:** `promptrun generate-tests`  
+2. **Generator:** `promptrun generate-tests`, including `--from-docs kb`  
 3. **Suite:** `tests/generated.llm.ts` (committed; CI regenerates and diffs)
+4. **Documents:** `kb/refunds.md` and `kb/shipping.md`
 
 ```bash
 # from repo root
@@ -17,6 +18,7 @@ Regenerate only:
 
 ```bash
 pnpm --filter dataset-generator generate
+pnpm --filter dataset-generator generate:docs
 ```
 
 The generated stub target echoes dataset context so `toHaveContextOverlap` / `toCiteContext` pass without a live LLM. Replace it with your RAG target when integrating. Docs: [Dataset generator](../../docs/guide/dataset-generator.md).

@@ -14,6 +14,7 @@ promptrun run --tag smoke --repeat 3 --record
 promptrun run --trace-file .promptrun/trace.json   # opt-in local file only
 promptrun upload results.json                     # saved RunResult → cloud (or mock)
 promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts
+promptrun generate-tests --from-docs ./kb --out dataset/faq.jsonl --count 20
 promptrun comment-pr --results .promptrun/results --dry-run
 promptrun open
 ```
@@ -24,7 +25,7 @@ promptrun open
 
 `promptrun init` copies packaged templates (`promptrun.config.ts` + smoke / rag / agent skeletons) that import from `"@wizardslabs/promptrun"`. Filter with `--tag smoke|rag|agent`.
 
-`promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). See the [dataset generator guide](../../docs/guide/dataset-generator.md).
+`promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). `--from-docs` writes that JSONL from local documents; review those rows before treating them as a release gate. See the [dataset generator guide](../../docs/guide/dataset-generator.md).
 
 `promptrun upload` POSTs a saved RunResult JSON to PromptRun Cloud (same contract as `run --record`). Prefer it over curl. Offline mock: [`examples/cloud-upload`](../../examples/cloud-upload). Guide: [Cloud upload](../../docs/guide/cloud-upload.md).
 
