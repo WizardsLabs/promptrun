@@ -10,6 +10,7 @@ import {
 } from "@promptrun/core";
 import { writeReports, type ReporterName } from "@promptrun/reporters";
 import { uploadRunToCloud } from "../cloud-upload.js";
+import { envValue, loadDotEnv } from "../dotenv.js";
 
 export interface RunCliOptions {
   cwd?: string;
@@ -47,6 +48,7 @@ function resolveTraceFormat(
 
 export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
   const cwd = opts.cwd ?? process.cwd();
+  loadDotEnv(cwd);
   const config = await loadConfig(cwd);
   const result = await runTests({
     cwd,
@@ -107,7 +109,7 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
   const shouldUpload =
     opts.record === true ||
     config.cloud?.enabled === true ||
-    Boolean(process.env.PROMPTRUN_CLOUD_TOKEN);
+    Boolean(envValue("PROMPTRUN_CLOUD_TOKEN", "NOMBRE_CLOUD_TOKEN"));
   if (shouldUpload) {
     const upload = await uploadRunToCloud({
       result,

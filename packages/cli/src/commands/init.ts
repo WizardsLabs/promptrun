@@ -53,6 +53,19 @@ export async function initCommand(cwd: string = process.cwd()): Promise<InitResu
     skipped.push("promptrun.config.ts");
   }
 
+  const envExample = ".env.example";
+  if (
+    copyIfMissing(
+      join(templatesDir, envExample),
+      join(cwd, envExample),
+      envExample,
+    )
+  ) {
+    created.push(envExample);
+  } else {
+    skipped.push(envExample);
+  }
+
   const testsSrcDir = join(templatesDir, "tests");
   const testsDestDir = join(cwd, "tests");
   mkdirSync(testsDestDir, { recursive: true });
@@ -73,6 +86,9 @@ export async function initCommand(cwd: string = process.cwd()): Promise<InitResu
   mkdirSync(join(cwd, ".promptrun", "results"), { recursive: true });
 
   console.log("");
+  console.log(
+    "Cloud: copy .env.example to .env and set PROMPTRUN_CLOUD_URL and PROMPTRUN_CLOUD_TOKEN.",
+  );
   console.log("Skeletons: smoke · rag · agent (tagged for --tag filters)");
   console.log("  promptrun run");
   console.log("  promptrun run --tag smoke");

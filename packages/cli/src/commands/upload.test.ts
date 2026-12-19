@@ -190,4 +190,75 @@ describe("uploadCommand", () => {
       }),
     ).rejects.toThrow(/not found/i);
   });
+
+  it("reads PROMPTRUN_CLOUD_TOKEN and PROMPTRUN_CLOUD_URL from .env", async () => {
+    const mock = await startMockCloud();
+    servers.push(mock.server);
+    const dir = mkdtempSync(join(tmpdir(), "promptrun-upload-dotenv-"));
+    dirs.push(dir);
+    const file = join(dir, "results.json");
+    writeFileSync(file, JSON.stringify(fixtureRun("run_from_dotenv")), "utf8");
+    writeFileSync(
+      join(dir, ".env"),
+      `PROMPTRUN_CLOUD_URL=${mock.baseUrl}\nPROMPTRUN_CLOUD_TOKEN=from-dotenv\n`,
+      "utf8",
+    );
+    const previous = {
+      token: process.env.PROMPTRUN_CLOUD_TOKEN,
+      legacy: process.env.NOMBRE_CLOUD_TOKEN,
+      url: process.env.PROMPTRUN_CLOUD_URL,
+    };
+    delete process.env.PROMPTRUN_CLOUD_TOKEN;
+    delete process.env.NOMBRE_CLOUD_TOKEN;
+    delete process.env.PROMPTRUN_CLOUD_URL;
+    try {
+      const res = await uploadCommand({ file, cwd: dir });
+      expect(res.ok).toBe(true);
+      expect(res.endpoint).toBe(mock.baseUrl);
+      expect(mock.posts[0]?.auth).toBe("Bearer from-dotenv");
+    } finally {
+      restoreEnv(previous);
+    }
+  });
+
+  it("prefers --token over the environment and .env", async () => {
+    const mock = await startMockCloud();
+    servers.push(mock.server);
+    const dir = mkdtempSync(join(tmpdir(), "promptrun-upload-flag-"));
+    dirs.push(dir);
+    const file = join(dir, "results.json");
+    writeFileSync(file, JSON.stringify(fixtureRun("run_flag_wins")), "utf8");
+    writeFileSync(join(dir, ".env"), "PROMPTRUN_CLOUD_TOKEN=from-dotenv\n", "utf8");
+    const previous = {
+      token: process.env.PROMPTRUN_CLOUD_TOKEN,
+      legacy: process.env.NOMBRE_CLOUD_TOKEN,
+      url: process.env.PROMPTRUN_CLOUD_URL,
+    };
+    process.env.PROMPTRUN_CLOUD_TOKEN = "from-shell";
+    try {
+      const res = await uploadCommand({
+        file,
+        cwd: dir,
+        endpoint: mock.baseUrl,
+        token: "from-flag",
+      });
+      expect(res.ok).toBe(true);
+      expect(mock.posts[0]?.auth).toBe("Bearer from-flag");
+    } finally {
+      restoreEnv(previous);
+    }
+  });
 });
+
+function restoreEnv(previous: {
+  token: string | undefined;
+  legacy: string | undefined;
+  url: string | undefined;
+}): void {
+  if (previous.token === undefined) delete process.env.PROMPTRUN_CLOUD_TOKEN;
+  else process.env.PROMPTRUN_CLOUD_TOKEN = previous.token;
+  if (previous.legacy === undefined) delete process.env.NOMBRE_CLOUD_TOKEN;
+  else process.env.NOMBRE_CLOUD_TOKEN = previous.legacy;
+  if (previous.url === undefined) delete process.env.PROMPTRUN_CLOUD_URL;
+  else process.env.PROMPTRUN_CLOUD_URL = previous.url;
+}

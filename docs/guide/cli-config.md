@@ -238,6 +238,18 @@ Auth / URL env vars:
 | `PROMPTRUN_CLOUD_TOKEN` | Bearer token (also `NOMBRE_CLOUD_TOKEN` / `cloud.apiKey`) |
 | `PROMPTRUN_CLOUD_URL` | Override `cloud.endpoint` |
 
+`promptrun` loads a `.env` file from the working directory before it resolves these names. A variable already set in the shell is kept. On `promptrun upload`, `--token` and `--endpoint` win over the environment, `.env`, and `cloud.apiKey` / `cloud.endpoint`. `promptrun init` writes `.env.example` with both names commented out.
+
+```bash
+# .env  (project root — do not commit the token)
+PROMPTRUN_CLOUD_URL=https://promptrun.wizardslabs.com
+PROMPTRUN_CLOUD_TOKEN=<token copied once from the Cloud dashboard>
+```
+
+```bash
+promptrun run --record
+```
+
 Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://github.com/WizardsLabs/promptrun-cloud) service is available. Offline mock: `examples/cloud-upload/`.
 
 `--save-recordings` is **local** VCR caching (replay on hit, record on miss) — distinct from cloud `--record` / `upload`. Deep dive: [Record & replay](./record-replay.md).

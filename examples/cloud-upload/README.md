@@ -42,6 +42,6 @@ promptrun upload fixtures/sample-run.json \
   --token promptrun_dev_token
 ```
 
-Same auth/URL env vars as `promptrun run --record`: `PROMPTRUN_CLOUD_URL`, `PROMPTRUN_CLOUD_TOKEN`.
+Same auth/URL names as `promptrun run --record`: `PROMPTRUN_CLOUD_URL` and `PROMPTRUN_CLOUD_TOKEN`, from the environment or from `.env` in the working directory. `--token` and `--endpoint` win over both.
 
 See the [Cloud upload guide](../../docs/guide/cloud-upload.md).

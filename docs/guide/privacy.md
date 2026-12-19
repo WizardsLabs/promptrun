@@ -69,7 +69,7 @@ export default defineConfig({
 });
 ```
 
-Omit `PROMPTRUN_CLOUD_TOKEN` / `--record` unless you intentionally upload results.
+Omit `PROMPTRUN_CLOUD_TOKEN` and `--record` unless you intentionally upload results. The CLI loads `.env` from the working directory, so a `PROMPTRUN_CLOUD_TOKEN` in that file counts as set and uploads on `promptrun run`.
 
 ## Related
 

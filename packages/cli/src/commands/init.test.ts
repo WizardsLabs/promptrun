@@ -73,6 +73,7 @@ describe("initCommand", () => {
 
       expect(result.created).toEqual([
         "promptrun.config.ts",
+        ".env.example",
         ...SKELETONS,
       ]);
       expect(result.skipped).toEqual([]);
@@ -96,7 +97,11 @@ describe("initCommand", () => {
 
       // Packaged templates match what was written
       const templatesDir = resolveTemplatesDir();
-      for (const rel of ["promptrun.config.ts", ...SKELETONS]) {
+      const envExample = readFileSync(join(cwd, ".env.example"), "utf8");
+      expect(envExample).toContain("PROMPTRUN_CLOUD_TOKEN");
+      expect(envExample).toContain("PROMPTRUN_CLOUD_URL");
+
+      for (const rel of ["promptrun.config.ts", ".env.example", ...SKELETONS]) {
         expect(readFileSync(join(cwd, rel), "utf8")).toBe(
           readFileSync(join(templatesDir, rel), "utf8"),
         );
@@ -117,6 +122,7 @@ describe("initCommand", () => {
       expect(second.created).toEqual([]);
       expect(second.skipped).toEqual([
         "promptrun.config.ts",
+        ".env.example",
         ...SKELETONS,
       ]);
       expect(readFileSync(join(cwd, "tests/smoke.llm.ts"), "utf8")).toBe(

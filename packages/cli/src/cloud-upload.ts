@@ -1,15 +1,33 @@
 import type { PromptRunConfig, RunResult } from "@promptrun/core";
+import { envValue } from "./dotenv.js";
 
 export interface CloudUploadOptions {
   result: RunResult;
   config: PromptRunConfig;
   /** Force upload even if config.cloud.enabled is false */
   force?: boolean;
+  /** CLI `--token`. Wins over the environment, `.env`, and config. */
+  token?: string;
+  /** CLI `--endpoint`. Wins over the environment, `.env`, and config. */
+  endpoint?: string;
+}
+
+function nonEmpty(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
 }
 
 /**
- * Upload a run to PromptRun Cloud (self-hosted or hosted).
- * Uses PROMPTRUN_CLOUD_TOKEN / config.cloud.apiKey and PROMPTRUN_CLOUD_URL / config.cloud.endpoint.
+ * Upload a run to PromptRun Cloud.
+ *
+ * Token: explicit `token`, then `PROMPTRUN_CLOUD_TOKEN`
+ * (legacy alias `NOMBRE_CLOUD_TOKEN`), then `config.cloud.apiKey`,
+ * then the local mock `promptrun_dev_token`.
+ * Call `loadDotEnv` first so a project `.env` can supply the variables
+ * when they are not already set in the environment.
+ *
+ * URL: explicit `endpoint`, then `PROMPTRUN_CLOUD_URL`,
+ * then `config.cloud.endpoint`, then `http://127.0.0.1:4320`.
  */
 export async function uploadRunToCloud(
   opts: CloudUploadOptions,
@@ -21,13 +39,14 @@ export async function uploadRunToCloud(
   }
 
   const token =
-    process.env.PROMPTRUN_CLOUD_TOKEN ??
-    process.env.NOMBRE_CLOUD_TOKEN ??
-    cloud.apiKey ??
+    nonEmpty(opts.token) ??
+    envValue("PROMPTRUN_CLOUD_TOKEN", "NOMBRE_CLOUD_TOKEN") ??
+    nonEmpty(cloud.apiKey) ??
     "promptrun_dev_token";
   const base = (
-    process.env.PROMPTRUN_CLOUD_URL ??
-    cloud.endpoint ??
+    nonEmpty(opts.endpoint) ??
+    envValue("PROMPTRUN_CLOUD_URL") ??
+    nonEmpty(cloud.endpoint) ??
     "http://127.0.0.1:4320"
   ).replace(/\/$/, "");
 

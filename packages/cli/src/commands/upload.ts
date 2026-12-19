@@ -7,6 +7,7 @@ import {
   type RunResult,
 } from "@promptrun/core";
 import { uploadRunToCloud } from "../cloud-upload.js";
+import { envValue, loadDotEnv } from "../dotenv.js";
 
 export type UploadMode = "none" | "results-only" | "full";
 
@@ -74,6 +75,7 @@ export async function uploadCommand(
   opts: UploadCliOptions,
 ): Promise<UploadCliResult> {
   const cwd = opts.cwd ?? process.cwd();
+  loadDotEnv(cwd);
   const filePath = resolveResultsPath(opts.file, cwd);
   const result = loadRunResult(filePath);
   const baseConfig = await loadConfig(cwd);
@@ -87,20 +89,21 @@ export async function uploadCommand(
       ? configuredMode
       : "results-only");
 
+  const endpoint =
+    opts.endpoint?.trim() ||
+    envValue("PROMPTRUN_CLOUD_URL") ||
+    baseConfig.cloud?.endpoint?.trim() ||
+    "http://127.0.0.1:4320";
   const cloud: NonNullable<PromptRunConfig["cloud"]> = {
     ...baseConfig.cloud,
     enabled: true,
-    endpoint:
-      opts.endpoint ??
-      process.env.PROMPTRUN_CLOUD_URL ??
-      baseConfig.cloud?.endpoint ??
-      "http://127.0.0.1:4320",
+    endpoint,
     upload: resolvedMode,
     projectId:
       opts.projectId ?? baseConfig.cloud?.projectId ?? "default",
   };
-  if (opts.token) {
-    cloud.apiKey = opts.token;
+  if (opts.token?.trim()) {
+    cloud.apiKey = opts.token.trim();
   }
 
   const config: PromptRunConfig = {
@@ -113,9 +116,11 @@ export async function uploadCommand(
     result,
     config,
     force: true,
+    token: opts.token,
+    endpoint: opts.endpoint,
   });
 
-  const endpoint = (cloud.endpoint ?? "http://127.0.0.1:4320").replace(
+  const reportedEndpoint = (cloud.endpoint ?? "http://127.0.0.1:4320").replace(
     /\/$/,
     "",
   );
@@ -125,6 +130,6 @@ export async function uploadCommand(
     id: upload.id,
     error: upload.error,
     filePath,
-    endpoint,
+    endpoint: reportedEndpoint,
   };
 }
