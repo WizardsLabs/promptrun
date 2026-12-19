@@ -10,6 +10,7 @@ Versioned JSON contract (`schemaVersion: "1.0.0"`) produced by the engine and co
 - **Streaming:** `TargetResponse` may include `ttftMs` / `streamChunks`; timeline may include `type: "stream:chunk"`.
 - **Tools:** timeline may include `type: "tool:call"` and `type: "tool:result"` (name, arguments, result) for runner-ui.
 - **Multimodal:** `ConversationTurn` may include optional `images?: AskImage[]`. Timeline may include `type: "ask"` events that summarize image inputs (see [Multimodal inputs](/guide/multimodal)).
+- **Audio:** user turns may include `audio?: AskAudioSummary[]` (no raw bytes). Assistant turns and the response may include `transcript`. Timeline `ask` events summarize audio clips (see [Audio turns](/guide/audio)).
 
 ```ts
 import {

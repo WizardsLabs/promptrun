@@ -188,6 +188,8 @@ export interface FaithfulOptions {
 export interface ExpectAPI {
   toContain(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
+  /** Substring of the spoken transcript, or `text` when no transcript is set. */
+  toHaveTranscriptContaining(substring: string): AssertionResult;
   toEqual(expected: unknown): AssertionResult;
   toEqualIgnoringCase(expected: string): AssertionResult;
   toStartWith(prefix: string): AssertionResult;
@@ -395,6 +397,17 @@ async function judgeConversationMetric(
   );
 }
 
+function responseTranscript(response: TargetResponse): string {
+  if (response.transcript?.trim()) return response.transcript;
+  for (let i = response.turns.length - 1; i >= 0; i--) {
+    const turn = response.turns[i]!;
+    if (turn.role === "assistant" && turn.transcript?.trim()) {
+      return turn.transcript;
+    }
+  }
+  return response.text;
+}
+
 function lastUserInput(response: TargetResponse): string | undefined {
   for (let i = response.turns.length - 1; i >= 0; i--) {
     const turn = response.turns[i]!;
@@ -436,6 +449,23 @@ export function expect(value: unknown): ExpectAPI {
               expected: substring,
               actual: text,
             }),
+      );
+    },
+
+    toHaveTranscriptContaining(substring: string) {
+      const transcript = responseTranscript(response);
+      const ok = transcript.includes(substring);
+      return commit(
+        ok
+          ? pass("toHaveTranscriptContaining", {
+              expected: substring,
+              actual: transcript,
+            })
+          : fail(
+              "toHaveTranscriptContaining",
+              `Expected transcript to contain "${substring}"`,
+              { expected: substring, actual: transcript },
+            ),
       );
     },
 

@@ -51,6 +51,7 @@ pnpm docs:preview  # preview production build on :4321
 | DAG rubrics | `guide/dag.md` |
 | RAG testing | `guide/rag.md` |
 | Dataset generator | `guide/dataset-generator.md` |
+| Audio turns | `guide/audio.md` |
 | Judge & embeddings | `guide/judge-embeddings.md` |
 | G-Eval | `guide/g-eval.md` |
 | Model matrix | `guide/model-matrix.md` |

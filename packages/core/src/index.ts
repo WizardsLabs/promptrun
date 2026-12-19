@@ -92,6 +92,8 @@ export {
   recordToolResult,
   recordToolEvents,
   summarizeAskImages,
+  summarizeAskAudio,
+  normalizeAskAudio,
 } from "./engine/context.js";
 export {
   emptyMetrics,
@@ -179,6 +181,8 @@ export type {
   ConversationTurn,
   RetrievedChunk,
   AskImage,
+  AskAudio,
+  AskAudioSummary,
 } from "./types/run-result.js";
 export {
   TRACE_SCHEMA_VERSION,

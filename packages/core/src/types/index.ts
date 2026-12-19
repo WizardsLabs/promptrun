@@ -1,5 +1,7 @@
 export type {
   AskImage,
+  AskAudio,
+  AskAudioSummary,
   AssertionResult,
   ConversationTurn,
   Metrics,

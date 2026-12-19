@@ -1,4 +1,6 @@
 import type {
+  AskAudio,
+  AskAudioSummary,
   AskImage,
   AssertionResult,
   TimelineEvent,
@@ -95,13 +97,44 @@ export function summarizeAskImages(images: AskImage[]): Array<{
   });
 }
 
+export function normalizeAskAudio(
+  audio?: AskAudio | AskAudio[],
+): AskAudio[] {
+  if (!audio) return [];
+  return Array.isArray(audio) ? audio : [audio];
+}
+
+/** Summaries only — url kept; base64 becomes mimeType + byteLength. */
+export function summarizeAskAudio(
+  audio: AskAudio | AskAudio[],
+): AskAudioSummary[] {
+  return normalizeAskAudio(audio).map((clip) => {
+    if (clip.url) {
+      return { kind: "url" as const, url: clip.url, mimeType: clip.mimeType };
+    }
+    if (clip.base64) {
+      const raw = clip.base64.includes(",")
+        ? clip.base64.slice(clip.base64.indexOf(",") + 1)
+        : clip.base64;
+      return {
+        kind: "base64" as const,
+        mimeType: clip.mimeType ?? "audio/wav",
+        byteLength: Math.floor((raw.length * 3) / 4),
+      };
+    }
+    return { kind: "empty" as const };
+  });
+}
+
 /**
  * Record a multimodal ask on the active test timeline.
- * No-op outside a running test or when `images` is empty/absent.
+ * No-op outside a running test or when neither images nor audio are present.
+ * Audio summaries omit raw bytes.
  */
 export function recordAsk(prompt: string, options?: AskOptions): void {
   const current = getCurrentContext();
-  if (!current || !options?.images?.length) return;
+  const clips = normalizeAskAudio(options?.audio);
+  if (!current || (!options?.images?.length && clips.length === 0)) return;
   current.timeline.push({
     ts: Date.now(),
     type: "ask",
@@ -110,7 +143,10 @@ export function recordAsk(prompt: string, options?: AskOptions): void {
     testTitle: current.title,
     message: prompt.slice(0, 200),
     data: {
-      images: summarizeAskImages(options.images),
+      ...(options?.images?.length
+        ? { images: summarizeAskImages(options.images) }
+        : {}),
+      ...(clips.length ? { audio: summarizeAskAudio(clips) } : {}),
     },
   });
 }

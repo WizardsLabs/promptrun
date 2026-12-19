@@ -60,6 +60,7 @@ export default defineConfig({
             { text: "RAG testing", link: "/guide/rag" },
             { text: "Dataset generator", link: "/guide/dataset-generator" },
             { text: "Multimodal inputs & asserts", link: "/guide/multimodal" },
+            { text: "Audio turns", link: "/guide/audio" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
             { text: "G-Eval", link: "/guide/g-eval" },
             { text: "Model matrix", link: "/guide/model-matrix" },

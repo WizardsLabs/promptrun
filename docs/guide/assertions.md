@@ -19,6 +19,7 @@ expect(convo).toMentionInTurn(0, "refund");
 | Assertion | Sync / async | What it checks | Example |
 |-----------|--------------|----------------|---------|
 | `toContain(substring)` | sync | Substring present | `expect(r).toContain("refund")` |
+| `toHaveTranscriptContaining(substring)` | sync | Spoken transcript contains substring; falls back to `text` | `expect(r).toHaveTranscriptContaining("order")` |
 | `toMatch(pattern)` | sync | RegExp (or string → RegExp) | `expect(r).toMatch(/30\s*days/i)` |
 | `toEqual(expected)` | sync | Deep equal (parses JSON text when needed) | `expect(r).toEqual({ ok: true })` |
 | `toEqualIgnoringCase(expected)` | sync | Case-insensitive string equality | `expect(r).toEqualIgnoringCase("Refund approved")` |
@@ -271,6 +272,19 @@ await expect(response).toSatisfy(
 ```
 
 Use `judge.provider: "mock"` in CI. See [Multimodal inputs & asserts](./multimodal), [Bias, summarization, and image helpfulness](./bias-summarization), and [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/tree/main/examples/multimodal-caption).
+
+### Audio
+
+When `ask` attached `audio`, PromptRun stores `response.transcript` and an audio summary on the user turn (mime type and byte length, no raw clip). `toHaveTranscriptContaining` checks that transcript.
+
+```ts
+const response = await call.ask("Where is my order?", {
+  audio: { base64: fixtureWav, mimeType: "audio/wav" },
+});
+expect(response).toHaveTranscriptContaining("order");
+```
+
+See [Audio turns](./audio) and [`examples/audio-voice`](https://github.com/WizardsLabs/promptrun/tree/main/examples/audio-voice).
 
 ### Plan / goal success (lightweight)
 

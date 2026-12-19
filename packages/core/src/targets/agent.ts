@@ -10,7 +10,7 @@ import { emptyMetrics } from "../engine/metrics.js";
 import { createProviderTarget, type ProviderTargetOptions } from "./provider.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
 import { applyToolResults } from "./mock-tools.js";
-import { userTurn } from "./multimodal.js";
+import { attachAudioTranscript, userTurn } from "./multimodal.js";
 
 export interface AgentTool {
   name: string;
@@ -113,16 +113,19 @@ export function createAgentTarget(opts: AgentTargetOptions): TargetHandle {
       recorder?.put(key, { prompt, round }, { text: lastText, toolCalls: allToolCalls });
     }
 
-    return {
-      text: lastText,
-      latencyMs: totalLatency,
-      toolCalls: allToolCalls,
-      turns,
-      metrics: {
-        ...metricsAcc,
+    return attachAudioTranscript(
+      {
+        text: lastText,
         latencyMs: totalLatency,
+        toolCalls: allToolCalls,
+        turns,
+        metrics: {
+          ...metricsAcc,
+          latencyMs: totalLatency,
+        },
       },
-    };
+      options,
+    );
   }
 
   function startConversation(options?: AskOptions): ConversationHandle {

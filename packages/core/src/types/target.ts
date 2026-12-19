@@ -1,4 +1,5 @@
 import type {
+  AskAudio,
   AskImage,
   ConversationTurn,
   Metrics,
@@ -6,7 +7,7 @@ import type {
   ToolCall,
 } from "./run-result.js";
 
-export type { AskImage, RetrievedChunk } from "./run-result.js";
+export type { AskAudio, AskImage, RetrievedChunk } from "./run-result.js";
 
 export interface AskOptions {
   system?: string;
@@ -27,9 +28,13 @@ export interface AskOptions {
   /**
    * Multimodal image inputs for this ask (provider/http).
    * Each entry is a remote `url` and/or inline `base64` (optional `mimeType`).
-   * Audio is deferred.
    */
   images?: AskImage[];
+  /**
+   * Audio clip(s) for this ask (provider/http).
+   * A single clip or a list. Raw bytes stay on the request; results store summaries.
+   */
+  audio?: AskAudio | AskAudio[];
 }
 
 /** One delta from an SSE/NDJSON stream. */
@@ -62,6 +67,11 @@ export interface TargetResponse {
   contexts?: string[];
   /** Retrieved chunks with stable ids (RAG). */
   retrieved?: RetrievedChunk[];
+  /**
+   * Transcript of the spoken reply when the ask included audio.
+   * Falls back to `text` in `toHaveTranscriptContaining`.
+   */
+  transcript?: string;
 }
 
 export interface SimulateUserOptions {
