@@ -44,7 +44,7 @@ describe("loadDotEnv", () => {
       join(dir, ".env"),
       [
         "# cloud",
-        "export PROMPTRUN_CLOUD_URL=https://promptrun.wizardslabs.com",
+        "export PROMPTRUN_CLOUD_URL=https://cloud.promptrun.dev",
         "PROMPTRUN_CLOUD_TOKEN='tok en'",
         "QUOTED=\"a\\nb\"",
         "NOTE=value # trailing",
@@ -61,7 +61,7 @@ describe("loadDotEnv", () => {
     loadDotEnv(dir);
 
     expect(process.env.PROMPTRUN_CLOUD_URL).toBe(
-      "https://promptrun.wizardslabs.com",
+      "https://cloud.promptrun.dev",
     );
     expect(process.env.PROMPTRUN_CLOUD_TOKEN).toBe("tok en");
     expect(process.env.QUOTED).toBe("a\nb");
