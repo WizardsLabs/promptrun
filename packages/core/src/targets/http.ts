@@ -16,6 +16,7 @@ import {
   getActiveRecorder,
   recordingKey,
 } from "../record/index.js";
+import { readCache, writeCache } from "../engine/cache.js";
 import {
   consumeTextStream,
   defaultExtractDelta,
@@ -140,6 +141,31 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
   const name = opts.name ?? `http:${opts.url}`;
 
   async function askOnce(
+    prompt: string,
+    options?: AskOptions,
+    history: ConversationTurn[] = [],
+  ): Promise<TargetResponse> {
+    const cacheParts = {
+      url: opts.url,
+      prompt,
+      history,
+      stream: opts.stream ?? false,
+    };
+    const hit = readCache<TargetResponse>("target", cacheParts);
+    if (hit) {
+      recordAsk(prompt, options);
+      return {
+        ...hit,
+        latencyMs: 1,
+        metrics: { ...hit.metrics, latencyMs: 1 },
+      };
+    }
+    const response = await askOnceLive(prompt, options, history);
+    writeCache("target", cacheParts, response);
+    return response;
+  }
+
+  async function askOnceLive(
     prompt: string,
     options?: AskOptions,
     history: ConversationTurn[] = [],

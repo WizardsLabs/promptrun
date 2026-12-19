@@ -4,7 +4,7 @@
 
 ```bash
 promptrun init
-promptrun run [--tag <tags...>] [--repeat <n>] [--matrix] [--record]
+promptrun run [--tag <tags...>] [--repeat <n>] [--matrix] [--concurrency <n>] [--cache] [--record]
               [--save-recordings] [--reporters <names...>]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
@@ -54,6 +54,8 @@ Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or 
 | `--tag` | Only tests whose tags include any listed value (OR). Suite+test tags are unioned. Empty match → exit `1` + available-tag hint |
 | `--repeat <n>` | Override `defaults.repeat` |
 | `--matrix` | Run the suite once per `config.matrix.targets` entry and write `matrix.json`. See [Model matrix](./model-matrix) |
+| `--concurrency <n>` | Run up to n tests at once inside a suite. See [Concurrency and cache](./concurrency-cache) |
+| `--cache` | Reuse cached judge and provider/HTTP responses |
 | `--reporters` | Comma-separated: `json`, `junit`, `markdown`, `html` |
 | `--record` | Upload run to cloud (see below) |
 | `--save-recordings` | Enable local VCR: load + save provider/HTTP/agent responses under `recordDir` (default `.promptrun/recordings`) — see [Record & replay](./record-replay.md) |

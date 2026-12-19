@@ -104,6 +104,9 @@ jobs:
       - name: Providers MCP webhook example
         run: pnpm --filter providers-mcp test
 
+      - name: Concurrency and cache example
+        run: pnpm --filter concurrency-cache test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -150,6 +153,7 @@ jobs:
             examples/redteam/.promptrun/results/
             examples/dag-rubric/.promptrun/results/
             examples/providers-mcp/.promptrun/results/
+            examples/concurrency-cache/.promptrun/results/
 
           if-no-files-found: ignore
 

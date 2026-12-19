@@ -5,6 +5,7 @@ import type {
   ToolCall,
 } from "../types/run-result.js";
 import type { JudgeConfig } from "../types/config.js";
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { AskOptions } from "../types/target.js";
 
 export interface TestContext {
@@ -19,17 +20,27 @@ export interface TestContext {
   steps: string[];
 }
 
-let current: TestContext | null = null;
+const storage = new AsyncLocalStorage<TestContext | null>();
+let fallback: TestContext | null = null;
 
 export function getCurrentContext(): TestContext | null {
-  return current;
+  return storage.getStore() ?? fallback;
 }
 
 export function setCurrentContext(ctx: TestContext | null): void {
-  current = ctx;
+  fallback = ctx;
+}
+
+/** Run `fn` with an isolated test context so concurrent tests do not share assertions. */
+export function runWithTestContext<T>(
+  ctx: TestContext,
+  fn: () => Promise<T>,
+): Promise<T> {
+  return storage.run(ctx, fn);
 }
 
 export function recordAssertion(result: AssertionResult): void {
+  const current = getCurrentContext();
   if (current) {
     current.assertions.push(result);
     current.timeline.push({
@@ -45,6 +56,7 @@ export function recordAssertion(result: AssertionResult): void {
 }
 
 export function recordStep(name: string): void {
+  const current = getCurrentContext();
   if (current) {
     current.steps.push(name);
     current.timeline.push({
@@ -88,6 +100,7 @@ export function summarizeAskImages(images: AskImage[]): Array<{
  * No-op outside a running test or when `images` is empty/absent.
  */
 export function recordAsk(prompt: string, options?: AskOptions): void {
+  const current = getCurrentContext();
   if (!current || !options?.images?.length) return;
   current.timeline.push({
     ts: Date.now(),
@@ -104,6 +117,7 @@ export function recordAsk(prompt: string, options?: AskOptions): void {
 
 /** Record a tool call (name + arguments) on the active test timeline. */
 export function recordToolCall(call: ToolCall): void {
+  const current = getCurrentContext();
   if (!current) return;
   current.timeline.push({
     ts: Date.now(),
@@ -122,6 +136,7 @@ export function recordToolCall(call: ToolCall): void {
 
 /** Record a tool result on the active test timeline. */
 export function recordToolResult(call: ToolCall): void {
+  const current = getCurrentContext();
   if (!current) return;
   current.timeline.push({
     ts: Date.now(),

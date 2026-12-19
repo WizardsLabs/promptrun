@@ -19,7 +19,8 @@ import {
   setActivePriceTable,
   PRICE_TABLE,
 } from "./metrics.js";
-import { setCurrentContext, type TestContext } from "./context.js";
+import { runWithTestContext, type TestContext } from "./context.js";
+import { setActiveCache } from "./cache.js";
 import { createRecorder, setActiveRecorder } from "../record/index.js";
 import { AssertionError } from "../assert/expect.js";
 import type { RegisteredTest } from "../api/registry.js";
@@ -33,6 +34,26 @@ export interface RunOptions {
   record?: boolean;
   testId?: string;
   onEvent?: (event: TimelineEvent) => void;
+  /** Override config.concurrency. Default 1 keeps the historical sequential run. */
+  concurrency?: number;
+  /** Enable the request cache for this run. */
+  cache?: boolean;
+}
+
+async function mapPool<T>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
+  const width = Math.max(1, Math.min(limit, items.length || 1));
+  let next = 0;
+  async function worker(): Promise<void> {
+    while (next < items.length) {
+      const index = next++;
+      await fn(items[index]!);
+    }
+  }
+  await Promise.all(Array.from({ length: width }, () => worker()));
 }
 
 function emit(
@@ -98,24 +119,23 @@ async function runSingleTest(
     opts.onEvent,
   );
 
-  setCurrentContext(ctx);
   let error: string | undefined;
-  try {
-    await test.fn();
-  } catch (e) {
-    if (e instanceof AssertionError) {
-      // already recorded
-    } else {
-      error = e instanceof Error ? e.message : String(e);
-      ctx.assertions.push({
-        name: "error",
-        passed: false,
-        message: error,
-      });
+  await runWithTestContext(ctx, async () => {
+    try {
+      await test.fn();
+    } catch (e) {
+      if (e instanceof AssertionError) {
+        // already recorded
+      } else {
+        error = e instanceof Error ? e.message : String(e);
+        ctx.assertions.push({
+          name: "error",
+          passed: false,
+          message: error,
+        });
+      }
     }
-  } finally {
-    setCurrentContext(null);
-  }
+  });
 
   const status = statusFromAssertions(ctx.assertions, error);
   const durationMs = Date.now() - started;
@@ -179,6 +199,19 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
   });
   setActiveRecorder(recorder);
   setActivePriceTable(opts.config.prices ?? PRICE_TABLE);
+  const cacheEnabled = opts.cache ?? Boolean(opts.config.cache);
+  setActiveCache(
+    cacheEnabled
+      ? typeof opts.config.cache === "object"
+        ? opts.config.cache
+        : {}
+      : null,
+    cwd,
+  );
+  const concurrency = Math.max(
+    1,
+    opts.concurrency ?? opts.config.concurrency ?? 1,
+  );
 
   try {
     const runStarted = Date.now();
@@ -202,15 +235,22 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
       const suiteStart = Date.now();
       const tests: TestResult[] = [];
 
-      for (const test of suite.tests) {
+      const selected = suite.tests.filter((test) => {
         if (tags?.length && !test.tags.some((t) => tags.includes(t))) {
-          continue;
+          return false;
         }
         const tid = stableTestId(test.suite, test.title, test.eachIndex);
-        if (opts.testId && opts.testId !== tid) continue;
+        if (opts.testId && opts.testId !== tid) return false;
+        return true;
+      });
+      const slots: Array<TestResult | undefined> = new Array(selected.length);
+
+      await mapPool(selected, concurrency, async (test) => {
+        const index = selected.indexOf(test);
+        const tid = stableTestId(test.suite, test.title, test.eachIndex);
 
         if (maxCost !== undefined && cumulativeCost > maxCost) {
-          tests.push({
+          slots[index] = {
             id: tid,
             title: test.title,
             suite: test.suite,
@@ -226,8 +266,8 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
             ],
             metrics: emptyMetrics(),
             error: "budget exceeded",
-          });
-          continue;
+          };
+          return;
         }
 
         const { repeat, passRate } = resolveTestRunParams(test, {
@@ -248,7 +288,7 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
         cumulativeCost += mergedMetrics.costUsd + mergedMetrics.judgeCostUsd;
 
         const primary = repeats[repeats.length - 1]!;
-        tests.push({
+        slots[index] = {
           ...primary,
           status,
           metrics: mergedMetrics,
@@ -256,8 +296,9 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
           passRate: rate,
           repeats: repeat,
           durationMs: repeats.reduce((s, r) => s + r.durationMs, 0),
-        });
-      }
+        };
+      });
+      tests.push(...slots.filter((item): item is TestResult => Boolean(item)));
 
       const suiteStatus: RunStatus = tests.some((t) => t.status === "failed" || t.status === "error")
         ? "failed"
@@ -345,6 +386,7 @@ export async function runTests(opts: RunOptions): Promise<RunResult> {
   } finally {
     setActiveRecorder(null);
     setActivePriceTable(null);
+    setActiveCache(null);
   }
 }
 

@@ -38,6 +38,10 @@ export interface RunCliOptions {
   traceFormat?: string;
   /** Run the suite once per config.matrix target */
   matrix?: boolean;
+  /** Override config.concurrency */
+  concurrency?: number;
+  /** Enable the request cache */
+  cache?: boolean;
 }
 
 function resolveTraceFormat(
@@ -61,6 +65,8 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
       tags: opts.tag,
       repeat: opts.repeat,
       record: opts.saveRecordings ?? false,
+      concurrency: opts.concurrency,
+      cache: opts.cache,
     });
     printMatrixSummary(matrix);
     return matrix.status === "failed" ? 1 : 0;
@@ -71,6 +77,8 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
     tags: opts.tag,
     repeat: opts.repeat,
     record: opts.saveRecordings ?? false,
+    concurrency: opts.concurrency,
+    cache: opts.cache,
   });
 
   const outDir = join(cwd, config.resultsDir ?? ".promptrun/results");

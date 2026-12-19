@@ -87,6 +87,10 @@ export interface TraceConfig {
 
 export interface PromptRunConfig {
   testDir?: string;
+  /** Tests to run at once inside a suite. Default 1 (sequential). */
+  concurrency?: number;
+  /** Disk cache for identical judge and target requests. Off unless set or `--cache`. */
+  cache?: import("../engine/cache.js").CacheConfig;
   judge?: JudgeConfig;
   defaults?: DefaultsConfig;
   budget?: BudgetConfig;
