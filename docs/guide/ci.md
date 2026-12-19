@@ -44,7 +44,7 @@ Pin to a tag or commit SHA in production (`@v1`, `@<sha>`) once you depend on a 
 | `working-directory` | `.` | Directory with `promptrun.config.ts` / tests |
 | `args` | _(empty)_ | Extra flags for `promptrun run` (e.g. `--tag smoke`) |
 | `reporters` | _(config)_ | Space-separated reporters: `json`, `junit`, `markdown`, `html` |
-| `version` | _(empty)_ | Install `@promptrun/{cli,core,reporters}@<version>` before running |
+| `version` | _(empty)_ | Install `promptrun@<version>` before running |
 | `package-manager` | `npm` | `npm`, `pnpm`, `yarn`, or `bun` (only when `version` is set) |
 | `results-path` | `.promptrun/results` | Results dir relative to `working-directory` |
 | `upload-artifact` | `true` | Upload reports as a workflow artifact |
@@ -62,7 +62,7 @@ The Action fails the step when `exit-code` is non-zero, and still uploads artifa
 ### Install modes
 
 1. **Already a dependency** (recommended) — install your app as usual; leave `version` empty. The Action finds `node_modules/.bin/promptrun`.
-2. **Action installs PromptRun** — set `version: "1.0.0"` (or another published version) and optionally `package-manager: pnpm`.
+2. **Action installs PromptRun** — set `version: "1.0.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
 
 ### Exit codes
 
@@ -95,7 +95,7 @@ Before the build, CI runs:
 - `pnpm check:telemetry` (`scripts/check-no-telemetry.mjs`) — no analytics SDKs
 - `pnpm check:lean-deps` (`scripts/check-lean-deps.mjs`) — published packages stay on a small allow-list and CI logs a packed-tarball **install-size note**
 
-Consumer CI should install only `@promptrun/core` + `@promptrun/cli` + `@promptrun/reporters` (skip `@promptrun/runner-ui`). Mock-only example suites are the airgap path — see [Privacy & telemetry](./privacy) and [Lean install](./getting-started#lean-install--optional-packages).
+Consumer CI should `npm install promptrun` (skip the Next.js visual runner). Mock-only example suites are the airgap path — see [Privacy & telemetry](./privacy) and [Lean install](./getting-started#lean-install--optional-packages).
 
 ```yaml
 - name: Example suite

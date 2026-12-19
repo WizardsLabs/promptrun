@@ -71,15 +71,9 @@ importers:
 
   examples/dataset-generator:
     dependencies:
-      '@promptrun/cli':
+      promptrun:
         specifier: workspace:*
-        version: link:../../packages/cli
-      '@promptrun/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@promptrun/reporters':
-        specifier: workspace:*
-        version: link:../../packages/reporters
+        version: link:../../packages/promptrun
     devDependencies:
       tsx:
         specifier: ^4.19.2
@@ -280,6 +274,18 @@ importers:
       vitest:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.8)(lightningcss@1.32.0)
+
+  packages/promptrun:
+    dependencies:
+      commander:
+        specifier: ^12.1.0
+        version: 12.1.0
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.16
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
 
   packages/reporters:
     dependencies:

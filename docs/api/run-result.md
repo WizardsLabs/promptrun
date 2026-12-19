@@ -17,7 +17,7 @@ import {
   RUN_RESULT_SCHEMA_VERSION,
   compareBaseline,
   compareToBaselineFile,
-} from "@promptrun/core";
+} from "promptrun";
 import type {
   RunResult,
   RunStatus,
@@ -28,10 +28,10 @@ import type {
   TimelineEvent,
   ToolCall,
   ConversationTurn,
-} from "@promptrun/core";
+} from "promptrun";
 
 // Schema-only package path:
-import { RunResultSchema } from "@promptrun/core/schema";
+import { RunResultSchema } from "promptrun/schema";
 ```
 
 `RUN_RESULT_SCHEMA_VERSION` is `"1.0.0"`. `RunResultSchema` is the Zod schema used to validate serialized runs.
@@ -210,7 +210,7 @@ import {
   parseTraceFile,
   TraceFileSchema,
   TRACE_SCHEMA_VERSION,
-} from "@promptrun/core";
+} from "promptrun";
 
 await exportTraceFile(result, {
   file: ".promptrun/trace.json",
@@ -230,10 +230,10 @@ CLI: `promptrun run --trace-file <path> [--trace-format promptrun\|otlp-json]`. 
 
 `compareBaseline(current, baseline, thresholds?)` / `compareToBaselineFile(current, { baselinePath, … })` gate a fresh result against a saved RunResult (pass-rate drop and cost increase). Used by `promptrun run --baseline`. See [CI — Baseline regression gate](/guide/ci#baseline-regression-gate).
 
-## Reporters (`@promptrun/reporters`)
+## Reporters (`promptrun/reporters`)
 
 ```ts
-import { writeReports, formatPrComment } from "@promptrun/reporters";
+import { writeReports, formatPrComment } from "promptrun/reporters";
 
 await writeReports(result, outDir, ["json", "junit", "markdown", "html"]);
 const prBody = formatPrComment(result); // sticky PR comment (pass/fail/flaky/cost)
@@ -248,4 +248,4 @@ const prBody = formatPrComment(result); // sticky PR comment (pass/fail/flaky/co
 
 `formatPrComment(result)` returns sticky Markdown for GitHub PR comments (`promptrun comment-pr` / `actions/promptrun-pr-comment`). See [CI — PR comment reporter](/guide/ci#pr-comment-reporter).
 
-Custom reporters: `registerReporter(name, fn)` from `@promptrun/core`.
+Custom reporters: `registerReporter(name, fn)` from `promptrun`.

@@ -52,7 +52,7 @@ They are independent. You can replay locally without uploading, or upload withou
 ## Config
 
 ```ts
-import { defineConfig } from "@promptrun/core";
+import { defineConfig } from "promptrun";
 
 export default defineConfig({
   // Default is ".promptrun/recordings"

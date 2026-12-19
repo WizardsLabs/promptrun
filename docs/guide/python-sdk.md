@@ -1,6 +1,6 @@
 # Python companion SDK
 
-PromptRun’s **primary** surface is TypeScript (`@promptrun/core`, CLI, reporters, visual runner). The Python package under [`sdks/python`](https://github.com/WizardsLabs/promptrun/tree/main/sdks/python) is a **companion** — a thin RunResult emitter for scripted cases and CI, **not** full parity with the TypeScript engine.
+PromptRun’s **primary** surface is the TypeScript package `promptrun` (`npm install promptrun`): CLI, engine, reporters, and the visual runner in this repository. The Python package under [`sdks/python`](https://github.com/WizardsLabs/promptrun/tree/main/sdks/python) is a **companion** — a thin RunResult emitter for scripted cases and CI, not full parity with the TypeScript engine.
 
 It emits **RunResult-compatible JSON** so the same reporters and cloud ingest path can consume TypeScript and Python suites. Parity subset today: HTTP targeting, tool asserts, and cost/latency checks.
 

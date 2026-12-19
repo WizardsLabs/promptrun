@@ -46,14 +46,14 @@ The generated file includes an **offline stub target** that answers by echoing d
 
 ## Programmatic API
 
-From `@promptrun/cli` (same logic as the CLI — still no framework SDK deps):
+From `promptrun/cli` (same logic as the CLI — still no framework SDK deps):
 
 ```ts
 import {
   parseDatasetJsonl,
   generateLlmSuiteSource,
   generateTestsCommand,
-} from "@promptrun/cli";
+} from "promptrun/cli";
 
 const rows = parseDatasetJsonl(rawJsonl);
 const source = generateLlmSuiteSource(rows, {

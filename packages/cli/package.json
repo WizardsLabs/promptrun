@@ -1,7 +1,8 @@
 {
   "name": "@promptrun/cli",
   "version": "1.0.0",
-  "description": "PromptRun CLI — promptrun init | run | open | upload | generate-tests",
+  "private": true,
+  "description": "PromptRun CLI workspace package. Published as the unscoped promptrun bin.",
   "license": "AGPL-3.0",
   "type": "module",
   "bin": {
@@ -39,8 +40,5 @@
   },
   "engines": {
     "node": ">=20"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

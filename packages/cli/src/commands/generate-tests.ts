@@ -186,7 +186,7 @@ function renderEachStyle(
   targetName: string,
 ): string {
   const rowLines = rows.map((r) => tsRowLiteral(r, "  ")).join(",\n");
-  return `${HEADER}import { suite, test, expect, target } from "@promptrun/core";
+  return `${HEADER}import { suite, test, expect, target } from "promptrun";
 
 const ROWS = [
 ${rowLines},
@@ -217,7 +217,7 @@ ${assertBlock("row", "    ")}
     })
     .join("\n\n");
 
-  return `${HEADER}import { suite, test, expect, target } from "@promptrun/core";
+  return `${HEADER}import { suite, test, expect, target } from "promptrun";
 
 const ROWS = [
 ${rowLines},
@@ -235,7 +235,7 @@ function renderJsonlStyle(
   targetName: string,
   jsonlPathLiteral: string,
 ): string {
-  return `${HEADER}import { suite, test, expect, target } from "@promptrun/core";
+  return `${HEADER}import { suite, test, expect, target } from "promptrun";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

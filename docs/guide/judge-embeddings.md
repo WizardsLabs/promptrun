@@ -7,7 +7,7 @@ Semantic assertions (`toSatisfy`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `not.
 In `promptrun.config.ts`:
 
 ```ts
-import { defineConfig } from "@promptrun/core";
+import { defineConfig } from "promptrun";
 
 export default defineConfig({
   judge: {
@@ -35,7 +35,7 @@ Override per test with `test(title, { judgeVotes: n }, fn)` — that value repla
 
 ## Providers
 
-No provider **npm** packages are required. PromptRun calls provider HTTP APIs with native `fetch`. Install `openai` / `@anthropic-ai/sdk` only if *your* application code imports them — they are not peers of `@promptrun/core`.
+No provider **npm** packages are required. PromptRun calls provider HTTP APIs with native `fetch`. Install `openai` / `@anthropic-ai/sdk` only if *your* application code imports them — they are not peers of `promptrun`.
 
 | Provider | Default model | Notes |
 |----------|---------------|-------|
@@ -93,7 +93,7 @@ For release gates on tone or policy, prefer a live provider and higher `votes`.
 ## Programmatic judge helpers
 
 ```ts
-import { judge, mockJudgeScore, mockJudgePass } from "@promptrun/core";
+import { judge, mockJudgeScore, mockJudgePass } from "promptrun";
 
 const result = await judge({
   response: "You can return items within 30 days.",
@@ -105,7 +105,7 @@ const result = await judge({
 ## Embeddings
 
 ```ts
-import { embed, similarity, mockEmbed } from "@promptrun/core";
+import { embed, similarity, mockEmbed } from "promptrun";
 
 const vec = await embed("refund policy");
 const score = await similarity(

@@ -38,5 +38,5 @@ pnpm docs:preview  # preview production build on :4321
 | Python companion SDK | `guide/python-sdk.md` (`sdks/python`) |
 | API reference | `api/` (`expect`, `target`, `defineConfig`, `RunResult`, …) |
 
-**Primary** APIs: `@promptrun/core` in `packages/core`. **Companion**: thin Python emitter in `sdks/python` (not full parity).  
+**Primary** install: `npm install promptrun` (engine in `packages/core`, published as `promptrun`). **Companion**: thin Python emitter in `sdks/python` (not full parity).  
 GitHub: https://github.com/WizardsLabs/promptrun

@@ -3,7 +3,7 @@
 Guides: [CLI & config](/guide/cli-config)
 
 ```ts
-import { defineConfig, loadConfig, DEFAULT_CONFIG } from "@promptrun/core";
+import { defineConfig, loadConfig, DEFAULT_CONFIG } from "promptrun";
 import type {
   PromptRunConfig,
   JudgeConfig,
@@ -12,7 +12,7 @@ import type {
   BaselineConfig,
   CloudConfig,
   TraceConfig,
-} from "@promptrun/core";
+} from "promptrun";
 ```
 
 ## `defineConfig(config)`
@@ -88,7 +88,7 @@ export default defineConfig({
 | `cloud.upload` | `"none" \| "results-only" \| "full"` | `"results-only"` |
 | `cloud.endpoint` | `string` | `"http://127.0.0.1:4320"` |
 | `cloud.projectId` | `string` | `"default"` |
-| `reporters` | `string[]` | Names consumed by `@promptrun/reporters` |
+| `reporters` | `string[]` | Names consumed by `promptrun/reporters` |
 | `trace.file` | `string` | Opt-in local trace path (CLI `--trace-file` wins) |
 | `trace.format` | `"promptrun" \| "otlp-json"` | Default `promptrun` |
 | `trace.maskPii` | `boolean` | Default `true` |

@@ -3,7 +3,7 @@
 Guides: [Targets](/guide/targets)
 
 ```ts
-import { target, mockTools } from "@promptrun/core";
+import { target, mockTools } from "promptrun";
 // also: createHttpTarget, createFnTarget, createProviderTarget, createAgentTarget,
 //       applyToolResults
 ```

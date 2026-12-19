@@ -7,57 +7,52 @@ This guide gets you from install to a green first run.
 ## Requirements
 
 - Node.js **≥ 20**
-- pnpm **9** (the monorepo uses `packageManager: pnpm@9.15.0`)
 - Python **≥ 3.10** only if you use the [companion SDK](./python-sdk)
 
 ## Install
 
-### From the monorepo (this repo)
-
 ```bash
-git clone https://github.com/WizardsLabs/promptrun.git
-cd promptrun
-pnpm install
-pnpm build
+npm install promptrun
 ```
 
-### In your own project
+In an application repository, record it as a dev dependency with `npm install -D promptrun`. pnpm, yarn, and bun use the same package name (`pnpm add -D promptrun`).
 
-```bash
-# Lean / CI path — no Next.js, no provider SDKs
-pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters
+That one package provides the `promptrun` CLI, the test API (`suite`, `test`, `expect`, `target`, `defineConfig`), and reporters. Import them from `promptrun`:
+
+```ts
+import { suite, test, expect, target, defineConfig } from "promptrun";
 ```
 
 ## Lean install & optional packages
 
-PromptRun is intentionally **slim**. Published packages do **not** bundle OpenAI/Anthropic SDKs, LangChain, Playwright, or Chromium. Judges and `target.provider` talk HTTP via native `fetch`.
+PromptRun is intentionally **slim**. `npm install promptrun` pulls `zod`, `commander`, and `tsx`. It does **not** bundle OpenAI/Anthropic SDKs, LangChain, Playwright, Chromium, or the Next.js visual runner. Judges and `target.provider` talk HTTP via native `fetch`.
 
 | What you need | Install |
 |---------------|---------|
-| Headless CI / `promptrun run` | `@promptrun/core` + `@promptrun/cli` + `@promptrun/reporters` |
-| Visual runner (`promptrun open` UI) | Optional `@promptrun/runner-ui` (Next.js — **skip in CI**; monorepo / workspace only today) |
-| Live OpenAI / Anthropic judge | **No npm package** — set `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (or `judge.apiKey`) |
-| Local Ollama judge | **No npm package** — run Ollama; set `judge.provider: "ollama"` |
+| Headless CI / `promptrun run` | `npm install promptrun` |
+| Visual runner (`promptrun open` UI) | Not on npm. In this repository, build `packages/runner-ui` (Next.js — **skip in CI**) |
+| Live OpenAI / Anthropic judge | **No extra npm package** — set `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (or `judge.apiKey`) |
+| Local Ollama judge | **No extra npm package** — run Ollama; set `judge.provider: "ollama"` |
 | Your app’s own SDK | Install `openai` / `@anthropic-ai/sdk` / etc. for **your** code only — not peers of PromptRun |
 
-Treat provider SDKs and the visual runner as **optional peers of your app**, not of the lean CLI install. From this monorepo:
+Treat provider SDKs and the visual runner as **optional peers of your app**, not of `promptrun`. From this monorepo, when you want the UI:
 
 ```bash
-pnpm --filter @promptrun/runner-ui build   # only when you want the UI
-pnpm exec promptrun open                   # attaches UI when packages/runner-ui resolves
+pnpm --filter @promptrun/runner-ui build
+pnpm exec promptrun open
 ```
 
-CI in this repo also runs `pnpm check:lean-deps` so core/cli/reporters stay on a small allow-list and logs a packed-tarball size note.
+CI in this repo also runs `pnpm check:lean-deps` so the published package stays on that allow-list and logs a packed-tarball size note.
 
 ## Scaffold with `promptrun init`
 
 From your project root:
 
 ```bash
-pnpm exec promptrun init
+npx promptrun init
 ```
 
-This copies packaged templates from `@promptrun/cli` (idempotent — existing files are skipped):
+This copies packaged templates (idempotent — existing files are skipped):
 
 | Path | Role | Tag |
 |------|------|-----|
@@ -73,7 +68,7 @@ These skeletons are the runnable examples you start from — edit them, or add n
 Edit `tests/smoke.llm.ts` (or create `tests/returns.llm.ts`):
 
 ```ts
-import { suite, test, expect, target } from "@promptrun/core";
+import { suite, test, expect, target } from "promptrun";
 
 const support = target.http({
   url: "http://localhost:3000/api/chat",
@@ -100,7 +95,7 @@ suite("Support: returns", { tags: ["smoke"] }, () => {
 Minimal config (also what `init` writes):
 
 ```ts
-import { defineConfig } from "@promptrun/core";
+import { defineConfig } from "promptrun";
 
 export default defineConfig({
   testDir: "tests",
@@ -114,23 +109,23 @@ With `judge.provider: "mock"`, semantic assertions work offline — no API key r
 ## Run tests
 
 ```bash
-pnpm exec promptrun run
+npx promptrun run
 ```
 
 Filter by tags (OR). Suite tags and test tags are **unioned**:
 
 ```bash
-pnpm exec promptrun run --tag smoke
-pnpm exec promptrun run --tag rag
-pnpm exec promptrun run --tag agent
-pnpm exec promptrun run --tag smoke rag
+npx promptrun run --tag smoke
+npx promptrun run --tag rag
+npx promptrun run --tag agent
+npx promptrun run --tag smoke rag
 ```
 
 If `--tag` matches nothing, PromptRun lists available tags and exits `1` (typo guard). Other useful flags:
 
 ```bash
-pnpm exec promptrun run --repeat 3
-pnpm exec promptrun run --reporters json,junit
+npx promptrun run --repeat 3
+npx promptrun run --reporters json,junit
 ```
 
 Exit code is `1` when any test is `failed` or `error`, or when an explicit `--tag` matches zero tests. Status `flaky` still exits `0`.
@@ -138,7 +133,7 @@ Exit code is `1` when any test is `failed` or `error`, or when an explicit `--ta
 ## Open the visual runner
 
 ```bash
-pnpm exec promptrun open
+npx promptrun open
 ```
 
 One command starts the engine API (`127.0.0.1:4318`) and the visual runner (`:4317`), then prints the [health deep-link](./visual-runner) (`http://127.0.0.1:4317/api/health`). Use `--no-ui` for the engine only, or `--no-browser` to skip opening a tab. See [Visual runner](./visual-runner).
@@ -151,17 +146,32 @@ pnpm exec promptrun run
 pnpm exec promptrun open
 ```
 
+That example lives in this repository and uses the workspace CLI. Your own project uses `npx promptrun` after `npm install promptrun`.
+
 ## Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
-| `Cannot find package '@promptrun/…'` | Install the lean trio: `pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters`, then `pnpm exec promptrun …`. |
-| Install feels huge / Next.js appeared | You pulled `@promptrun/runner-ui` or the full monorepo. For CI use only core + cli + reporters — the UI is **optional**. |
+| `Cannot find package 'promptrun'` | `npm install promptrun`, then `npx promptrun …`. Suites import from `"promptrun"`. |
+| Install feels huge / Next.js appeared | You built `packages/runner-ui` or cloned the monorepo. For CI, `npm install promptrun` is enough — the UI is **optional** and not part of that package. |
 | Prompted to install `openai` / Anthropic SDK | Not required for PromptRun. Use env keys + `judge.provider`, or stay on `mock`. Install SDKs only if *your* app imports them. |
 | Live judge fails with auth / network errors | Check `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`, or switch to `judge: { provider: "mock" }` for offline CI. |
-| `promptrun open` has no UI | Engine still starts on `:4318`. Build `packages/runner-ui` in the monorepo, or use `--no-ui` and attach the UI separately (see [Visual runner](./visual-runner)). |
-| `tsx` / TypeScript suite won’t load | `@promptrun/cli` depends on `tsx` to run `.llm.ts`. Ensure the CLI package installed cleanly; Node **≥ 20**. |
+| `promptrun open` has no UI | Engine still starts on `:4318`. The Next.js UI is in this repository (`packages/runner-ui`), or use `--no-ui` (see [Visual runner](./visual-runner)). |
+| `tsx` / TypeScript suite won’t load | `promptrun` depends on `tsx` to run `.llm.ts`. Reinstall the package; Node **≥ 20**. |
 | Unexpected analytics / telemetry packages | PromptRun ships none. CI runs `pnpm check:telemetry` — see [Privacy & telemetry](./privacy). |
+
+## Work on this repository
+
+Contributors clone the monorepo (pnpm 9, `packageManager: pnpm@9.15.0`):
+
+```bash
+git clone https://github.com/WizardsLabs/promptrun.git
+cd promptrun
+pnpm install
+pnpm build
+```
+
+The published package is assembled from `packages/core`, `packages/cli`, and `packages/reporters`. Example suites in `examples/` run against those workspace packages.
 
 ## Next steps
 

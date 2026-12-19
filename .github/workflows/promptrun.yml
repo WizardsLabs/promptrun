@@ -31,6 +31,9 @@ jobs:
       - name: Lean published deps (install-size note)
         run: pnpm check:lean-deps
 
+      - name: npm install promptrun (packed consumer)
+        run: pnpm check:npm-consumer
+
       - name: Unit tests (core)
         run: pnpm --filter @promptrun/core test
 

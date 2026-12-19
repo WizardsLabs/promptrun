@@ -39,14 +39,18 @@ Network traffic only happens for targets, judges, and optional `--record` you co
 | **Primary** | `packages/*` (TypeScript) | Full framework — suites, targets, asserts, CLI, visual runner |
 | **Companion** | `sdks/python` | Thin Python SDK / RunResult emitter — **not** full parity |
 
-### Primary packages (TypeScript)
+### Install
 
-| Package | Role | Consumer install |
-|---------|------|------------------|
-| `@promptrun/core` | Engine: `suite`, `test`, `expect`, `target`, judges, metrics | **Required** (runtime dep: `zod` only) |
-| `@promptrun/cli` | `promptrun init \| run \| open \| upload` | **Required** for CLI |
-| `@promptrun/reporters` | JUnit, JSON, Markdown, HTML | **Required** for reports |
-| `@promptrun/runner-ui` | Local visual runner (Next.js) | **Optional** — skip in CI |
+```bash
+npm install promptrun
+```
+
+| Package | Role | How you get it |
+|---------|------|----------------|
+| `promptrun` | Engine (`suite`, `test`, `expect`, `target`), CLI, reporters | `npm install promptrun` |
+| `packages/runner-ui` | Local visual runner (Next.js) | This repository only — not part of the npm package |
+
+The monorepo keeps the engine, CLI, and reporters in `packages/core`, `packages/cli`, and `packages/reporters`. Those workspace packages are private. npm publishes them as the single `promptrun` package. Import the API from `"promptrun"`.
 
 Provider SDKs are **not** PromptRun dependencies — see [Lean install](./getting-started#lean-install--optional-packages). Companion details: [Python companion SDK](./python-sdk).
 
