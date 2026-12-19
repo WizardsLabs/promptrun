@@ -6,6 +6,8 @@ Offline PromptRun suite for **agent tool-calling assertions** and **`mockTools`*
 
 - `toFollowToolOrder` — tool names appear in order (subsequence)
 - `toCallToolsExactly` — exact tool name sequence
+- `toMatchTrajectory` — reference match (`strict` / `unordered` / `subset` / `superset`)
+- `toHaveToolCallF1` and `toCallToolWithSchema`
 - `not.toCallToolsBeyond` — cap tool-call count
 - Forbidden `delete_*` tools on a destructive prompt
 

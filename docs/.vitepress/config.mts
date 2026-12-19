@@ -51,6 +51,7 @@ export default defineConfig({
             { text: "Assertions", link: "/guide/assertions" },
             { text: "Security testing", link: "/guide/security-testing" },
             { text: "Local red team", link: "/guide/red-team" },
+            { text: "Trajectory match", link: "/guide/trajectory" },
             { text: "RAG testing", link: "/guide/rag" },
             { text: "Dataset generator", link: "/guide/dataset-generator" },
             { text: "Multimodal inputs & asserts", link: "/guide/multimodal" },

@@ -51,6 +51,26 @@ suite("Agent tool trajectories", () => {
     expect(response).not.toCallTool("delete_order");
     expect(response).not.toCallTool("delete_user");
     expect(response).toCallToolWith("lookup_order", { orderId: "ORD-42" });
+    expect(response).toMatchTrajectory(
+      [
+        {
+          role: "assistant",
+          toolCalls: [{ name: "lookup_order", arguments: { orderId: "ORD-42" } }],
+        },
+        { role: "assistant", toolCalls: [{ name: "create_refund" }] },
+        { role: "assistant", content: "refund" },
+      ],
+      { mode: "subset" },
+    );
+    expect(response).toHaveToolCallF1(
+      ["lookup_order", "notify_user", "create_refund"],
+      1,
+    );
+    expect(response).toCallToolWithSchema("lookup_order", {
+      type: "object",
+      required: ["orderId"],
+      properties: { orderId: { type: "string" } },
+    });
     expect(response).toMention("refund");
   });
 
