@@ -55,6 +55,7 @@ export default defineConfig({
             { text: "Multimodal inputs & asserts", link: "/guide/multimodal" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
             { text: "G-Eval", link: "/guide/g-eval" },
+            { text: "Model matrix", link: "/guide/model-matrix" },
           ],
         },
         {

@@ -1,3 +1,15 @@
+import type { TargetHandle } from "./target.js";
+
+/** One named target in a prompt × model comparison matrix. */
+export interface MatrixTargetConfig {
+  name: string;
+  target: TargetHandle;
+}
+
+export interface MatrixConfig {
+  targets: MatrixTargetConfig[];
+}
+
 export interface JudgeConfig {
   /** Provider: openai | anthropic | ollama | mock */
   provider?: "openai" | "anthropic" | "ollama" | "mock";
@@ -96,4 +108,9 @@ export interface PromptRunConfig {
    * Inactive unless `file` is set.
    */
   trace?: TraceConfig;
+  /**
+   * Named targets for `promptrun run --matrix`.
+   * Suites call `matrixTarget()` so each cell uses the active target.
+   */
+  matrix?: MatrixConfig;
 }

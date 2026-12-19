@@ -54,6 +54,15 @@ export type {
 export { defineConfig, DEFAULT_CONFIG } from "./config/define-config.js";
 export { loadConfig } from "./config/load-config.js";
 export { runTests, printSummary, type RunOptions } from "./engine/runner.js";
+export {
+  matrixTarget,
+  runMatrix,
+  printMatrixSummary,
+  setActiveMatrixTarget,
+  getActiveMatrixTarget,
+  type MatrixResult,
+  type MatrixCell,
+} from "./engine/matrix.js";
 export { discoverTests } from "./engine/discover.js";
 export { loadTestFiles } from "./engine/load-tests.js";
 export {
@@ -172,6 +181,8 @@ export type {
   BaselineConfig,
   ModelPriceConfig,
   TraceConfig,
+  MatrixConfig,
+  MatrixTargetConfig,
 } from "./types/config.js";
 export type {
   TargetHandle,

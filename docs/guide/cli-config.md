@@ -4,7 +4,7 @@
 
 ```bash
 promptrun init
-promptrun run [--tag <tags...>] [--repeat <n>] [--record]
+promptrun run [--tag <tags...>] [--repeat <n>] [--matrix] [--record]
               [--save-recordings] [--reporters <names...>]
               [--baseline <path>] [--max-pass-rate-drop <n>]
               [--max-cost-increase <n>]
@@ -49,6 +49,7 @@ Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or 
 |------|--------|
 | `--tag` | Only tests whose tags include any listed value (OR). Suite+test tags are unioned. Empty match → exit `1` + available-tag hint |
 | `--repeat <n>` | Override `defaults.repeat` |
+| `--matrix` | Run the suite once per `config.matrix.targets` entry and write `matrix.json`. See [Model matrix](./model-matrix) |
 | `--reporters` | Comma-separated: `json`, `junit`, `markdown`, `html` |
 | `--record` | Upload run to cloud (see below) |
 | `--save-recordings` | Enable local VCR: load + save provider/HTTP/agent responses under `recordDir` (default `.promptrun/recordings`) — see [Record & replay](./record-replay.md) |
@@ -187,6 +188,7 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `baseline.maxCostIncrease` | `0` | Allowed relative cost increase vs baseline |
 | `prices` | built-in `PRICE_TABLE` | USD / 1M token rates; overrides merge on top |
 | `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge. Live providers fail closed (`failOnFallback`, default true) |
+| `matrix.targets` | — | Named targets for `promptrun run --matrix`. See [Model matrix](./model-matrix) |
 | `reporters` | all four | Report formats |
 | `trace.file` | — | Opt-in local trace path (CLI `--trace-file` wins) |
 | `trace.format` | `@wizardslabs/promptrun` | `promptrun` \| `otlp-json` |

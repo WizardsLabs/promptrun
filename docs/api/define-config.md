@@ -62,6 +62,8 @@ export default defineConfig({
   // Opt-in local traces — inactive unless `file` is set
   // trace: { file: ".promptrun/trace.json", format: "promptrun", maskPii: true },
   plugins: undefined,
+  // Named targets for `promptrun run --matrix`. See Model matrix.
+  // matrix: { targets: [{ name: "alpha", target: /* TargetHandle */ }] },
 });
 ```
 
@@ -94,6 +96,7 @@ export default defineConfig({
 | `trace.format` | `"promptrun" \| "otlp-json"` | Default `promptrun` |
 | `trace.maskPii` | `boolean` | Default `true` |
 | `plugins` | `string[]` | Plugin module ids (optional) |
+| `matrix.targets` | `{ name, target }[]` | Named targets for `promptrun run --matrix`. See [Model matrix](/guide/model-matrix) |
 
 ### Custom prices
 
