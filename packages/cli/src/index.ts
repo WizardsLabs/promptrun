@@ -11,6 +11,8 @@ export {
 } from "./commands/comment-pr.js";
 export {
   generateTestsCommand,
+  generateCasesFromDocs,
+  generateCasesFromDocsCommand,
   generateLlmSuiteSource,
   parseDatasetJsonl,
   loadDatasetJsonl,

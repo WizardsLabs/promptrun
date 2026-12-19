@@ -6,6 +6,7 @@
   "license": "AGPL-3.0",
   "scripts": {
     "generate": "promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts --suite \"FAQ dataset (generated)\" --force",
+    "generate:docs": "promptrun generate-tests --from-docs kb --out dataset/from-docs.jsonl --count 2 --force",
     "test": "node scripts/check-generated.mjs",
     "test:run": "promptrun run"
   },

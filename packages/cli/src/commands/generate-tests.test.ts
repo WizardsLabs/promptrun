@@ -12,7 +12,9 @@ import {
   parseDatasetJsonl,
   generateLlmSuiteSource,
   generateTestsCommand,
+  generateCasesFromDocs,
 } from "./generate-tests.js";
+import { mkdirSync } from "node:fs";
 
 const SAMPLE = [
   JSON.stringify({
@@ -129,6 +131,25 @@ describe("generateTestsCommand", () => {
 
       await generateTestsCommand({ input, output, force: true, cwd: dir });
       expect(readFileSync(output, "utf8")).toContain("generate-tests");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("generateCasesFromDocs", () => {
+  it("writes grounded JSONL rows from local documents", () => {
+    const dir = mkdtempSync(join(tmpdir(), "promptrun-docs-"));
+    try {
+      mkdirSync(join(dir, "kb"));
+      writeFileSync(
+        join(dir, "kb", "refunds.md"),
+        "Refunds are available within thirty days when the receipt is kept.\n",
+      );
+      const rows = generateCasesFromDocs(join(dir, "kb"), 5);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.context).toContain("thirty days");
+      expect(rows[0]?.question).toContain(rows[0]?.expect ?? "");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

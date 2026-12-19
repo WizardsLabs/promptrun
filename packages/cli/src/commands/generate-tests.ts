@@ -1,10 +1,12 @@
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 /** One JSONL row: question + retrieval context (string or passages). */
 export interface DatasetRow {
@@ -295,6 +297,83 @@ export function generateLlmSuiteSource(
       throw new Error(`Unknown style: ${_exhaustive}`);
     }
   }
+}
+
+const DOC_EXT = new Set([".md", ".txt"]);
+
+function walkDocs(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) files.push(...walkDocs(full));
+    else if (DOC_EXT.has(entry.slice(entry.lastIndexOf(".")))) files.push(full);
+  }
+  return files.sort();
+}
+
+function distinctiveTerm(paragraph: string): string {
+  const words = paragraph
+    .toLowerCase()
+    .split(/\W+/)
+    .filter((w) => w.length > 4);
+  return words[0] ?? "document";
+}
+
+/**
+ * Offline document synthesizer. Reads local `.md` / `.txt` files and writes
+ * the same `{question, context, expect}` rows `generate-tests` already consumes.
+ * Rows need human review before they are a release gate.
+ */
+export function generateCasesFromDocs(
+  docsDir: string,
+  count = 20,
+): DatasetRow[] {
+  const paragraphs: Array<{ file: string; text: string }> = [];
+  for (const file of walkDocs(docsDir)) {
+    const chunks = readFileSync(file, "utf8")
+      .split(/\n\s*\n/)
+      .map((part) => part.replace(/^#+\s*/, "").trim())
+      .filter((part) => part.length > 20);
+    for (const text of chunks) paragraphs.push({ file, text });
+  }
+  if (paragraphs.length === 0) {
+    throw new Error(`No .md or .txt passages found in ${docsDir}`);
+  }
+  return paragraphs.slice(0, Math.max(1, count)).map((part, index) => {
+    const term = distinctiveTerm(part.text);
+    return {
+      id: `doc-${index + 1}`,
+      question: `What does the document say about ${term}?`,
+      context: part.text,
+      expect: term,
+    };
+  });
+}
+
+export async function generateCasesFromDocsCommand(opts: {
+  docsDir: string;
+  output: string;
+  count?: number;
+  force?: boolean;
+  cwd?: string;
+}): Promise<{ outputPath: string; rowCount: number }> {
+  const cwd = opts.cwd ?? process.cwd();
+  const docsDir = resolve(cwd, opts.docsDir);
+  const outputPath = resolve(cwd, opts.output);
+  if (existsSync(outputPath) && !opts.force) {
+    throw new Error(
+      `Output already exists: ${outputPath} (pass --force to overwrite)`,
+    );
+  }
+  const rows = generateCasesFromDocs(docsDir, opts.count ?? 20);
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(
+    outputPath,
+    rows.map((row) => JSON.stringify(row)).join("\n") + "\n",
+    "utf8",
+  );
+  return { outputPath, rowCount: rows.length };
 }
 
 export async function generateTestsCommand(

@@ -134,8 +134,11 @@ export async function runCli(argv: string[]): Promise<void> {
     .description(
       "Turn {question, context} JSONL into a .llm.ts suite (test.each or per-row tests)",
     )
-    .argument("<input>", "Path to JSONL dataset ({question, context} per line)")
-    .requiredOption("-o, --output <path>", "Output .llm.ts path")
+    .argument("[input]", "Path to JSONL dataset ({question, context} per line)")
+    .option("-o, --output <path>", "Output .llm.ts path")
+    .option("--from-docs <dir>", "Generate JSONL cases from local .md/.txt documents")
+    .option("--out <path>", "JSONL output path when using --from-docs")
+    .option("--count <n>", "Max cases to write from documents", (v) => parseInt(v, 10))
     .option("--suite <name>", "Suite title", "Generated dataset")
     .option(
       "--style <style>",
@@ -148,14 +151,45 @@ export async function runCli(argv: string[]): Promise<void> {
       "When --style jsonl: relative path embedded in the suite (default: input basename)",
     )
     .option("--force", "Overwrite existing output")
-    .action(async (input: string, opts: {
-      output: string;
+    .action(async (input: string | undefined, opts: {
+      output?: string;
+      fromDocs?: string;
+      out?: string;
+      count?: number;
       suite?: string;
       style?: string;
       targetName?: string;
       jsonlPath?: string;
       force?: boolean;
     }) => {
+      if (opts.fromDocs) {
+        if (!opts.out) {
+          console.error("--from-docs needs --out <dataset.jsonl>");
+          process.exitCode = 1;
+          return;
+        }
+        try {
+          const { generateCasesFromDocsCommand } = await import(
+            "./commands/generate-tests.js"
+          );
+          const res = await generateCasesFromDocsCommand({
+            docsDir: opts.fromDocs,
+            output: opts.out,
+            count: opts.count,
+            force: opts.force,
+          });
+          console.log(`Wrote ${res.rowCount} case(s) → ${res.outputPath}`);
+        } catch (err) {
+          console.error(err instanceof Error ? err.message : String(err));
+          process.exitCode = 1;
+        }
+        return;
+      }
+      if (!input || !opts.output) {
+        console.error("generate-tests needs <input.jsonl> and -o <out.llm.ts>");
+        process.exitCode = 1;
+        return;
+      }
       const style = opts.style ?? "each";
       if (style !== "each" && style !== "tests" && style !== "jsonl") {
         console.error(

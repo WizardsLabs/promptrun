@@ -15,6 +15,7 @@ promptrun upload <results.json|results-dir>
 promptrun generate-tests <input.jsonl> -o <out.llm.ts>
                        [--suite <name>] [--style each|tests|jsonl]
                        [--target-name <name>] [--jsonl-path <rel>] [--force]
+promptrun generate-tests --from-docs <dir> --out <dataset.jsonl> [--count <n>] [--force]
 promptrun redteam init [--target <url>] [--mock] [--force]
 promptrun redteam run [--plugins prompt-injection,pii,harmful] [--strategies basic,jailbreak]
 promptrun redteam report
@@ -36,7 +37,7 @@ See [Getting started](./getting-started#scaffold-with-promptrun-init).
 
 ### `promptrun generate-tests`
 
-Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or per-row `test()`). Local only — no playground, no LangChain/LlamaIndex imports. See [Dataset generator](./dataset-generator.md) and `examples/dataset-generator/`.
+Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or per-row `test()`). `--from-docs <dir> --out <dataset.jsonl>` writes that JSONL from local `.md` / `.txt` first. Local only — no playground, no LangChain/LlamaIndex imports. Generated rows need human review. See [Dataset generator](./dataset-generator.md) and `examples/dataset-generator/`.
 
 ### `promptrun run`
 

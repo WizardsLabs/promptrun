@@ -65,6 +65,24 @@ try {
   }
 
   run("pnpm", ["exec", "promptrun", "run"]);
+
+  const docsOut = join(tmp, "from-docs.jsonl");
+  run("pnpm", [
+    "exec",
+    "promptrun",
+    "generate-tests",
+    "--from-docs",
+    "kb",
+    "--out",
+    docsOut,
+    "--count",
+    "2",
+    "--force",
+  ]);
+  const generatedDocs = readFileSync(docsOut, "utf8").trim().split("\n");
+  if (generatedDocs.length !== 2) {
+    throw new Error(`expected 2 document cases, got ${generatedDocs.length}`);
+  }
   console.log("dataset-generator offline suite passed");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
