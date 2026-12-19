@@ -124,6 +124,15 @@ export function RunnerShell({
                 <GitCompareArrows className="size-3.5" />
                 Compare
               </Link>
+              <Link
+                href="/matrix"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-8 font-mono text-xs",
+                )}
+              >
+                Matrix
+              </Link>
             </div>
             <RunTotalsBar run={run} />
             <p className="font-mono text-[10px] text-slate-500">

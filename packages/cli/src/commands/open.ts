@@ -88,7 +88,8 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
   let reloading = false;
   let lastReloadError: string | undefined;
 
-  const resultsDir = join(cwd, ".promptrun", "results");
+  const initialConfig = await loadConfig(cwd);
+  const resultsDir = join(cwd, initialConfig.resultsDir ?? ".promptrun/results");
   const latestPath = join(resultsDir, "latest.json");
   if (existsSync(latestPath)) {
     try {
@@ -98,7 +99,6 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
     }
   }
 
-  const initialConfig = await loadConfig(cwd);
   let catalog: SuiteCatalog = createSuiteCatalog({
     cwd,
     testDir: initialConfig.testDir ?? "tests",
@@ -255,6 +255,16 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
         return;
       }
 
+      if (req.method === "GET" && pathname === "/api/matrix") {
+        const matrixPath = join(resultsDir, "matrix.json");
+        if (!existsSync(matrixPath)) {
+          json(res, 404, { error: "no matrix yet; run promptrun run --matrix" });
+          return;
+        }
+        json(res, 200, JSON.parse(readFileSync(matrixPath, "utf8")));
+        return;
+      }
+
       if (req.method === "GET" && pathname === "/api/events") {
         res.writeHead(200, {
           "Content-Type": "text/event-stream",
@@ -333,6 +343,7 @@ export async function openCommand(opts: OpenOptions = {}): Promise<OpenResult> {
     <li><code>POST /api/run/:testId</code></li>
     <li><code>POST /api/run</code></li>
     <li><code>GET /api/runs/latest</code></li>
+    <li><code>GET /api/matrix</code></li>
     <li><code>GET /api/events</code> (SSE · suites:reload)</li>
   </ul>
 </body></html>`);

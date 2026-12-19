@@ -33,6 +33,7 @@ pnpm docs:preview  # preview production build on :4321
 | Dataset generator | `guide/dataset-generator.md` |
 | Judge & embeddings | `guide/judge-embeddings.md` |
 | G-Eval | `guide/g-eval.md` |
+| Model matrix | `guide/model-matrix.md` |
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |
 | CI | `guide/ci.md` |

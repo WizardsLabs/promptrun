@@ -67,6 +67,10 @@ export async function runCli(argv: string[]): Promise<void> {
       "--trace-format <format>",
       "Trace file format: promptrun | otlp-json (default promptrun)",
     )
+    .option(
+      "--matrix",
+      "Run the suite once per config.matrix target and write matrix.json",
+    )
     .action(async (opts: {
       tag?: string[];
       repeat?: number;
@@ -78,6 +82,7 @@ export async function runCli(argv: string[]): Promise<void> {
       maxCostIncrease?: number;
       traceFile?: string;
       traceFormat?: string;
+      matrix?: boolean;
     }) => {
       const code = await runCommand({
         tag: opts.tag,
@@ -90,6 +95,7 @@ export async function runCli(argv: string[]): Promise<void> {
         maxCostIncrease: opts.maxCostIncrease,
         traceFile: opts.traceFile,
         traceFormat: opts.traceFormat,
+        matrix: opts.matrix,
       });
       process.exitCode = code;
     });

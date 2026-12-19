@@ -2,6 +2,8 @@ import { join, isAbsolute } from "node:path";
 import {
   loadConfig,
   runTests,
+  runMatrix,
+  printMatrixSummary,
   printSummary,
   compareToBaselineFile,
   printBaselineCompare,
@@ -34,6 +36,8 @@ export interface RunCliOptions {
   traceFile?: string;
   /** `promptrun` | `otlp-json` */
   traceFormat?: string;
+  /** Run the suite once per config.matrix target */
+  matrix?: boolean;
 }
 
 function resolveTraceFormat(
@@ -50,6 +54,17 @@ export async function runCommand(opts: RunCliOptions = {}): Promise<number> {
   const cwd = opts.cwd ?? process.cwd();
   loadDotEnv(cwd);
   const config = await loadConfig(cwd);
+  if (opts.matrix) {
+    const matrix = await runMatrix({
+      cwd,
+      config,
+      tags: opts.tag,
+      repeat: opts.repeat,
+      record: opts.saveRecordings ?? false,
+    });
+    printMatrixSummary(matrix);
+    return matrix.status === "failed" ? 1 : 0;
+  }
   const result = await runTests({
     cwd,
     config,

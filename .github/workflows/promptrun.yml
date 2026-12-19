@@ -89,6 +89,9 @@ jobs:
       - name: G-Eval example
         run: pnpm --filter g-eval test
 
+      - name: Model matrix example
+        run: pnpm --filter model-matrix test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -129,6 +132,7 @@ jobs:
             examples/agent-tools/.promptrun/results/
             examples/multimodal-caption/.promptrun/results/
             examples/g-eval/.promptrun/results/
+            examples/model-matrix/.promptrun/results/
 
           if-no-files-found: ignore
 

@@ -33,6 +33,7 @@ pnpm --filter @promptrun/runner-ui serve
 - Run status badge  
 - Totals: passed / failed / flaky / pending, **app** cost, **judge** cost, combined Σ, latency  
 - Link to **Compare**  
+- Link to **Matrix** (`/matrix`) — case × target grid from `matrix.json` after `promptrun run --matrix`  
 - Banner showing **demo** vs **live engine** (and a short “suites reloaded” flash after watch events)
 
 ### Watch mode (suite reload)
