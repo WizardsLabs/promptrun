@@ -5,6 +5,7 @@ import { askImageToUrl } from "./multimodal.js";
 import {
   setCurrentContext,
   getCurrentContext,
+  summarizeAskAudio,
   summarizeAskImages,
   type TestContext,
 } from "../engine/context.js";
@@ -122,6 +123,70 @@ describe("multimodal ask images", () => {
     expect(askEvents[0]?.data).toEqual({
       images: [{ kind: "url", url: "https://cdn.example/fixture.png" }],
     });
+  });
+
+  it("http ask stores an audio summary and transcript, not raw bytes", async () => {
+    const wav = Buffer.from("RIFF").toString("base64");
+    const http = createHttpTarget({
+      url: "http://127.0.0.1:9/voice",
+      input: (prompt, options) => ({ prompt, audio: options?.audio }),
+      output: (res) => String(res.reply ?? ""),
+      mockReply: (_prompt, options) =>
+        options?.audio
+          ? "Your order ORD-42 is on the way."
+          : "no audio",
+    });
+
+    const response = await http.ask("Where is my order?", {
+      audio: { base64: wav, mimeType: "audio/wav" },
+    });
+    expect(response.transcript).toContain("order");
+    expect(response.turns[0]?.audio).toEqual(
+      summarizeAskAudio({ base64: wav, mimeType: "audio/wav" }),
+    );
+    expect(JSON.stringify(response.turns)).not.toContain(wav);
+
+    const askEvents =
+      getCurrentContext()?.timeline.filter((e) => e.type === "ask") ?? [];
+    expect(askEvents).toHaveLength(1);
+    expect(askEvents[0]?.data).toEqual({
+      audio: summarizeAskAudio({ base64: wav, mimeType: "audio/wav" }),
+    });
+    expect(JSON.stringify(askEvents[0]?.data)).not.toContain(wav);
+  });
+
+  it("provider ask sends input_audio and records an audio summary", async () => {
+    const wav = Buffer.from("RIFF").toString("base64");
+    const { toOpenAiMessages } = await import("./provider.js");
+    const msgs = toOpenAiMessages(
+      [
+        {
+          role: "user",
+          content: "Where is my order?",
+          audio: summarizeAskAudio({ base64: wav, mimeType: "audio/wav" }),
+        },
+      ],
+      { audio: { base64: wav, mimeType: "audio/wav" } },
+    );
+    expect(msgs[0]).toEqual({
+      role: "user",
+      content: [
+        { type: "text", text: "Where is my order?" },
+        { type: "input_audio", input_audio: { data: wav, format: "wav" } },
+      ],
+    });
+
+    const provider = createProviderTarget({
+      mockReply: (prompt, _history, options) =>
+        options?.audio ? `Heard audio for: ${prompt}` : "no audio",
+    });
+    const response = await provider.ask("Where is my order?", {
+      audio: { base64: wav, mimeType: "audio/wav" },
+    });
+    expect(response.text).toContain("Heard audio");
+    expect(response.transcript).toContain("order");
+    expect(response.turns[0]?.audio?.[0]?.kind).toBe("base64");
+    expect(JSON.stringify(response.turns[0]?.audio)).not.toContain(wav);
   });
 
   it("provider ask without images does not record ask timeline", async () => {

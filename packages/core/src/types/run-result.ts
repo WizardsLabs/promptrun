@@ -39,6 +39,26 @@ export interface AskImage {
   mimeType?: string;
 }
 
+/**
+ * Audio clip for `ask` (provider / http).
+ * Provide `url` and/or `base64` (with optional `mimeType`, default `audio/wav`).
+ * Run results store a summary of the clip, not the raw bytes.
+ */
+export interface AskAudio {
+  url?: string;
+  base64?: string;
+  /** MIME type for base64 payloads (default `audio/wav`). */
+  mimeType?: string;
+}
+
+/** Timeline-safe audio summary. Raw base64 is not stored. */
+export interface AskAudioSummary {
+  kind: "url" | "base64" | "empty";
+  url?: string;
+  mimeType?: string;
+  byteLength?: number;
+}
+
 export interface ConversationTurn {
   role: "user" | "assistant" | "system" | "tool";
   content: string;
@@ -46,6 +66,10 @@ export interface ConversationTurn {
   latencyMs?: number;
   /** Images attached to this user turn (multimodal). */
   images?: AskImage[];
+  /** Audio summaries attached to this user turn (no raw bytes). */
+  audio?: AskAudioSummary[];
+  /** Spoken-turn transcript when the ask included audio. */
+  transcript?: string;
 }
 
 export interface AssertionResult {
@@ -160,12 +184,21 @@ const AskImageSchema = z.object({
   mimeType: z.string().optional(),
 });
 
+const AskAudioSummarySchema = z.object({
+  kind: z.enum(["url", "base64", "empty"]),
+  url: z.string().optional(),
+  mimeType: z.string().optional(),
+  byteLength: z.number().optional(),
+});
+
 const ConversationTurnSchema = z.object({
   role: z.enum(["user", "assistant", "system", "tool"]),
   content: z.string(),
   toolCalls: z.array(ToolCallSchema).optional(),
   latencyMs: z.number().optional(),
   images: z.array(AskImageSchema).optional(),
+  audio: z.array(AskAudioSummarySchema).optional(),
+  transcript: z.string().optional(),
 });
 
 const AssertionResultSchema = z.object({

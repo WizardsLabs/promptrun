@@ -29,6 +29,18 @@ describe("expect assertions", () => {
     vitestExpect(() => expect(resp("x")).toContain("y")).toThrow(AssertionError);
   });
 
+  it("toHaveTranscriptContaining uses transcript then text", () => {
+    expect(
+      resp("spoken reply", { transcript: "Your order is on the way." }),
+    ).toHaveTranscriptContaining("order");
+    expect(resp("Your order shipped.")).toHaveTranscriptContaining("order");
+    vitestExpect(() =>
+      expect(resp("hello", { transcript: "no match here" })).toHaveTranscriptContaining(
+        "order",
+      ),
+    ).toThrow(AssertionError);
+  });
+
   it("toMatch", () => {
     expect(resp("order-123")).toMatch(/order-\d+/);
   });

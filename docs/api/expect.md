@@ -28,6 +28,7 @@ Runnable offline catalog: [`examples/support-bot/tests/api-surface.llm.ts`](http
 | Method | Sync | Checks |
 |--------|------|--------|
 | `toContain(substring)` | yes | Substring present |
+| `toHaveTranscriptContaining(substring)` | yes | Substring in `transcript`, or `text` when no transcript is set |
 | `toMatch(pattern)` | yes | `RegExp` or string → `RegExp` |
 | `toEqual(expected)` | yes | Deep equal; parses JSON text when `expected` is non-string |
 | `toEqualIgnoringCase(expected)` | yes | Case-insensitive string equality |
@@ -187,6 +188,7 @@ Unknown plugin names fail the assertion.
 ```ts
 interface ExpectAPI {
   toContain(substring: string): AssertionResult;
+  toHaveTranscriptContaining(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
   toEqual(expected: unknown): AssertionResult;
   toBeValidJson(): AssertionResult;

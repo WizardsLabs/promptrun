@@ -24,10 +24,14 @@ interface AskOptions {
   metadata?: Record<string, unknown>;
   /** Multimodal images for provider/http — see Multimodal inputs */
   images?: Array<{ url?: string; base64?: string; mimeType?: string }>;
+  /** Audio clip(s) for provider/http — see Audio turns */
+  audio?:
+    | { url?: string; base64?: string; mimeType?: string }
+    | Array<{ url?: string; base64?: string; mimeType?: string }>;
 }
 ```
 
-`TargetResponse` includes `text`, `toolCalls`, `turns`, `latencyMs`, and `metrics` (tokens, cost). Streaming targets also set `ttftMs` (time to first token) and `streamChunks` (ordered deltas). For RAG apps, attach optional `contexts: string[]` and/or `retrieved: { id, text }[]` — see [RAG testing](./rag). For images on `ask`, see [Multimodal inputs](./multimodal).
+`TargetResponse` includes `text`, `toolCalls`, `turns`, `latencyMs`, and `metrics` (tokens, cost). Streaming targets also set `ttftMs` (time to first token) and `streamChunks` (ordered deltas). For RAG apps, attach optional `contexts: string[]` and/or `retrieved: { id, text }[]` — see [RAG testing](./rag). For images on `ask`, see [Multimodal inputs](./multimodal). For audio clips, see [Audio turns](./audio).
 
 ## HTTP — `target.http`
 
@@ -125,7 +129,7 @@ const gpt = target.provider({
 
 Without an API key (or on HTTP errors), the target falls back to `mockReply` or built-in heuristics so suites stay runnable offline. With `stream: true` and no key, PromptRun synthesizes monotonic `streamChunks` from the mock text so TTFT asserts still work offline.
 
-Pass `images` on `ask` for vision models; content is sent as OpenAI multimodal parts. See [Multimodal inputs](./multimodal).
+Pass `images` on `ask` for vision models; content is sent as OpenAI multimodal parts. See [Multimodal inputs](./multimodal). Pass `audio` for voice turns; the provider sends `input_audio` parts for base64 clips. See [Audio turns](./audio).
 
 ## Tool mocks — `mockTools`
 

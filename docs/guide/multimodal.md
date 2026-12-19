@@ -1,6 +1,6 @@
 # Multimodal inputs & asserts
 
-PromptRun can send **images** with `ask()` on `target.provider` and `target.http`, then assert captions with deterministic checks, `toSatisfy("describe the image…")`, and `not.toIgnoreImage()`. Audio remains deferred. Judges see an `IMAGE_SUMMARY` block (no raw pixels).
+PromptRun can send **images** with `ask()` on `target.provider` and `target.http`, then assert captions with deterministic checks, `toSatisfy("describe the image…")`, and `not.toIgnoreImage()`. Judges see an `IMAGE_SUMMARY` block (no raw pixels). Audio clips use `AskOptions.audio` — see [Audio turns](./audio).
 
 ## `AskOptions.images`
 

@@ -11,7 +11,14 @@ import { recordAsk } from "../engine/context.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
 import { readCache, writeCache } from "../engine/cache.js";
 import { consumeTextStream, synthesizeStreamChunks } from "./stream.js";
-import { askImageToUrl, userTurn, withAskImages } from "./multimodal.js";
+import {
+  askImageToUrl,
+  attachAudioTranscript,
+  userTurn,
+  withAskAudio,
+  withAskImages,
+} from "./multimodal.js";
+import { normalizeAskAudio, summarizeAskAudio } from "../engine/context.js";
 import {
   completeNativeChat,
   defaultProviderBaseUrl,
@@ -73,8 +80,25 @@ function resolveMock(
 }
 
 /** Map PromptRun turns to OpenAI-compatible chat messages (incl. tool rounds + images). */
+function audioFormat(mimeType?: string): string {
+  const mime = (mimeType ?? "audio/wav").toLowerCase();
+  if (mime.includes("mpeg") || mime.includes("mp3")) return "mp3";
+  if (mime.includes("wav")) return "wav";
+  if (mime.includes("ogg")) return "ogg";
+  if (mime.includes("webm")) return "webm";
+  return "wav";
+}
+
+function audioBase64(clip: { base64?: string }): string | undefined {
+  if (!clip.base64) return undefined;
+  return clip.base64.startsWith("data:")
+    ? clip.base64.slice(clip.base64.indexOf(",") + 1)
+    : clip.base64;
+}
+
 export function toOpenAiMessages(
   messages: ConversationTurn[],
+  options?: AskOptions,
 ): Array<Record<string, unknown>> {
   const out: Array<Record<string, unknown>> = [];
   for (const m of messages) {
@@ -102,15 +126,27 @@ export function toOpenAiMessages(
       });
       continue;
     }
-    if (m.role === "user" && m.images?.length) {
+    const isLastUser =
+      m.role === "user" &&
+      messages.slice(messages.indexOf(m) + 1).every((later) => later.role !== "user");
+    const clips = isLastUser ? normalizeAskAudio(options?.audio) : [];
+    if (m.role === "user" && (m.images?.length || clips.length)) {
       const parts: Array<Record<string, unknown>> = [
         { type: "text", text: m.content },
       ];
-      for (const img of m.images) {
+      for (const img of m.images ?? []) {
         const url = askImageToUrl(img);
         if (url) {
           parts.push({ type: "image_url", image_url: { url } });
         }
+      }
+      for (const clip of clips) {
+        const data = audioBase64(clip);
+        if (!data) continue;
+        parts.push({
+          type: "input_audio",
+          input_audio: { data, format: audioFormat(clip.mimeType) },
+        });
       }
       out.push({ role: "user", content: parts });
       continue;
@@ -187,6 +223,7 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
       messages,
       tools: options?.tools ?? null,
       stream: Boolean(opts.stream),
+      audio: options?.audio ? summarizeAskAudio(options.audio) : null,
     };
     const hit = readCache<TargetResponse>("target", cacheParts);
     if (hit) {
@@ -196,7 +233,10 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
         metrics: { ...hit.metrics, latencyMs: 1 },
       };
     }
-    const response = await chatLive(messages, options);
+    const response = attachAudioTranscript(
+      await chatLive(messages, options),
+      options,
+    );
     writeCache("target", cacheParts, response);
     return response;
   }
@@ -301,7 +341,7 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
 
     const body: Record<string, unknown> = {
       model,
-      messages: toOpenAiMessages(messages),
+      messages: toOpenAiMessages(messages, options),
       temperature: options?.temperature ?? 0,
       max_tokens: options?.maxTokens,
       stream: Boolean(opts.stream),
@@ -441,7 +481,13 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
   async function ask(prompt: string, options?: AskOptions): Promise<TargetResponse> {
     recordAsk(prompt, options);
     if (options?.messages?.length) {
-      return chat(withAskImages(options.messages, options.images), options);
+      return chat(
+        withAskAudio(
+          withAskImages(options.messages, options.images),
+          options.audio,
+        ),
+        options,
+      );
     }
     const messages: ConversationTurn[] = [];
     const system = options?.system ?? opts.system;

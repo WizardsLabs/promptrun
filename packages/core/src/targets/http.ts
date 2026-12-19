@@ -25,7 +25,8 @@ import {
 } from "./stream.js";
 import type { AgentTool } from "./agent.js";
 import { applyToolResults } from "./mock-tools.js";
-import { userTurn } from "./multimodal.js";
+import { attachAudioTranscript, userTurn } from "./multimodal.js";
+import { summarizeAskAudio } from "../engine/context.js";
 
 /** Rich mapper result: assistant text plus optional RAG contexts / tool calls. */
 export type HttpMappedOutput =
@@ -36,6 +37,8 @@ export type HttpMappedOutput =
       retrieved?: RetrievedChunk[];
       /** Tool calls from the app; filled with `result` when `tools` / `mockTools` is set */
       toolCalls?: ToolCall[];
+      /** Spoken-reply transcript. Defaults to `text` when the ask included audio. */
+      transcript?: string;
     };
 
 function normalizeMapped(
@@ -45,6 +48,7 @@ function normalizeMapped(
   contexts?: string[];
   retrieved?: RetrievedChunk[];
   toolCalls?: ToolCall[];
+  transcript?: string;
 } {
   if (typeof mapped === "string") return { text: mapped };
   return {
@@ -52,6 +56,7 @@ function normalizeMapped(
     contexts: mapped.contexts,
     retrieved: mapped.retrieved,
     toolCalls: mapped.toolCalls,
+    transcript: mapped.transcript,
   };
 }
 
@@ -95,10 +100,15 @@ async function toResponse(
   raw?: unknown,
   turns: ConversationTurn[] = [],
   extra?: Pick<TargetResponse, "ttftMs" | "streamChunks">,
+  options?: AskOptions,
 ): Promise<TargetResponse> {
-  const { text, contexts, retrieved, toolCalls: rawCalls } = normalizeMapped(
-    mapped,
-  );
+  const {
+    text,
+    contexts,
+    retrieved,
+    toolCalls: rawCalls,
+    transcript,
+  } = normalizeMapped(mapped);
   let toolCalls: ToolCall[] = [];
   if (rawCalls?.length) {
     if (tools?.length) {
@@ -108,33 +118,37 @@ async function toResponse(
       recordToolEvents(rawCalls);
     }
   }
-  return {
-    text,
-    raw,
-    latencyMs,
-    toolCalls,
-    contexts,
-    retrieved,
-    turns:
-      turns.length > 0
-        ? turns
-        : [
-            { role: "user", content: prompt },
-            {
-              role: "assistant",
-              content: text,
-              toolCalls: toolCalls.length ? toolCalls : undefined,
-              latencyMs,
-            },
-          ],
-    metrics: buildMetrics({
+  return attachAudioTranscript(
+    {
+      text,
+      raw,
       latencyMs,
-      prompt,
-      completion: text,
-      model: "http",
-    }),
-    ...extra,
-  };
+      toolCalls,
+      contexts,
+      retrieved,
+      turns:
+        turns.length > 0
+          ? turns
+          : [
+              userTurn(prompt, options),
+              {
+                role: "assistant",
+                content: text,
+                toolCalls: toolCalls.length ? toolCalls : undefined,
+                latencyMs,
+              },
+            ],
+      metrics: buildMetrics({
+        latencyMs,
+        prompt,
+        completion: text,
+        model: "http",
+      }),
+      ...extra,
+    },
+    options,
+    transcript,
+  );
 }
 
 export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
@@ -150,6 +164,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
       prompt,
       history,
       stream: opts.stream ?? false,
+      audio: options?.audio ? summarizeAskAudio(options.audio) : null,
     };
     const hit = readCache<TargetResponse>("target", cacheParts);
     if (hit) {
@@ -199,13 +214,23 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
             ttftMs: streamed.ttftMs ?? 1,
             streamChunks: streamed.chunks,
           },
+          options,
         );
       }
-      return toResponse(mapped, prompt, 1, opts.tools, cached.response, [
-        ...history,
-        user,
-        { role: "assistant", content: text, latencyMs: 1 },
-      ]);
+      return toResponse(
+        mapped,
+        prompt,
+        1,
+        opts.tools,
+        cached.response,
+        [
+          ...history,
+          user,
+          { role: "assistant", content: text, latencyMs: 1 },
+        ],
+        undefined,
+        options,
+      );
     }
 
     const started = Date.now();
@@ -254,6 +279,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
             ttftMs: streamed.ttftMs,
             streamChunks: streamed.chunks,
           },
+          options,
         );
       }
 
@@ -262,11 +288,20 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
       const { text } = normalizeMapped(mapped);
       const latencyMs = Date.now() - started;
       recorder?.put(key, body, json);
-      return toResponse(mapped, prompt, latencyMs, opts.tools, json, [
-        ...history,
-        user,
-        { role: "assistant", content: text, latencyMs },
-      ]);
+      return toResponse(
+        mapped,
+        prompt,
+        latencyMs,
+        opts.tools,
+        json,
+        [
+          ...history,
+          user,
+          { role: "assistant", content: text, latencyMs },
+        ],
+        undefined,
+        options,
+      );
     } catch (err) {
       if (opts.mockReply) {
         const mapped = opts.mockReply(prompt, options);
@@ -291,6 +326,7 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
               ttftMs: streamed.ttftMs,
               streamChunks: streamed.chunks,
             },
+            options,
           );
         }
         recorder?.put(key, body, { reply: text, mock: true });
@@ -305,6 +341,8 @@ export function createHttpTarget(opts: HttpTargetOptions): TargetHandle {
             user,
             { role: "assistant", content: text, latencyMs },
           ],
+          undefined,
+          options,
         );
       }
       throw err;

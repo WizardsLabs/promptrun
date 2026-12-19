@@ -8,6 +8,7 @@ import type {
 import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { recordToolEvents } from "../engine/context.js";
 import { buildMetrics, emptyMetrics } from "../engine/metrics.js";
+import { attachAudioTranscript, userTurn } from "./multimodal.js";
 
 export type FnHandlerResult =
   | string
@@ -19,6 +20,8 @@ export type FnHandlerResult =
       contexts?: string[];
       /** RAG chunks with ids */
       retrieved?: Array<{ id: string; text: string }>;
+      /** Spoken-reply transcript when the ask included audio */
+      transcript?: string;
     };
 
 export interface FnTargetOptions {
@@ -50,28 +53,34 @@ export function createFnTarget(opts: FnTargetOptions): TargetHandle {
       typeof result === "string" ? undefined : result.contexts;
     const retrieved =
       typeof result === "string" ? undefined : result.retrieved;
+    const transcript =
+      typeof result === "string" ? undefined : result.transcript;
     if (toolCalls.length) {
       recordToolEvents(toolCalls);
     }
-    return {
-      text,
-      raw,
-      latencyMs,
-      toolCalls,
-      contexts,
-      retrieved,
-      turns: [
-        ...history,
-        { role: "user", content: prompt },
-        { role: "assistant", content: text, toolCalls, latencyMs },
-      ],
-      metrics: buildMetrics({
+    return attachAudioTranscript(
+      {
+        text,
+        raw,
         latencyMs,
-        prompt,
-        completion: text,
-        model: opts.model ?? "fn",
-      }),
-    };
+        toolCalls,
+        contexts,
+        retrieved,
+        turns: [
+          ...history,
+          userTurn(prompt, options),
+          { role: "assistant", content: text, toolCalls, latencyMs },
+        ],
+        metrics: buildMetrics({
+          latencyMs,
+          prompt,
+          completion: text,
+          model: opts.model ?? "fn",
+        }),
+      },
+      options,
+      transcript,
+    );
   }
 
   function startConversation(options?: AskOptions): ConversationHandle {
