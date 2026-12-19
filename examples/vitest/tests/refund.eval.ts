@@ -1,6 +1,6 @@
 /**
  * Offline Vitest adapter example.
- * Docs: https://promptrunlanding.wizardslabs.com/docs#guide/vitest
+ * Docs: docs/guide/vitest.md
  */
 import { test, expect, target } from "@promptrun/core/vitest";
 

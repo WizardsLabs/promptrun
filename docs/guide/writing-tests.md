@@ -2,6 +2,8 @@
 
 PromptRun discovers files ending in `.llm.ts` or `.llm.js` under `testDir` (default `tests/`). Skip `node_modules`, `dist`, and `.promptrun`.
 
+To keep assertions inside Vitest or Jest, see [Vitest and Jest](./vitest).
+
 ## suite / test / step
 
 ```ts

@@ -6,4 +6,4 @@ Runs a PromptRun assertion suite inside Vitest. The adapter writes `.promptrun/r
 pnpm --filter vitest-adapter test
 ```
 
-Public docs: https://promptrunlanding.wizardslabs.com/docs#guide/vitest. The published import is `@wizardslabs/promptrun/vitest`.
+Docs: [Vitest and Jest](../../docs/guide/vitest.md). The published import is `@wizardslabs/promptrun/vitest`.
