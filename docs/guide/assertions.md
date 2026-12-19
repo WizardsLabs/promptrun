@@ -57,6 +57,9 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toHaveToolResult(name, matcher)` | sync | Tool `result` matches (partial object / predicate / RegExp / equality) | `expect(r).toHaveToolResult("lookup_order", { status: "shipped" })` |
 | `toFollowToolOrder(names)` | sync | Tool names appear in order (subsequence) | `expect(r).toFollowToolOrder(["lookup_order", "create_refund"])` |
 | `toCallToolsExactly(names)` | sync | Tool name sequence equals `names` exactly | `expect(r).toCallToolsExactly(["lookup_order"])` |
+| `toMatchTrajectory(steps, options?)` | sync | Reference trajectory match | `expect(r).toMatchTrajectory(steps, { mode: "subset" })` |
+| `toHaveToolCallF1(names, threshold?)` | sync | Tool-call F1 | `expect(r).toHaveToolCallF1(["lookup_order"], 1)` |
+| `toCallToolWithSchema(name, schema)` | sync | Tool arguments match JSON Schema | `expect(r).toCallToolWithSchema("lookup_order", schema)` |
 | `toBeWithinLatency(ms)` | sync | `latencyMs ≤ ms` | `expect(r).toBeWithinLatency(4000)` |
 | `toUseFewerTokensThan(n)` | sync | `totalTokens < n` | `expect(r).toUseFewerTokensThan(500)` |
 | `toCostLessThan(usd)` | sync | `costUsd < usd` | `expect(r).toCostLessThan(0.02)` |

@@ -8,6 +8,14 @@ import { judge, gEval, type GEvalOptions, type JudgeFields } from "../judge/inde
 import { gradeClosedQA, gradeFactuality } from "../judge/reference.js";
 import { levenshtein, rougeL } from "./reference.js";
 import { mockClaimSupported, splitClaims, tokenOverlap } from "./claims.js";
+import {
+  actualTrajectory,
+  flattenTrajectory,
+  matchTrajectory,
+  toolCallF1,
+  type TrajectoryMode,
+  type TrajectoryStep,
+} from "./trajectory.js";
 import { similarity, EmbeddingError } from "../judge/embeddings.js";
 import { failClosed, resolveProvider } from "../judge/complete.js";
 import { getAssertion } from "../plugins/index.js";
@@ -295,6 +303,15 @@ export interface ExpectAPI {
   toFollowToolOrder(names: string[]): AssertionResult;
   /** Assert the tool call name sequence equals `names` exactly (order + count). */
   toCallToolsExactly(names: string[]): AssertionResult;
+  toMatchTrajectory(
+    steps: TrajectoryStep[],
+    options?: { mode?: TrajectoryMode },
+  ): AssertionResult;
+  toHaveToolCallF1(expectedNames: string[], threshold?: number): AssertionResult;
+  toCallToolWithSchema(
+    name: string,
+    schema: Record<string, unknown>,
+  ): AssertionResult;
   toBeWithinLatency(ms: number): AssertionResult;
   toUseFewerTokensThan(n: number): AssertionResult;
   toCostLessThan(usd: number): AssertionResult;
@@ -1339,6 +1356,58 @@ export function expect(value: unknown): ExpectAPI {
               `Tool order mismatch: expected subsequence [${names.join(", ")}]`,
               { expected: names, actual },
             ),
+      );
+    },
+
+    toMatchTrajectory(steps: TrajectoryStep[], options?: { mode?: TrajectoryMode }) {
+      const mode = options?.mode ?? "strict";
+      const actual = actualTrajectory(response.toolCalls, text);
+      const expected = flattenTrajectory(steps);
+      const ok = matchTrajectory(actual, expected, mode);
+      return commit(
+        ok
+          ? pass("toMatchTrajectory", { expected: { mode, steps }, actual })
+          : fail("toMatchTrajectory", `Trajectory did not match in ${mode} mode`, {
+              expected: { mode, steps },
+              actual,
+            }),
+      );
+    },
+
+    toHaveToolCallF1(expectedNames: string[], threshold = 1) {
+      const actual = response.toolCalls.map((call) => call.name);
+      const score = toolCallF1(actual, expectedNames);
+      return commit(
+        score >= threshold
+          ? pass("toHaveToolCallF1", { score, expected: expectedNames, actual })
+          : fail(
+              "toHaveToolCallF1",
+              `Tool-call F1 ${score.toFixed(3)} < ${threshold}`,
+              { score, expected: expectedNames, actual },
+            ),
+      );
+    },
+
+    toCallToolWithSchema(name: string, schema: Record<string, unknown>) {
+      const call = response.toolCalls.find((item) => item.name === name);
+      if (!call) {
+        return commit(
+          fail("toCallToolWithSchema", `Tool "${name}" was not called`, {
+            expected: schema,
+          }),
+        );
+      }
+      const parsed = jsonSchemaToZod(schema).safeParse(call.arguments ?? {});
+      return commit(
+        parsed.success
+          ? pass("toCallToolWithSchema", {
+              expected: schema,
+              actual: call.arguments,
+            })
+          : fail("toCallToolWithSchema", parsed.error.message, {
+              expected: schema,
+              actual: call.arguments,
+            }),
       );
     },
 

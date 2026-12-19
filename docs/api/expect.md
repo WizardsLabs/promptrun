@@ -131,6 +131,9 @@ Requires a streaming target (`target.http({ stream })` or `target.provider({ str
 |--------|------|--------|
 | `toFollowToolOrder(names)` | yes | `toolCalls[].name` contains `names` as an ordered subsequence (intervening tools allowed) |
 | `toCallToolsExactly(names)` | yes | `toolCalls[].name` equals `names` exactly (same order and length) |
+| `toMatchTrajectory(steps, { mode? })` | yes | Reference trajectory. Modes: `strict`, `unordered`, `subset`, `superset`. See [Trajectory match](/guide/trajectory) |
+| `toHaveToolCallF1(names, threshold?)` | yes | Tool-name F1 (default `1`) |
+| `toCallToolWithSchema(name, schema)` | yes | Named tool arguments match a JSON Schema |
 | `not.toCallToolsBeyond(n)` | yes | `toolCalls.length ≤ n` |
 
 ## Turns & conversations
