@@ -59,7 +59,7 @@ pnpm docs:preview  # preview production build on :4321
 | Reference graders | `guide/reference-graders.md` |
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |
-| CI | `guide/ci.md` |
+| CI | `guide/ci.md` (includes npm trusted publishing) |
 | Python companion SDK | `guide/python-sdk.md` (`sdks/python`) |
 | API reference | `api/` (`expect`, `target`, `defineConfig`, `RunResult`, …) |
 

@@ -1,30 +1,43 @@
-# Publish `@wizardslabs/promptrun` to npm.
+# Publish `@wizardslabs/promptrun` to npm with trusted publishing (OIDC).
 #
-# Requires a repository secret NPM_TOKEN: an npm granular access token
-# (automation) that can publish under the `@wizardslabs` scope.
-# Classic tokens that bypass 2FA are rejected.
+# A push to `main` publishes the version in `packages/promptrun/package.json`
+# immediately. The same job can be started with workflow_dispatch.
+# If that version is already on the registry, the job succeeds and skips
+# the publish. Bump the package version before merging a release.
 #
-#   gh secret set NPM_TOKEN --repo WizardsLabs/promptrun
+# npm trusted publisher (package settings):
+#   Organization or user: WizardsLabs
+#   Repository: promptrun
+#   Workflow filename: publish.yml
+#   Environment name: leave empty
+#   Allow npm publish: checked
+#   Allow npm dist-tag: unchecked
+#
+# No NPM_TOKEN or NODE_AUTH_TOKEN. GitHub Actions mints an OIDC token.
+# The job needs Node 22.14+ and npm 11.5.1+; this workflow uses Node 24.
+#
 #   gh workflow run publish.yml --repo WizardsLabs/promptrun
 #
 # Local equivalent, from a checkout of main after `pnpm install`:
 #
 #   pnpm build
-#   npm login
-#   pnpm --filter @wizardslabs/promptrun publish --access public --no-git-checks
+#   cd packages/promptrun
+#   npm publish --access public
 #
 name: Publish npm
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,9 +46,30 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org
+          # Node 24 ships npm 11, which can exchange the GitHub OIDC token.
+          # Omit registry-url: it writes an empty _authToken that blocks OIDC.
+          node-version: 24
           cache: pnpm
+
+      - name: Check npm CLI for trusted publishing
+        run: |
+          node -v
+          npm -v
+          node -e '
+            const { execSync } = require("node:child_process");
+            const node = process.versions.node.split(".").map(Number);
+            const npm = execSync("npm -v", { encoding: "utf8" }).trim().split(".").map(Number);
+            const nodeOk = node[0] > 22 || (node[0] === 22 && node[1] >= 14);
+            const npmOk = npm[0] > 11 || (npm[0] === 11 && (npm[1] > 5 || (npm[1] === 5 && npm[2] >= 1)));
+            if (!nodeOk) {
+              console.error("Trusted publishing needs Node 22.14.0 or newer.");
+              process.exit(1);
+            }
+            if (!npmOk) {
+              console.error("Trusted publishing needs npm 11.5.1 or newer.");
+              process.exit(1);
+            }
+          '
 
       - name: Install
         run: pnpm install
@@ -46,6 +80,12 @@ jobs:
           pnpm check:npm-consumer
 
       - name: Publish promptrun
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm --filter @wizardslabs/promptrun publish --access public --no-git-checks
+        working-directory: packages/promptrun
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if npm view "@wizardslabs/promptrun@${version}" version >/dev/null 2>&1; then
+            echo "@wizardslabs/promptrun@${version} is already on the registry; skipping publish."
+            exit 0
+          fi
+          npm publish --access public
