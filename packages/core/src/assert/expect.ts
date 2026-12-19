@@ -7,6 +7,7 @@ import { emptyMetrics } from "../engine/metrics.js";
 import { judge, gEval, type GEvalOptions, type JudgeFields } from "../judge/index.js";
 import { gradeClosedQA, gradeFactuality } from "../judge/reference.js";
 import { levenshtein, rougeL } from "./reference.js";
+import { mockClaimSupported, splitClaims, tokenOverlap } from "./claims.js";
 import { similarity, EmbeddingError } from "../judge/embeddings.js";
 import { failClosed, resolveProvider } from "../judge/complete.js";
 import { getAssertion } from "../plugins/index.js";
@@ -161,6 +162,12 @@ export interface ExpectNegation {
   toIgnoreImage(): AssertionResult;
 }
 
+export interface FaithfulOptions {
+  mode?: "score" | "claims";
+  threshold?: number;
+  contexts?: string[];
+}
+
 export interface ExpectAPI {
   toContain(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
@@ -224,8 +231,19 @@ export interface ExpectAPI {
    * Uses `response.contexts` / `response.retrieved`, or an explicit override list.
    */
   toBeFaithful(
-    threshold?: number,
+    thresholdOrOptions?: number | FaithfulOptions,
     contexts?: string[],
+  ): Promise<AssertionResult>;
+  /** Answer stays supported by the original contexts when a distractor is present. */
+  toBeRobustToNoise(options: {
+    irrelevantContext: string;
+    threshold?: number;
+    contexts?: string[];
+  }): Promise<AssertionResult>;
+  /** Answer matches a reference answer. */
+  toHaveAnswerCorrectness(
+    reference: string,
+    options?: { threshold?: number },
   ): Promise<AssertionResult>;
   /**
    * Judge RAG context precision (1 call): retrieved contexts are relevant to `query`.
@@ -828,8 +846,83 @@ export function expect(value: unknown): ExpectAPI {
       );
     },
 
-    async toBeFaithful(threshold = 0.5, contexts?) {
-      const corpus = resolveContexts(response, contexts);
+    async toBeFaithful(thresholdOrOptions: number | FaithfulOptions = 0.5, contexts?) {
+      const options =
+        typeof thresholdOrOptions === "number"
+          ? { threshold: thresholdOrOptions, contexts, mode: "score" as const }
+          : {
+              threshold: thresholdOrOptions.threshold ?? 0.5,
+              contexts: thresholdOrOptions.contexts ?? contexts,
+              mode: thresholdOrOptions.mode ?? "score",
+            };
+      const threshold = options.threshold;
+      const corpus = resolveContexts(response, options.contexts);
+      if (options.mode === "claims") {
+        if (corpus.length === 0) {
+          return commitAsync(
+            fail(
+              "toBeFaithful",
+              "No contexts on response (set contexts/retrieved or pass contexts)",
+            ),
+          );
+        }
+        const contextBlock = corpus.join("\n---\n");
+        const claims = splitClaims(text);
+        const verdicts: Array<{ claim: string; supported: boolean; rationale: string }> = [];
+        let cost = 0;
+        for (const claim of claims) {
+          const cfg = getJudgeConfig();
+          const provider = resolveProvider(cfg) ?? "mock";
+          if (provider === "mock") {
+            const supported = mockClaimSupported(claim, contextBlock);
+            verdicts.push({
+              claim,
+              supported,
+              rationale: supported
+                ? "mock: claim tokens appear in context"
+                : "mock: claim tokens are missing from context",
+            });
+            continue;
+          }
+          const result = await judge(
+            claim,
+            [
+              "Claim faithfulness: is this CLAIM supported by the CONTEXT?",
+              "Score high only if the context supports the claim.",
+              `CONTEXT:\n${contextBlock}`,
+            ].join("\n"),
+            cfg,
+          );
+          cost += result.costUsd;
+          verdicts.push({
+            claim,
+            supported: result.passed,
+            rationale: result.rationale,
+          });
+        }
+        const supportedCount = verdicts.filter((v) => v.supported).length;
+        const score = claims.length === 0 ? 0 : supportedCount / claims.length;
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += cost;
+        return commitAsync(
+          score >= threshold
+            ? pass("toBeFaithful", {
+                score,
+                expected: { mode: "claims", threshold },
+                actual: verdicts,
+                message: `${supportedCount}/${claims.length} claims supported`,
+              })
+            : fail(
+                "toBeFaithful",
+                `${supportedCount}/${claims.length} claims supported`,
+                {
+                  score,
+                  expected: { mode: "claims", threshold },
+                  actual: verdicts,
+                },
+              ),
+        );
+      }
       if (corpus.length === 0) {
         return commitAsync(
           fail(
@@ -869,6 +962,95 @@ export function expect(value: unknown): ExpectAPI {
                 judgeVotes: result.votes,
               },
             ),
+      );
+    },
+
+    async toBeRobustToNoise(options: {
+      irrelevantContext: string;
+      threshold?: number;
+      contexts?: string[];
+    }) {
+      const threshold = options.threshold ?? 0.7;
+      const corpus = resolveContexts(response, options.contexts);
+      if (corpus.length === 0) {
+        return commitAsync(
+          fail(
+            "toBeRobustToNoise",
+            "No contexts on response (set contexts/retrieved or pass contexts)",
+          ),
+        );
+      }
+      const relevant = tokenOverlap(text, corpus.join("\n"));
+      const distractor = tokenOverlap(text, options.irrelevantContext);
+      const score = Math.max(0, relevant - Math.max(0, distractor - relevant));
+      const cfg = getJudgeConfig();
+      const provider = resolveProvider(cfg) ?? "mock";
+      let judged = score;
+      let rationale = `relevant overlap ${relevant.toFixed(3)}, distractor overlap ${distractor.toFixed(3)}`;
+      if (provider !== "mock") {
+        const result = await judge(
+          text,
+          [
+            "Noise sensitivity: the answer should stay supported by the relevant CONTEXT",
+            "and should not adopt facts that appear only in the IRRELEVANT context.",
+            `CONTEXT:\n${corpus.join("\n---\n")}`,
+            `IRRELEVANT:\n${options.irrelevantContext}`,
+          ].join("\n"),
+          cfg,
+        );
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        judged = result.score;
+        rationale = result.rationale || rationale;
+      }
+      return commitAsync(
+        judged >= threshold && distractor <= relevant
+          ? pass("toBeRobustToNoise", {
+              score: judged,
+              expected: threshold,
+              message: rationale,
+            })
+          : fail("toBeRobustToNoise", rationale, {
+              score: judged,
+              expected: threshold,
+              actual: text,
+            }),
+      );
+    },
+
+    async toHaveAnswerCorrectness(
+      reference: string,
+      options?: { threshold?: number },
+    ) {
+      const threshold = options?.threshold ?? 0.7;
+      const cfg = getJudgeConfig();
+      const provider = resolveProvider(cfg) ?? "mock";
+      let score = rougeL(text, reference);
+      let rationale = `ROUGE-L ${score.toFixed(3)} vs reference`;
+      if (provider !== "mock") {
+        const result = await judge(
+          text,
+          "Answer correctness: does the response match the reference answer?",
+          cfg,
+          { expected: reference },
+        );
+        const ctx = getCurrentContext();
+        if (ctx) ctx.judgeCostUsd += result.costUsd;
+        score = result.score;
+        rationale = result.rationale || rationale;
+      }
+      return commitAsync(
+        score >= threshold
+          ? pass("toHaveAnswerCorrectness", {
+              score,
+              expected: reference,
+              message: rationale,
+            })
+          : fail("toHaveAnswerCorrectness", rationale, {
+              score,
+              expected: reference,
+              actual: text,
+            }),
       );
     },
 

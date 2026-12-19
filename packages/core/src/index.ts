@@ -132,6 +132,8 @@ export {
   mockFactualityLabel,
   type FactualityLabel,
 } from "./assert/reference.js";
+export { splitClaims } from "./assert/claims.js";
+export type { FaithfulOptions } from "./assert/expect.js";
 export {
   plugins,
   registerAssertion,
