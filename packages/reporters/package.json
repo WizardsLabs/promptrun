@@ -1,6 +1,6 @@
 {
   "name": "@promptrun/reporters",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "PromptRun reporters — JUnit, JSON, Markdown, HTML. Workspace source; published via promptrun/reporters.",
   "license": "AGPL-3.0",

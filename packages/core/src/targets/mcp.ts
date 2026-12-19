@@ -150,7 +150,7 @@ async function withMcp<T>(
     await client.request("initialize", {
       protocolVersion: "2024-11-05",
       capabilities: {},
-      clientInfo: { name: "promptrun", version: "1.0.0" },
+      clientInfo: { name: "promptrun", version: "1.1.0" },
     });
     client.notify("notifications/initialized");
     return await fn(client);

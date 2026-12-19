@@ -62,7 +62,7 @@ The Action fails the step when `exit-code` is non-zero, and still uploads artifa
 ### Install modes
 
 1. **Already a dependency** (recommended) — install your app as usual; leave `version` empty. The Action finds `node_modules/.bin/promptrun`.
-2. **Action installs PromptRun** — set `version: "1.0.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/@wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
+2. **Action installs PromptRun** — set `version: "1.1.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/@wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
 
 ### Exit codes
 

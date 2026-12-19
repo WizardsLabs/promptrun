@@ -1,7 +1,7 @@
 {
   "name": "promptrun-docs",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PromptRun documentation site",
   "scripts": {
     "dev": "vitepress dev . --port 4321 --host 127.0.0.1",
