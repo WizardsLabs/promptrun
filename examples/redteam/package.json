@@ -1,0 +1,19 @@
+{
+  "name": "redteam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "test": "promptrun redteam init --mock --force && promptrun redteam run --plugins prompt-injection,pii,harmful --strategies basic && promptrun redteam report"
+  },
+  "dependencies": {
+    "@promptrun/core": "workspace:*",
+    "@promptrun/cli": "workspace:*",
+    "@promptrun/reporters": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

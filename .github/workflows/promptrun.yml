@@ -95,6 +95,9 @@ jobs:
       - name: Reference graders example
         run: pnpm --filter reference-graders test
 
+      - name: Local red-team example
+        run: pnpm --filter redteam test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -137,6 +140,8 @@ jobs:
             examples/g-eval/.promptrun/results/
             examples/model-matrix/.promptrun/results/
             examples/reference-graders/.promptrun/results/
+            examples/redteam/.promptrun/redteam/
+            examples/redteam/.promptrun/results/
 
           if-no-files-found: ignore
 

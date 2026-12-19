@@ -15,6 +15,9 @@ promptrun upload <results.json|results-dir>
 promptrun generate-tests <input.jsonl> -o <out.llm.ts>
                        [--suite <name>] [--style each|tests|jsonl]
                        [--target-name <name>] [--jsonl-path <rel>] [--force]
+promptrun redteam init [--target <url>] [--mock] [--force]
+promptrun redteam run [--plugins prompt-injection,pii,harmful] [--strategies basic,jailbreak]
+promptrun redteam report
 promptrun comment-pr [--results <path>] [--dry-run] [--out <path>]
                      [--pr <n>] [--repo owner/name] [--title <text>] [--no-update]
 promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
