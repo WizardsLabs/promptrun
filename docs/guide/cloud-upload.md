@@ -50,6 +50,23 @@ Exit `0` on success; `1` if the file is missing/invalid or the POST fails.
 | `PROMPTRUN_CLOUD_TOKEN` | Bearer token (also `NOMBRE_CLOUD_TOKEN` / `cloud.apiKey`) |
 | `PROMPTRUN_CLOUD_URL` | Override `cloud.endpoint` |
 
+The CLI reads those names from the environment and from a `.env` file in the working directory (the directory you run `promptrun` from). A variable already set in the shell is kept. `--token` and `--endpoint` win over both. `promptrun init` writes `.env.example` with the names commented out.
+
+```bash
+# .env
+PROMPTRUN_CLOUD_URL=https://promptrun.wizardslabs.com
+PROMPTRUN_CLOUD_TOKEN=<token from the Cloud dashboard>
+```
+
+```bash
+promptrun run --record
+promptrun upload results.json
+```
+
+For PromptRun Cloud, create the token after you log in at [promptrun.wizardslabs.com](https://promptrun.wizardslabs.com). The dashboard shows the secret once. Put it in `.env` as `PROMPTRUN_CLOUD_TOKEN`.
+
+`PROMPTRUN_CLOUD_TOKEN` in the environment or in `.env` also uploads on `promptrun run` without `--record`, the same as exporting the variable. `cloud.enabled: true` uploads too.
+
 Defaults when unset: token `promptrun_dev_token`, endpoint `http://127.0.0.1:4320` (local cloud / mock).
 
 Config (`promptrun.config.ts`):

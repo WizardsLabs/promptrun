@@ -57,11 +57,14 @@ This copies packaged templates (idempotent — existing files are skipped):
 | Path | Role | Tag |
 |------|------|-----|
 | `promptrun.config.ts` | Mock judge, reporters, budget defaults | — |
+| `.env.example` | Commented `PROMPTRUN_CLOUD_URL` and `PROMPTRUN_CLOUD_TOKEN` | — |
 | `tests/smoke.llm.ts` | HTTP `mockReply` smoke suite | `smoke` |
 | `tests/rag.llm.ts` | Stub retriever + context asserts | `rag` |
 | `tests/agent.llm.ts` | `mockTools` + tool-order asserts | `agent` |
 
 These skeletons are the runnable examples you start from — edit them, or add new `*.llm.ts` files beside them.
+
+To upload runs to PromptRun Cloud, copy `.env.example` to `.env` and set `PROMPTRUN_CLOUD_URL` and `PROMPTRUN_CLOUD_TOKEN`. The CLI reads that file from the directory you run `promptrun` in. See [Cloud upload](./cloud-upload).
 
 ## Write your first test
 

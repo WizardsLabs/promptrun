@@ -1,4 +1,5 @@
 import { Command } from "commander";
+import { loadDotEnv } from "./dotenv.js";
 import { initCommand } from "./commands/init.js";
 import { runCommand } from "./commands/run.js";
 import { openCommand } from "./commands/open.js";
@@ -7,6 +8,7 @@ import { generateTestsCommand } from "./commands/generate-tests.js";
 import { uploadCommand } from "./commands/upload.js";
 
 export async function runCli(argv: string[]): Promise<void> {
+  loadDotEnv(process.cwd());
   const program = new Command();
 
   program
@@ -31,7 +33,10 @@ export async function runCli(argv: string[]): Promise<void> {
       "Only run tests whose tags include any of these (OR). Suite+test tags are unioned.",
     )
     .option("--repeat <n>", "Repeat each test n times", (v) => parseInt(v, 10))
-    .option("--record", "Upload the run to PromptRun Cloud (requires token)")
+    .option(
+      "--record",
+      "Upload the run to PromptRun Cloud (PROMPTRUN_CLOUD_TOKEN from the environment or .env)",
+    )
     .option(
       "--save-recordings",
       "Enable local VCR: load existing fixtures from recordDir and save new provider/HTTP/agent responses",
@@ -186,7 +191,7 @@ export async function runCli(argv: string[]): Promise<void> {
     )
     .option(
       "--token <token>",
-      "Bearer token (default: PROMPTRUN_CLOUD_TOKEN / config apiKey / promptrun_dev_token)",
+      "Bearer token (overrides PROMPTRUN_CLOUD_TOKEN from the environment or .env, then config apiKey; default promptrun_dev_token)",
     )
     .option(
       "--upload-mode <mode>",
