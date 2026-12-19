@@ -21,6 +21,12 @@ expect(convo).toMentionInTurn(0, "refund");
 | `toContain(substring)` | sync | Substring present | `expect(r).toContain("refund")` |
 | `toMatch(pattern)` | sync | RegExp (or string → RegExp) | `expect(r).toMatch(/30\s*days/i)` |
 | `toEqual(expected)` | sync | Deep equal (parses JSON text when needed) | `expect(r).toEqual({ ok: true })` |
+| `toEqualIgnoringCase(expected)` | sync | Case-insensitive string equality | `expect(r).toEqualIgnoringCase("Refund approved")` |
+| `toStartWith(prefix)` | sync | Text starts with prefix | `expect(r).toStartWith("Refund")` |
+| `toHaveRougeL(reference, threshold?)` | sync | ROUGE-L F1 (default `0.7`) | `expect(r).toHaveRougeL(gold, 0.7)` |
+| `toHaveLevenshteinAtMost(reference, max)` | sync | Edit distance | `expect(r).toHaveLevenshteinAtMost(gold, 4)` |
+| `toBeFactual(reference)` | async | Factuality label vs reference | `await expect(r).toBeFactual(gold)` |
+| `toPassClosedQA({ input, expected })` | async | Closed QA grade | `await expect(r).toPassClosedQA({ input, expected })` |
 | `toBeValidJson()` | sync | `JSON.parse` succeeds | `expect(r).toBeValidJson()` |
 | `toMatchSchema(schema)` | sync | Zod schema or JSON Schema | `expect(r).toMatchSchema(z.object({…}))` |
 | `toHaveFields(...fields)` | sync | JSON object has keys | `expect(r).toHaveFields("id", "status")` |

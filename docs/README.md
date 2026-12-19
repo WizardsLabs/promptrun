@@ -35,6 +35,7 @@ pnpm docs:preview  # preview production build on :4321
 | G-Eval | `guide/g-eval.md` |
 | Model matrix | `guide/model-matrix.md` |
 | Conversation metrics | `guide/conversation-metrics.md` |
+| Reference graders | `guide/reference-graders.md` |
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |
 | CI | `guide/ci.md` |

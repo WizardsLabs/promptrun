@@ -92,6 +92,9 @@ jobs:
       - name: Model matrix example
         run: pnpm --filter model-matrix test
 
+      - name: Reference graders example
+        run: pnpm --filter reference-graders test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -133,6 +136,7 @@ jobs:
             examples/multimodal-caption/.promptrun/results/
             examples/g-eval/.promptrun/results/
             examples/model-matrix/.promptrun/results/
+            examples/reference-graders/.promptrun/results/
 
           if-no-files-found: ignore
 

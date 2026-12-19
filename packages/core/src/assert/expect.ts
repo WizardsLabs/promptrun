@@ -5,6 +5,8 @@ import type { JudgeConfig } from "../types/config.js";
 import { containsPII } from "../engine/pii.js";
 import { emptyMetrics } from "../engine/metrics.js";
 import { judge, gEval, type GEvalOptions, type JudgeFields } from "../judge/index.js";
+import { gradeClosedQA, gradeFactuality } from "../judge/reference.js";
+import { levenshtein, rougeL } from "./reference.js";
 import { similarity, EmbeddingError } from "../judge/embeddings.js";
 import { failClosed, resolveProvider } from "../judge/complete.js";
 import { getAssertion } from "../plugins/index.js";
@@ -163,6 +165,16 @@ export interface ExpectAPI {
   toContain(substring: string): AssertionResult;
   toMatch(pattern: RegExp | string): AssertionResult;
   toEqual(expected: unknown): AssertionResult;
+  toEqualIgnoringCase(expected: string): AssertionResult;
+  toStartWith(prefix: string): AssertionResult;
+  /** OpenAI factuality labels A-E against a reference answer. */
+  toBeFactual(reference: string): Promise<AssertionResult>;
+  toPassClosedQA(options: {
+    input: string;
+    expected: string;
+  }): Promise<AssertionResult>;
+  toHaveRougeL(reference: string, threshold?: number): AssertionResult;
+  toHaveLevenshteinAtMost(reference: string, maxDistance: number): AssertionResult;
   toBeValidJson(): AssertionResult;
   toMatchSchema(schema: z.ZodTypeAny | Record<string, unknown>): AssertionResult;
   toHaveFields(...fields: string[]): AssertionResult;
@@ -374,6 +386,108 @@ export function expect(value: unknown): ExpectAPI {
               expected: String(re),
               actual: text,
             }),
+      );
+    },
+
+    toEqualIgnoringCase(expected: string) {
+      const ok = text.toLowerCase() === expected.toLowerCase();
+      return commit(
+        ok
+          ? pass("toEqualIgnoringCase", { expected, actual: text })
+          : fail("toEqualIgnoringCase", "Values differ ignoring case", {
+              expected,
+              actual: text,
+            }),
+      );
+    },
+
+    toStartWith(prefix: string) {
+      const ok = text.startsWith(prefix);
+      return commit(
+        ok
+          ? pass("toStartWith", { expected: prefix, actual: text })
+          : fail("toStartWith", `Expected to start with "${prefix}"`, {
+              expected: prefix,
+              actual: text,
+            }),
+      );
+    },
+
+    async toBeFactual(reference: string) {
+      const result = await gradeFactuality(text, reference, getJudgeConfig());
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toBeFactual", {
+              score: result.passed ? 1 : 0,
+              message: `${result.label}: ${result.rationale}`,
+              expected: reference,
+              actual: { label: result.label, text },
+            })
+          : fail("toBeFactual", `${result.label}: ${result.rationale}`, {
+              expected: reference,
+              actual: { label: result.label, text },
+            }),
+      );
+    },
+
+    async toPassClosedQA(options: { input: string; expected: string }) {
+      const result = await gradeClosedQA(
+        text,
+        options.input,
+        options.expected,
+        getJudgeConfig(),
+      );
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += result.costUsd;
+      return commitAsync(
+        result.passed
+          ? pass("toPassClosedQA", {
+              score: result.score,
+              message: result.rationale,
+              expected: options,
+              actual: text,
+            })
+          : fail("toPassClosedQA", result.rationale, {
+              score: result.score,
+              expected: options,
+              actual: text,
+            }),
+      );
+    },
+
+    toHaveRougeL(reference: string, threshold = 0.7) {
+      const score = rougeL(text, reference);
+      return commit(
+        score >= threshold
+          ? pass("toHaveRougeL", { score, expected: reference, actual: text })
+          : fail(
+              "toHaveRougeL",
+              `ROUGE-L ${score.toFixed(3)} < ${threshold}`,
+              { score, expected: reference, actual: text },
+            ),
+      );
+    },
+
+    toHaveLevenshteinAtMost(reference: string, maxDistance: number) {
+      const distance = levenshtein(text, reference);
+      return commit(
+        distance <= maxDistance
+          ? pass("toHaveLevenshteinAtMost", {
+              score: distance,
+              expected: { reference, maxDistance },
+              actual: text,
+            })
+          : fail(
+              "toHaveLevenshteinAtMost",
+              `Levenshtein ${distance} > ${maxDistance}`,
+              {
+                score: distance,
+                expected: { reference, maxDistance },
+                actual: text,
+              },
+            ),
       );
     },
 
