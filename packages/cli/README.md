@@ -1,9 +1,9 @@
 # packages/cli
 
-Workspace source for the PromptRun CLI. The published command is the unscoped package:
+Workspace source for the PromptRun CLI. The published command ships in `@wizardslabs/promptrun`:
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 npx promptrun init
 npx promptrun run --tag smoke
 ```
@@ -20,9 +20,9 @@ promptrun open
 
 `promptrun` depends on `zod`, `commander`, and `tsx`. It does not depend on Next.js or provider SDKs. See [Lean install](../../docs/guide/getting-started.md#lean-install--optional-packages).
 
-`@promptrun/runner-ui` is **optional** and is not part of `npm install promptrun`. Without it, `promptrun run` still works; `promptrun open` starts the engine and attaches the UI when `packages/runner-ui` is available in this repository.
+`@promptrun/runner-ui` is **optional** and is not part of `npm install @wizardslabs/promptrun`. Without it, `promptrun run` still works; `promptrun open` starts the engine and attaches the UI when `packages/runner-ui` is available in this repository.
 
-`promptrun init` copies packaged templates (`promptrun.config.ts` + smoke / rag / agent skeletons) that import from `"promptrun"`. Filter with `--tag smoke|rag|agent`.
+`promptrun init` copies packaged templates (`promptrun.config.ts` + smoke / rag / agent skeletons) that import from `"@wizardslabs/promptrun"`. Filter with `--tag smoke|rag|agent`.
 
 `promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). See the [dataset generator guide](../../docs/guide/dataset-generator.md).
 

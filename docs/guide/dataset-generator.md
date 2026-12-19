@@ -53,7 +53,7 @@ import {
   parseDatasetJsonl,
   generateLlmSuiteSource,
   generateTestsCommand,
-} from "promptrun/cli";
+} from "@wizardslabs/promptrun/cli";
 
 const rows = parseDatasetJsonl(rawJsonl);
 const source = generateLlmSuiteSource(rows, {

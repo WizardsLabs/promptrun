@@ -1,8 +1,8 @@
-# Publish the unscoped `promptrun` package to npm.
+# Publish `@wizardslabs/promptrun` to npm.
 #
 # Requires a repository secret NPM_TOKEN: an npm granular access token
-# (automation) that can publish new packages for the account that should
-# own the name `promptrun`. Classic tokens that bypass 2FA are rejected.
+# (automation) that can publish under the `@wizardslabs` scope.
+# Classic tokens that bypass 2FA are rejected.
 #
 #   gh secret set NPM_TOKEN --repo WizardsLabs/promptrun
 #   gh workflow run publish.yml --repo WizardsLabs/promptrun
@@ -11,7 +11,7 @@
 #
 #   pnpm build
 #   npm login
-#   pnpm --filter promptrun publish --access public --no-git-checks
+#   pnpm --filter @wizardslabs/promptrun publish --access public --no-git-checks
 #
 name: Publish npm
 
@@ -48,4 +48,4 @@ jobs:
       - name: Publish promptrun
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm --filter promptrun publish --access public --no-git-checks
+        run: pnpm --filter @wizardslabs/promptrun publish --access public --no-git-checks

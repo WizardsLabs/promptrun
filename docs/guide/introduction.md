@@ -42,12 +42,12 @@ Network traffic only happens for targets, judges, and optional `--record` you co
 ### Install
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 ```
 
 | Package | Role | How you get it |
 |---------|------|----------------|
-| `promptrun` | Engine (`suite`, `test`, `expect`, `target`), CLI, reporters | `npm install promptrun` |
+| `@wizardslabs/promptrun` | Engine (`suite`, `test`, `expect`, `target`), CLI, reporters | `npm install @wizardslabs/promptrun` |
 | `packages/runner-ui` | Local visual runner (Next.js) | This repository only — not part of the npm package |
 
 The monorepo keeps the engine, CLI, and reporters in `packages/core`, `packages/cli`, and `packages/reporters`. Those workspace packages are private. npm publishes them as the single `promptrun` package. Import the API from `"promptrun"`.

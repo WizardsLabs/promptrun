@@ -60,7 +60,7 @@ pnpm --filter record-replay test   # replay from committed fixtures
 Typical offline config:
 
 ```ts
-import { defineConfig } from "promptrun";
+import { defineConfig } from "@wizardslabs/promptrun";
 
 export default defineConfig({
   testDir: "tests",

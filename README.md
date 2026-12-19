@@ -57,15 +57,15 @@ Provider SDKs are not required (native `fetch`). See [docs/guide/getting-started
 ## Install
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 npx promptrun init
 npx promptrun run
 ```
 
-`npm install -D promptrun` is the same package as a dev dependency. Import from `promptrun`:
+`npm install -D @wizardslabs/promptrun` is the same package as a dev dependency. Import from `@wizardslabs/promptrun`:
 
 ```ts
-import { suite, test, expect, target } from "promptrun";
+import { suite, test, expect, target } from "@wizardslabs/promptrun";
 ```
 
 ## Work on this repository
@@ -92,7 +92,7 @@ Demo-only UI (no engine): `pnpm --filter @promptrun/runner-ui dev`.
 ## Example
 
 ```ts
-import { suite, test, expect, target } from "promptrun";
+import { suite, test, expect, target } from "@wizardslabs/promptrun";
 
 const support = target.http({
   url: "http://localhost:3000/api/chat",

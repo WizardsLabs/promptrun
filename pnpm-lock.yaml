@@ -71,7 +71,7 @@ importers:
 
   examples/dataset-generator:
     dependencies:
-      promptrun:
+      '@wizardslabs/promptrun':
         specifier: workspace:*
         version: link:../../packages/promptrun
     devDependencies:

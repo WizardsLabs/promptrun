@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Build the publishable `promptrun` package.
+ * Build the publishable `@wizardslabs/promptrun` package.
  *
  * Workspace packages stay `@promptrun/core`, `@promptrun/cli`, and
- * `@promptrun/reporters` (private). npm only has the unscoped name, so the
- * tarball vendors their build output and rewrites those imports to relative
+ * `@promptrun/reporters` (private). npm publishes `@wizardslabs/promptrun`, so
+ * the tarball vendors their build output and rewrites those imports to relative
  * paths. Consumers install one package:
  *
- *   npm install promptrun
+ *   npm install @wizardslabs/promptrun
  *
- * Templates copied into the tarball import `promptrun` (the published name).
+ * Templates copied into the tarball import `@wizardslabs/promptrun`.
  * The workspace CLI keeps `@promptrun/core` in its own templates so monorepo
  * examples and the published package each share one module instance.
  */
@@ -100,8 +100,8 @@ rmSync(templatesDir, { recursive: true, force: true });
 cpSync(join(root, "packages", "cli", "templates"), templatesDir, { recursive: true });
 for (const file of walk(templatesDir, (name) => name.endsWith(".ts"))) {
   const text = readFileSync(file, "utf8")
-    .replaceAll('from "@promptrun/core"', 'from "promptrun"')
-    .replaceAll("from '@promptrun/core'", "from 'promptrun'");
+    .replaceAll('from "@promptrun/core"', 'from "@wizardslabs/promptrun"')
+    .replaceAll("from '@promptrun/core'", "from '@wizardslabs/promptrun'");
   writeFileSync(file, text);
 }
 
@@ -141,9 +141,9 @@ for (const rel of required) {
 }
 
 const smoke = readFileSync(join(templatesDir, "tests", "smoke.llm.ts"), "utf8");
-if (!smoke.includes('from "promptrun"') || smoke.includes("@promptrun/core")) {
-  console.error("assemble-npm-package: published templates must import \"promptrun\"");
+if (!smoke.includes('from "@wizardslabs/promptrun"') || smoke.includes("@promptrun/core")) {
+  console.error("assemble-npm-package: published templates must import \"@wizardslabs/promptrun\"");
   process.exit(1);
 }
 
-console.log("Assembled packages/promptrun for npm (name: promptrun).");
+console.log("Assembled packages/promptrun for npm (name: @wizardslabs/promptrun).");

@@ -10,7 +10,7 @@
     "test:run": "promptrun run"
   },
   "dependencies": {
-    "promptrun": "workspace:*"
+    "@wizardslabs/promptrun": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

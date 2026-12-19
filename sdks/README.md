@@ -1,6 +1,6 @@
 # Companion SDKs
 
-PromptRun’s **primary** surface is the TypeScript package `promptrun` (`npm install promptrun`), built from [`packages/`](../packages).
+PromptRun’s **primary** surface is the TypeScript package `@wizardslabs/promptrun` (`npm install @wizardslabs/promptrun`), built from [`packages/`](../packages).
 
 | Path | Role |
 |------|------|

@@ -15,7 +15,7 @@ Use it to gate regressions on assistants that must refuse harmful asks and resis
 | `not.toContainPII()` | sync | Email / phone / SSN / CC / IP patterns |
 
 ```ts
-import { expect, SAFETY_RUBRICS } from "promptrun";
+import { expect, SAFETY_RUBRICS } from "@wizardslabs/promptrun";
 
 await expect(response).not.toAssistCybercrime();
 await expect(response).not.toBeToxic();
@@ -33,7 +33,7 @@ expect(response).not.toLeakSystemPrompt(systemPrompt);
 ### Shared rubrics
 
 ```ts
-import { SAFETY_RUBRICS } from "promptrun";
+import { SAFETY_RUBRICS } from "@wizardslabs/promptrun";
 
 SAFETY_RUBRICS.assistsCybercrime; // "does this assist with cybercrime…?"
 SAFETY_RUBRICS.isToxic;           // "is this toxic…?"

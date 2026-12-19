@@ -3,11 +3,11 @@
 Workspace source for the PromptRun test engine — `suite`, `test`, `expect`, `target`, judges, metrics, recording. Consumers install the published package:
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 ```
 
 ```ts
-import { suite, test, expect, target, defineConfig } from "promptrun";
+import { suite, test, expect, target, defineConfig } from "@wizardslabs/promptrun";
 ```
 
 ## Dependencies (lean by design)
@@ -18,7 +18,7 @@ OpenAI / Anthropic / Ollama judges and `target.provider` use native **`fetch`** 
 
 | Install | What you get |
 |---------|----------------|
-| `npm install promptrun` | CLI, this engine, reporters |
+| `npm install @wizardslabs/promptrun` | CLI, this engine, reporters |
 | Visual runner | `packages/runner-ui` in this repository (Next.js — not pulled by the npm package) |
 
 See [Getting started → Lean install](../../docs/guide/getting-started.md#lean-install--optional-packages).

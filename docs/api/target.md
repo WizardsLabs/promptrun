@@ -3,7 +3,7 @@
 Guides: [Targets](/guide/targets)
 
 ```ts
-import { target, mockTools } from "promptrun";
+import { target, mockTools } from "@wizardslabs/promptrun";
 // also: createHttpTarget, createFnTarget, createProviderTarget, createAgentTarget,
 //       applyToolResults
 ```

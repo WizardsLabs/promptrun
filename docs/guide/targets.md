@@ -132,7 +132,7 @@ Pass `images` on `ask` for vision models; content is sent as OpenAI multimodal p
 First-class deterministic tools for agent and HTTP targets. Prefer this over ad-hoc `target.fn` stubs when you need real tool execution (results on `toolCalls[].result` and, for agents, tool turns in history).
 
 ```ts
-import { mockTools, target } from "promptrun";
+import { mockTools, target } from "@wizardslabs/promptrun";
 
 const tools = mockTools({
   // Bare form: name → (args) => fixed

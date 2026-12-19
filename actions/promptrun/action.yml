@@ -24,7 +24,7 @@ inputs:
     default: ""
   version:
     description: >
-      When set, install `promptrun@<version>` with the chosen package manager
+      When set, install `@wizardslabs/promptrun@<version>` with the chosen package manager
       before running. Leave empty when PromptRun is already a dependency of the project.
     required: false
     default: ""
@@ -67,7 +67,7 @@ runs:
         PROMPTRUN_PM: ${{ inputs.package-manager }}
       run: |
         set -euo pipefail
-        pkgs=("promptrun@${PROMPTRUN_VERSION}")
+        pkgs=("@wizardslabs/promptrun@${PROMPTRUN_VERSION}")
         case "${PROMPTRUN_PM}" in
           npm)  npm install --no-fund --no-audit -D "${pkgs[@]}" ;;
           pnpm) pnpm add -D "${pkgs[@]}" ;;

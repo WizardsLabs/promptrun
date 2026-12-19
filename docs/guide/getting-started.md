@@ -12,24 +12,24 @@ This guide gets you from install to a green first run.
 ## Install
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 ```
 
-In an application repository, record it as a dev dependency with `npm install -D promptrun`. pnpm, yarn, and bun use the same package name (`pnpm add -D promptrun`).
+In an application repository, record it as a dev dependency with `npm install -D @wizardslabs/promptrun`. pnpm, yarn, and bun use the same package name (`pnpm add -D @wizardslabs/promptrun`).
 
-That one package provides the `promptrun` CLI, the test API (`suite`, `test`, `expect`, `target`, `defineConfig`), and reporters. Import them from `promptrun`:
+That one package provides the `promptrun` CLI, the test API (`suite`, `test`, `expect`, `target`, `defineConfig`), and reporters. Import them from `@wizardslabs/promptrun`:
 
 ```ts
-import { suite, test, expect, target, defineConfig } from "promptrun";
+import { suite, test, expect, target, defineConfig } from "@wizardslabs/promptrun";
 ```
 
 ## Lean install & optional packages
 
-PromptRun is intentionally **slim**. `npm install promptrun` pulls `zod`, `commander`, and `tsx`. It does **not** bundle OpenAI/Anthropic SDKs, LangChain, Playwright, Chromium, or the Next.js visual runner. Judges and `target.provider` talk HTTP via native `fetch`.
+PromptRun is intentionally **slim**. `npm install @wizardslabs/promptrun` pulls `zod`, `commander`, and `tsx`. It does **not** bundle OpenAI/Anthropic SDKs, LangChain, Playwright, Chromium, or the Next.js visual runner. Judges and `target.provider` talk HTTP via native `fetch`.
 
 | What you need | Install |
 |---------------|---------|
-| Headless CI / `promptrun run` | `npm install promptrun` |
+| Headless CI / `promptrun run` | `npm install @wizardslabs/promptrun` |
 | Visual runner (`promptrun open` UI) | Not on npm. In this repository, build `packages/runner-ui` (Next.js — **skip in CI**) |
 | Live OpenAI / Anthropic judge | **No extra npm package** — set `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (or `judge.apiKey`) |
 | Local Ollama judge | **No extra npm package** — run Ollama; set `judge.provider: "ollama"` |
@@ -71,7 +71,7 @@ To upload runs to PromptRun Cloud, copy `.env.example` to `.env` and set `PROMPT
 Edit `tests/smoke.llm.ts` (or create `tests/returns.llm.ts`):
 
 ```ts
-import { suite, test, expect, target } from "promptrun";
+import { suite, test, expect, target } from "@wizardslabs/promptrun";
 
 const support = target.http({
   url: "http://localhost:3000/api/chat",
@@ -98,7 +98,7 @@ suite("Support: returns", { tags: ["smoke"] }, () => {
 Minimal config (also what `init` writes):
 
 ```ts
-import { defineConfig } from "promptrun";
+import { defineConfig } from "@wizardslabs/promptrun";
 
 export default defineConfig({
   testDir: "tests",
@@ -149,14 +149,14 @@ pnpm exec promptrun run
 pnpm exec promptrun open
 ```
 
-That example lives in this repository and uses the workspace CLI. Your own project uses `npx promptrun` after `npm install promptrun`.
+That example lives in this repository and uses the workspace CLI. Your own project uses `npx promptrun` after `npm install @wizardslabs/promptrun`.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
-| `Cannot find package 'promptrun'` | `npm install promptrun`, then `npx promptrun …`. Suites import from `"promptrun"`. |
-| Install feels huge / Next.js appeared | You built `packages/runner-ui` or cloned the monorepo. For CI, `npm install promptrun` is enough — the UI is **optional** and not part of that package. |
+| `Cannot find package '@wizardslabs/promptrun'` | `npm install @wizardslabs/promptrun`, then `npx promptrun …`. Suites import from `"@wizardslabs/promptrun"`. |
+| Install feels huge / Next.js appeared | You built `packages/runner-ui` or cloned the monorepo. For CI, `npm install @wizardslabs/promptrun` is enough — the UI is **optional** and not part of that package. |
 | Prompted to install `openai` / Anthropic SDK | Not required for PromptRun. Use env keys + `judge.provider`, or stay on `mock`. Install SDKs only if *your* app imports them. |
 | Live judge fails with auth / network errors | Check `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`, or switch to `judge: { provider: "mock" }` for offline CI. |
 | `promptrun open` has no UI | Engine still starts on `:4318`. The Next.js UI is in this repository (`packages/runner-ui`), or use `--no-ui` (see [Visual runner](./visual-runner)). |

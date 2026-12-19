@@ -1,4 +1,4 @@
-import { defineConfig } from "promptrun";
+import { defineConfig } from "@wizardslabs/promptrun";
 
 export default defineConfig({
   testDir: "tests",

@@ -3,7 +3,7 @@
  * Replace the dataset stub target with your real RAG / app target.
  * Plain JSONL in → TypeScript suite out (framework-agnostic rows).
  */
-import { suite, test, expect, target } from "promptrun";
+import { suite, test, expect, target } from "@wizardslabs/promptrun";
 
 const ROWS = [
   { question: "Can I get a refund for an unused item?", context: "Refunds are available within thirty days of purchase for unused items when you keep the original receipt.", expect: "refund", id: "refund" },

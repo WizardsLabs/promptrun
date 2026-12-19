@@ -5,13 +5,13 @@
 ## Install
 
 ```bash
-npm install promptrun
+npm install @wizardslabs/promptrun
 ```
 
 In an application repository, install it as a dev dependency:
 
 ```bash
-npm install -D promptrun
+npm install -D @wizardslabs/promptrun
 ```
 
 Node.js 20 or newer. The package includes the CLI, the test API, and reporters (`zod`, `commander`, `tsx`). It does not install provider SDKs or the visual runner UI.
@@ -24,7 +24,7 @@ npx promptrun run
 ```
 
 ```ts
-import { suite, test, expect, target } from "promptrun";
+import { suite, test, expect, target } from "@wizardslabs/promptrun";
 
 const support = target.http({
   url: "http://localhost:3000/api/chat",
@@ -43,9 +43,9 @@ suite("Support: returns", () => {
 Other entry points:
 
 ```ts
-import { defineConfig } from "promptrun";
-import { RunResultSchema } from "promptrun/schema";
-import { writeReports } from "promptrun/reporters";
+import { defineConfig } from "@wizardslabs/promptrun";
+import { RunResultSchema } from "@wizardslabs/promptrun/schema";
+import { writeReports } from "@wizardslabs/promptrun/reporters";
 ```
 
 ## Commands
