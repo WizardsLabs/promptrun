@@ -26,8 +26,9 @@
 ## Docs
 
 Product docs live in [`docs/`](./docs). Public `/docs` is generated from this
-repository's `main` branch. A docs change here is enough to update those pages;
-the site does not keep a second hand-edited copy.
+repository's `main` branch. A docs change here is enough to update those pages
+once the site publish workflow can upload them. The site does not keep a second
+hand-edited copy. See [`docs/README.md`](./docs/README.md).
 
 Preview the same sources locally with VitePress:
 
