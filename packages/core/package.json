@@ -15,7 +15,25 @@
     "./schema": {
       "types": "./dist/types/run-result.d.ts",
       "import": "./dist/types/run-result.js"
+    },
+    "./vitest": {
+      "types": "./dist/adapters/vitest.d.ts",
+      "import": "./dist/adapters/vitest.js"
+    },
+    "./vitest/setup": {
+      "types": "./dist/adapters/vitest-setup.d.ts",
+      "import": "./dist/adapters/vitest-setup.js"
+    },
+    "./jest": {
+      "types": "./dist/adapters/jest.d.ts",
+      "import": "./dist/adapters/jest.js"
     }
+  },
+  "peerDependencies": {
+    "vitest": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": { "optional": true }
   },
   "files": [
     "dist",

@@ -107,6 +107,9 @@ jobs:
       - name: Concurrency and cache example
         run: pnpm --filter concurrency-cache test
 
+      - name: Vitest adapter example
+        run: pnpm --filter vitest-adapter test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -154,6 +157,7 @@ jobs:
             examples/dag-rubric/.promptrun/results/
             examples/providers-mcp/.promptrun/results/
             examples/concurrency-cache/.promptrun/results/
+            examples/vitest/.promptrun/results/
 
           if-no-files-found: ignore
 
