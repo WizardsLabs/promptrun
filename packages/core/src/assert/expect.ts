@@ -16,6 +16,12 @@ import {
   type TrajectoryMode,
   type TrajectoryStep,
 } from "./trajectory.js";
+import {
+  dagStart,
+  nextDagNode,
+  type DagOptions,
+  type DagStep,
+} from "./dag.js";
 import { similarity, EmbeddingError } from "../judge/embeddings.js";
 import { failClosed, resolveProvider } from "../judge/complete.js";
 import { getAssertion } from "../plugins/index.js";
@@ -215,6 +221,8 @@ export interface ExpectAPI {
    * Conversational form: `expect(convo).toGEval(...)` scores the transcript.
    */
   toGEval(options: GEvalOptions): Promise<AssertionResult>;
+  /** Walk a DAG rubric. Each node `ask` is one judge call; terminal nodes own the score. */
+  toFollowDag(options: DagOptions): Promise<AssertionResult>;
   /**
    * Lightweight plan/goal success: judge whether the conversation transcript
    * achieves `goal` (not full TruLens plan metrics). Uses `response.turns`
@@ -779,6 +787,71 @@ export function expect(value: unknown): ExpectAPI {
           `COMPLETE:\n${objective}`,
         ].join("\n"),
         objective,
+      );
+    },
+
+    async toFollowDag(options: DagOptions) {
+      const threshold = options.threshold ?? 0.5;
+      const path: DagStep[] = [];
+      let current = dagStart(options.nodes);
+      let score = 0;
+      let cost = 0;
+      const seen = new Set<string>();
+      for (let hop = 0; hop < options.nodes.length + 1; hop++) {
+        if (seen.has(current.id)) {
+          return commitAsync(
+            fail("toFollowDag", `DAG cycle at node "${current.id}"`, {
+              expected: options.name,
+              actual: path,
+            }),
+          );
+        }
+        seen.add(current.id);
+        const result = await judge(
+          text,
+          [
+            `DAG rubric ${options.name}.`,
+            `DAG_NODE: ${current.id}`,
+            current.ask,
+            "Answer yes only if the response satisfies this question.",
+          ].join("\n"),
+          getJudgeConfig(),
+        );
+        cost += result.costUsd;
+        const answer = result.passed ? "yes" : "no";
+        path.push({
+          id: current.id,
+          ask: current.ask,
+          answer,
+          rationale: result.rationale,
+        });
+        const branch = answer === "yes" ? current.yes : current.no;
+        const next = nextDagNode(options.nodes, branch);
+        if ("score" in next) {
+          score = next.score;
+          break;
+        }
+        current = next;
+      }
+      const ctx = getCurrentContext();
+      if (ctx) ctx.judgeCostUsd += cost;
+      return commitAsync(
+        score >= threshold
+          ? pass("toFollowDag", {
+              score,
+              expected: { name: options.name, threshold },
+              actual: path,
+              message: path.map((step) => `${step.id}:${step.answer}`).join(" → "),
+            })
+          : fail(
+              "toFollowDag",
+              `DAG ${options.name} scored ${score} < ${threshold}`,
+              {
+                score,
+                expected: { name: options.name, threshold },
+                actual: path,
+              },
+            ),
       );
     },
 
