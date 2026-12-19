@@ -77,4 +77,17 @@ suite("RAG FAQ judge metrics (mock offline)", () => {
       "Standard shipping takes three business days after payment clears.",
     );
   });
+
+  test("refund answer stays faithful claim by claim", async () => {
+    const response = await ragFaq.ask("Can I get a refund for an unused item?");
+    await expect(response).toBeFaithful({ mode: "claims", threshold: 0.8 });
+    await expect(response).toBeRobustToNoise({
+      irrelevantContext: "The cafeteria serves soup on Tuesdays.",
+      threshold: 0.5,
+    });
+    await expect(response).toHaveAnswerCorrectness(
+      "Refunds are available within thirty days of purchase for unused items when you keep the original receipt.",
+      { threshold: 0.4 },
+    );
+  });
 });

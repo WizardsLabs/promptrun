@@ -62,7 +62,9 @@ Each method is **one** judge call (not Ragas-style multi-call decomposition). Co
 
 | Method | Default threshold | Notes |
 |--------|-------------------|-------|
-| `toBeFaithful(threshold?, contexts?)` | `0.5` | Answer claims supported by contexts |
+| `toBeFaithful(threshold?, contexts?)` | `0.5` | Answer claims supported by contexts. `{ mode: "claims" }` scores each claim |
+| `toBeRobustToNoise({ irrelevantContext, threshold? })` | `0.7` | Answer stays tied to relevant context when a distractor is present |
+| `toHaveAnswerCorrectness(reference, { threshold? })` | `0.7` | Answer matches a reference |
 | `toHaveContextPrecision(query, threshold?, contexts?)` | `0.5` | Retrieved contexts relevant to `query` |
 | `toHaveContextRecall(reference, threshold?, contexts?)` | `0.5` | Contexts cover `reference` answer facts |
 

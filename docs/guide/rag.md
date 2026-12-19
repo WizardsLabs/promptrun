@@ -111,6 +111,24 @@ Prefer deterministic asserts for PR smoke. Cap live spend with `budget.maxCostUs
 
 Unlike Ragas defaults (claim decomposition + per-statement scoring), PromptRun keeps **one call per metric** so bake-offs stay cheaper and CI stays predictable.
 
+### Claim-level mode
+
+The one-call asserts stay the default. Opt in when you need to see which claim was unsupported:
+
+```ts
+await expect(response).toBeFaithful({ mode: "claims", threshold: 0.8 });
+// assertion.score = supportedClaims / claims
+// assertion.actual lists each claim and whether context supports it
+
+await expect(response).toBeRobustToNoise({
+  irrelevantContext: "The cafeteria serves soup on Tuesdays.",
+  threshold: 0.7,
+});
+await expect(response).toHaveAnswerCorrectness(reference, { threshold: 0.7 });
+```
+
+Claims mode costs **one judge call per claim** on a live provider. The mock judge marks a claim supported when its content tokens appear in the retrieved context, so CI stays offline. `toBeRobustToNoise` checks that the answer stays tied to the relevant contexts when a distractor passage is supplied. `toHaveAnswerCorrectness` compares the answer with a reference (ROUGE-L on mock; judge on a live provider).
+
 ## Runnable example
 
 See [`examples/rag-faq`](https://github.com/WizardsLabs/promptrun/tree/main/examples/rag-faq): keyword stub retriever, deterministic asserts, and **mock-judge** faithfulness / precision / recall suites (no live LLM).

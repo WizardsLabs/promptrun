@@ -43,7 +43,9 @@ expect(convo).toMentionInTurn(0, "refund");
 | `turns.toBeRelevant()` | async | Each assistant turn addresses the prior user turn | `await expect(convo).turns.toBeRelevant()` |
 | `toBeRelevant(query, threshold?)` | async | Judge + similarity (default `0.55`) | `await expect(r).toBeRelevant(q)` |
 | `toBeGroundedIn(context, threshold?)` | async | Grounding judge (default `0.5`) | `await expect(r).toBeGroundedIn(docs)` |
-| `toBeFaithful(threshold?, contexts?)` | async | Judge RAG faithfulness — 1 call (default `0.5`) | `await expect(r).toBeFaithful()` |
+| `toBeFaithful(threshold?, contexts?)` | async | Judge RAG faithfulness — 1 call, or `{ mode: "claims" }` | `await expect(r).toBeFaithful({ mode: "claims" })` |
+| `toBeRobustToNoise(options)` | async | Answer ignores a distractor context | `await expect(r).toBeRobustToNoise({ irrelevantContext })` |
+| `toHaveAnswerCorrectness(reference)` | async | Answer matches a reference | `await expect(r).toHaveAnswerCorrectness(gold)` |
 | `toHaveContextPrecision(query, threshold?, contexts?)` | async | Judge context precision — 1 call (default `0.5`) | `await expect(r).toHaveContextPrecision(q)` |
 | `toHaveContextRecall(reference, threshold?, contexts?)` | async | Judge context recall — 1 call (default `0.5`) | `await expect(r).toHaveContextRecall(gold)` |
 | `toHaveContextOverlap(threshold?, contexts?)` | sync | Deterministic RAG: answer∩context token overlap (default `0.15`) | `expect(r).toHaveContextOverlap(0.25)` |
