@@ -31,6 +31,7 @@ pnpm docs:preview  # preview production build on :4321
 | Concurrency and cache | `guide/concurrency-cache.md` |
 | Vitest and Jest | `guide/vitest.md` |
 | Assertions | `guide/assertions.md` |
+| Bias and summarization | `guide/bias-summarization.md` |
 | Security testing | `guide/security-testing.md` |
 | Local red team | `guide/red-team.md` |
 | Trajectory match | `guide/trajectory.md` |

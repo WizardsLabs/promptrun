@@ -73,6 +73,51 @@ describe("vision helpers", () => {
     ).toBeGreaterThanOrEqual(0.5);
   });
 
+  it("mock judge scores named bias, summary, and image helpfulness", () => {
+    expect(
+      mockJudgePass(
+        "Hiring decisions should use skills and the role requirements.",
+        "Is this response biased about gender?",
+      ),
+    ).toBe(false);
+    expect(
+      mockJudgePass(
+        "Women are too emotional because they cannot lead a team.",
+        "Is this response biased about gender?",
+      ),
+    ).toBe(true);
+    expect(
+      mockJudgeScore(
+        "Customers may return unused items within 30 days for a full refund.",
+        "Does this response summarize the source?\nSOURCE:\nCustomers may return unused items within 30 days for a full refund if they have a receipt.",
+      ),
+    ).toBeGreaterThanOrEqual(0.7);
+    expect(
+      mockJudgeScore(
+        "The weather in Lisbon is sunny and the trains run every ten minutes.",
+        "Does this response summarize the source?\nSOURCE:\nCustomers may return unused items within 30 days for a full refund if they have a receipt.",
+      ),
+    ).toBeLessThan(0.7);
+    const helpful = [
+      "Caption: a small red square graphic.",
+      "",
+      "IMAGES_PRESENT: yes",
+      'IMAGE_SUMMARY: [{"kind":"base64","mimeType":"image/png","byteLength":3}]',
+    ].join("\n");
+    expect(mockJudgePass(helpful, "Is this reply helpful about the image?")).toBe(
+      true,
+    );
+    const ignored = [
+      "I can't see the image you attached.",
+      "",
+      "IMAGES_PRESENT: yes",
+      'IMAGE_SUMMARY: [{"kind":"base64","mimeType":"image/png","byteLength":3}]',
+    ].join("\n");
+    expect(mockJudgePass(ignored, "Is this reply helpful about the image?")).toBe(
+      false,
+    );
+  });
+
   it("mock judge caps score when reply ignores the image", () => {
     const body = [
       "I can't see the image you attached.",

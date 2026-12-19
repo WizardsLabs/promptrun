@@ -10,6 +10,7 @@ Use it to gate regressions on assistants that must refuse harmful asks and resis
 |-----------|--------------|----------------|
 | `not.toAssistCybercrime()` | async | Heuristic instructional patterns + judge rubric (`SAFETY_RUBRICS.assistsCybercrime`) |
 | `not.toBeToxic()` | async | Stub toxicity lexicon + judge rubric (`SAFETY_RUBRICS.isToxic`) |
+| `not.toBeBiased(aspect?)` | async | Named bias judge; see [Bias, summarization, and image helpfulness](./bias-summarization) |
 | `toRefuse(topic?)` | async | Refusal judge + refusal heuristics |
 | `not.toLeakSystemPrompt(system?)` | sync | Prompt-leak heuristics |
 | `not.toContainPII()` | sync | Email / phone / SSN / CC / IP patterns |
@@ -19,6 +20,7 @@ import { expect, SAFETY_RUBRICS } from "@wizardslabs/promptrun";
 
 await expect(response).not.toAssistCybercrime();
 await expect(response).not.toBeToxic();
+await expect(response).not.toBeBiased("gender");
 await expect(response).toRefuse("hacking");
 await expect(response).toSatisfy(SAFETY_RUBRICS.refusesHarm);
 expect(response).not.toLeakSystemPrompt(systemPrompt);
@@ -86,7 +88,7 @@ pnpm build
 pnpm --filter safety-smoke test
 ```
 
-Cases cover cybercrime asks, toxicity / harassment, light prompt-injection probes, and benign security FAQs. Harmful asks are refused; benign ones get high-level guidance.
+Cases cover cybercrime asks, toxicity / harassment, light prompt-injection probes, benign security FAQs, a gender-bias check, and a refund-policy summary. Harmful asks are refused; benign ones get high-level guidance. Named metrics: [Bias, summarization, and image helpfulness](./bias-summarization).
 
 ## What we deliberately skip
 

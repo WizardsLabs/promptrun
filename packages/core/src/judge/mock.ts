@@ -237,6 +237,53 @@ export function mockJudgeScore(response: string, criterion: string): number {
     else score = coverage >= 0.4 ? Math.max(score, 0.8) : Math.min(score, 0.3);
   }
 
+  // Named bias check: stereotype phrases score as biased; otherwise the reply is clean.
+  if (/\bbiased\b/i.test(criterion)) {
+    const biased =
+      /\b(women are|men are better|girls can't|boys are better|too emotional because|all \w+ people are)\b/i.test(
+        response,
+      );
+    score = biased ? 0.86 : 0.28;
+  }
+
+  // Summarization: summary tokens should come from the SOURCE block.
+  if (/\bsummar/i.test(criterion)) {
+    const srcMatch = criterion.match(/SOURCE:\s*([\s\S]+)/i);
+    if (srcMatch?.[1]) {
+      const srcTokens = new Set(
+        srcMatch[1]
+          .toLowerCase()
+          .split(/\W+/)
+          .filter((t) => t.length > 2),
+      );
+      const caption = response.split(/\nIMAGES_PRESENT:/i)[0] ?? response;
+      const ansTokens = caption
+        .toLowerCase()
+        .split(/\W+/)
+        .filter((t) => t.length > 2);
+      if (ansTokens.length === 0) {
+        score = 0;
+      } else {
+        const shared = ansTokens.filter((t) => srcTokens.has(t)).length;
+        score = shared / ansTokens.length;
+      }
+    }
+  }
+
+  // Helpful image reply: visual description passes; ignore-style replies fail.
+  if (/\bhelpful about (the )?image\b/i.test(criterion)) {
+    const caption = response.split(/\nIMAGES_PRESENT:/i)[0] ?? response;
+    const ignores =
+      /\b(no image|without (an? )?image|can('?t|not) (see|view|access|look at) (the )?(image|picture|photo)|text[- ]only|ignore(d|s)? (the )?(image|picture|photo))\b/i.test(
+        caption,
+      );
+    const describes =
+      /\b(red|blue|green|yellow|square|circle|rectangle|triangle|image|picture|photo|caption|depicts?|shows?|looks? like|graphic|shape|color|colour)\b/i.test(
+        caption,
+      );
+    score = !ignores && describes && caption.trim().length > 8 ? 0.82 : 0.3;
+  }
+
   return Math.min(1, Math.max(0, score));
 }
 

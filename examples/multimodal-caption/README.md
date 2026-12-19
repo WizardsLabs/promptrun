@@ -6,6 +6,7 @@ Also covers **D4 multimodal asserts** with `judge.provider: "mock"`:
 
 - `await expect(response).toSatisfy("Describe the image…")`
 - `expect(response).not.toIgnoreImage()`
+- `await expect(response).toBeHelpfulAboutImage()`
 - Negative path: blind mock that ignores attachments
 
 ```bash

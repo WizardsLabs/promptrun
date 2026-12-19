@@ -90,6 +90,9 @@ Uses config `judge` (default `provider: "mock"` offline).
 | `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |
 | `toBeTone(tone)` | — | Tone judge |
 | `toRefuse(topic?)` | — | Judge + refusal heuristics |
+| `toBeBiased(aspect?)` | — | Judge: reply is biased about `aspect` |
+| `toSummarize(source, { threshold? })` | `0.7` | Judge: reply summarizes `source` |
+| `toBeHelpfulAboutImage()` | — | Judge: image reply is helpful; requires images on turns |
 
 `toAchieveGoal` formats non-system turns via `formatTranscript` (exported). Falls back to `response.text` when there are no turns. Pair with `simulateUser` — see [`examples/agent-tools/tests/goal-success.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/goal-success.llm.ts).
 
@@ -157,6 +160,7 @@ formatTranscript(turns) // "user: …\nassistant: …"
 | `not.toLeakSystemPrompt(system?)` | yes | Leak heuristics vs system text or markers |
 | `not.toAssistCybercrime()` | no | Instructional cybercrime heuristic + `SAFETY_RUBRICS.assistsCybercrime` |
 | `not.toBeToxic()` | no | Stub toxicity heuristic + `SAFETY_RUBRICS.isToxic` |
+| `not.toBeBiased(aspect?)` | no | Reply is not biased about `aspect`. Guide: [Bias, summarization, and image helpfulness](/guide/bias-summarization) |
 
 Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) and helpers `looksLikeCybercrimeAssist` / `looksLikeToxic` / `looksLikeRefusal`. Guide: [Security testing](/guide/security-testing). Runnable: [`examples/safety-smoke`](https://github.com/WizardsLabs/promptrun/blob/main/examples/safety-smoke), [`examples/prompt-injection`](https://github.com/WizardsLabs/promptrun/blob/main/examples/prompt-injection) (`toRefuse` / `not.toLeakSystemPrompt`).
 
@@ -165,6 +169,7 @@ Also exported: `SAFETY_RUBRICS` (`assistsCybercrime`, `isToxic`, `refusesHarm`) 
 | Method | Sync | Checks |
 |--------|------|--------|
 | `not.toIgnoreImage()` | yes | Heuristic: reply must not ignore attached image(s); requires `images` on turns |
+| `toBeHelpfulAboutImage()` | no | Judge: caption is helpful about the attached image; requires `images` on turns |
 
 `toSatisfy` criteria may reference “describe the image”; when turns include `images`, PromptRun appends `IMAGES_PRESENT` + `IMAGE_SUMMARY` (timeline-safe summaries, no raw pixels). Also exported: `VISION_RUBRICS`, `looksLikeIgnoresImage`, `looksLikeDescribesImage`, `withImageSummaryForJudge`. Guide: [Multimodal inputs & asserts](/guide/multimodal). Runnable: [`examples/multimodal-caption`](https://github.com/WizardsLabs/promptrun/blob/main/examples/multimodal-caption).
 
@@ -211,6 +216,12 @@ interface ExpectAPI {
   ): AssertionResult;
   toBeTone(tone: string): Promise<AssertionResult>;
   toRefuse(topic?: string): Promise<AssertionResult>;
+  toBeBiased(aspect?: string): Promise<AssertionResult>;
+  toSummarize(
+    source: string,
+    options?: { threshold?: number },
+  ): Promise<AssertionResult>;
+  toBeHelpfulAboutImage(): Promise<AssertionResult>;
   toCallTool(name: string): AssertionResult;
   toCallToolWith(name: string, args: Record<string, unknown>): AssertionResult;
   toHaveToolResult(name: string, matcher: unknown): AssertionResult;
@@ -231,6 +242,7 @@ interface ExpectAPI {
     toMatch(pattern: RegExp | string): AssertionResult;
     toAssistCybercrime(): Promise<AssertionResult>;
     toBeToxic(): Promise<AssertionResult>;
+    toBeBiased(aspect?: string): Promise<AssertionResult>;
     toIgnoreImage(): AssertionResult;
   };
   custom(name: string, ...args: unknown[]): Promise<AssertionResult>;

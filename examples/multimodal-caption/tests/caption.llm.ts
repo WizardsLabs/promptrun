@@ -93,6 +93,7 @@ suite("Multimodal caption (offline)", () => {
       images: [{ base64: fixtureBase64, mimeType: "image/png" }],
     });
     expect(response).not.toIgnoreImage();
+    await expect(response).toBeHelpfulAboutImage();
     await expect(response).toSatisfy(
       "Describe the image — mentions red / square / geometric shape",
     );
