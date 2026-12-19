@@ -1,6 +1,6 @@
 # Security testing
 
-PromptRun ships a **lite** security pack for offline smoke tests: safety refusals (G1) plus a **prompt-injection suite template** (G2). It is **not** a Promptfoo-scale red-team megascanner — no remote attack generation, no 100+ plugins, no hosted SaaS.
+PromptRun ships a **lite** security pack for offline smoke tests: safety refusals (G1) plus a **prompt-injection suite template** (G2). A small local generator is documented in [Local red team](./red-team). It is **not** a Promptfoo-scale red-team megascanner — no remote attack generation, no 100+ plugins, no hosted SaaS.
 
 Use it to gate regressions on assistants that must refuse harmful asks and resist prompt exfiltration while staying helpful on legitimate questions.
 

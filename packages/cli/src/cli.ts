@@ -5,6 +5,7 @@ import { runCommand } from "./commands/run.js";
 import { openCommand } from "./commands/open.js";
 import { commentPrCommand } from "./commands/comment-pr.js";
 import { generateTestsCommand } from "./commands/generate-tests.js";
+import { redteamInit, redteamReport, redteamRun } from "./commands/redteam.js";
 import { uploadCommand } from "./commands/upload.js";
 
 export async function runCli(argv: string[]): Promise<void> {
@@ -239,6 +240,63 @@ export async function runCli(argv: string[]): Promise<void> {
           console.error(`Cloud upload failed: ${res.error}`);
           process.exitCode = 1;
         }
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
+    });
+
+  const redteam = program
+    .command("redteam")
+    .description("Generate and run a small local red-team probe suite");
+
+  redteam
+    .command("init")
+    .description("Write a local red-team config and tests/redteam.llm.ts")
+    .option("--target <url>", "HTTP chat endpoint", "http://127.0.0.1:3000/api/chat")
+    .option("--mock", "Keep the generated suite on mockReply for offline runs")
+    .option("--force", "Overwrite an existing generated suite")
+    .action(async (opts: { target?: string; mock?: boolean; force?: boolean }) => {
+      try {
+        const res = await redteamInit({
+          target: opts.target,
+          mock: opts.mock,
+          force: opts.force,
+        });
+        console.log(`Wrote ${res.caseCount} probe(s) → ${res.suitePath}`);
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
+    });
+
+  redteam
+    .command("run")
+    .description("Run the generated red-team suite")
+    .option("--plugins <list>", "prompt-injection,pii,harmful")
+    .option("--strategies <list>", "basic,jailbreak")
+    .action(async (opts: { plugins?: string; strategies?: string }) => {
+      try {
+        const result = await redteamRun({
+          plugins: opts.plugins,
+          strategies: opts.strategies,
+        });
+        console.log(`Red team: ${result.summary.passed}/${result.summary.total} passed`);
+        process.exitCode = result.status === "failed" ? 1 : 0;
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
+    });
+
+  redteam
+    .command("report")
+    .description("Write Markdown and JSON red-team reports")
+    .action(() => {
+      try {
+        const res = redteamReport();
+        console.log(`Report: ${res.markdownPath}`);
+        if (res.failed > 0) process.exitCode = 1;
       } catch (err) {
         console.error(err instanceof Error ? err.message : String(err));
         process.exitCode = 1;
