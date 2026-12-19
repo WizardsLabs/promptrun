@@ -27,6 +27,7 @@ pnpm docs:preview  # preview production build on :4321
 | Getting started | `guide/getting-started.md` |
 | Writing tests | `guide/writing-tests.md` |
 | Targets | `guide/targets.md` |
+| Providers, MCP, webhook | `guide/providers-mcp.md` |
 | Assertions | `guide/assertions.md` |
 | Security testing | `guide/security-testing.md` |
 | Local red team | `guide/red-team.md` |

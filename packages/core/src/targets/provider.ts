@@ -11,6 +11,15 @@ import { recordAsk } from "../engine/context.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
 import { consumeTextStream, synthesizeStreamChunks } from "./stream.js";
 import { askImageToUrl, userTurn, withAskImages } from "./multimodal.js";
+import {
+  completeNativeChat,
+  defaultProviderBaseUrl,
+  defaultProviderModel,
+  resolveProviderApiKey,
+  type ProviderApi,
+} from "./provider-apis.js";
+
+export type { ProviderApi } from "./provider-apis.js";
 
 export type ProviderMockReply =
   | string
@@ -18,6 +27,8 @@ export type ProviderMockReply =
 
 export interface ProviderTargetOptions {
   name?: string;
+  /** Chat API shape. Default `openai`. `groq` and `azure` reuse chat completions. */
+  api?: ProviderApi;
   model?: string;
   apiKey?: string;
   baseUrl?: string;
@@ -110,8 +121,9 @@ export function toOpenAiMessages(
 
 export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHandle {
   const name = opts.name ?? "provider";
-  const model = opts.model ?? "gpt-4o-mini";
-  const baseUrl = opts.baseUrl ?? "https://api.openai.com/v1";
+  const api: ProviderApi = opts.api ?? "openai";
+  const model = opts.model ?? defaultProviderModel(api);
+  const baseUrl = opts.baseUrl ?? defaultProviderBaseUrl(api) ?? "";
 
   function mockResponse(
     messages: ConversationTurn[],
@@ -200,11 +212,65 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
       };
     }
 
-    const apiKey = opts.apiKey ?? process.env.OPENAI_API_KEY;
+    const apiKey = resolveProviderApiKey(api, opts.apiKey);
     const started = Date.now();
 
-    if (!apiKey) {
+    if (!apiKey || (api === "azure" && !baseUrl)) {
       return mockResponse(messages, started, recorder, key, options);
+    }
+
+    if (api === "anthropic" || api === "google") {
+      try {
+        const native = await completeNativeChat({
+          api,
+          model,
+          apiKey,
+          baseUrl,
+          messages,
+          temperature: options?.temperature,
+          maxTokens: options?.maxTokens,
+          tools: options?.tools,
+        });
+        const latencyMs = Date.now() - started;
+        const streamed = opts.stream
+          ? synthesizeStreamChunks(native.text, started)
+          : undefined;
+        const payload = {
+          text: native.text,
+          toolCalls: native.toolCalls,
+          usage: {
+            prompt_tokens: native.promptTokens,
+            completion_tokens: native.completionTokens,
+          },
+        };
+        recorder?.put(key, messages, payload);
+        return {
+          text: native.text,
+          raw: native.raw,
+          latencyMs,
+          toolCalls: native.toolCalls,
+          turns: messages.concat([
+            {
+              role: "assistant",
+              content: native.text,
+              toolCalls: native.toolCalls.length ? native.toolCalls : undefined,
+              latencyMs,
+            },
+          ]),
+          metrics: buildMetrics({
+            latencyMs,
+            prompt: messages.map((m) => m.content).join("\n"),
+            completion: native.text,
+            model,
+            promptTokens: native.promptTokens,
+            completionTokens: native.completionTokens,
+          }),
+          ttftMs: streamed?.ttftMs,
+          streamChunks: streamed?.chunks,
+        };
+      } catch {
+        return mockResponse(messages, started, recorder, key, options);
+      }
     }
 
     const body: Record<string, unknown> = {
@@ -226,10 +292,18 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
     }
 
     try {
-      const res = await fetch(`${baseUrl}/chat/completions`, {
+      const chatUrl =
+        api === "azure"
+          ? `${baseUrl.replace(/\/$/, "")}/chat/completions${
+              baseUrl.includes("api-version") ? "" : "?api-version=2024-10-21"
+            }`
+          : `${baseUrl}/chat/completions`;
+      const res = await fetch(chatUrl, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          ...(api === "azure"
+            ? { "api-key": apiKey }
+            : { Authorization: `Bearer ${apiKey}` }),
           "Content-Type": "application/json",
           ...(opts.stream ? { Accept: "text/event-stream" } : {}),
         },

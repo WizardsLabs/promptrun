@@ -25,6 +25,7 @@ import {
 import { similarity, EmbeddingError } from "../judge/embeddings.js";
 import { failClosed, resolveProvider } from "../judge/complete.js";
 import { getAssertion } from "../plugins/index.js";
+import { gradeWebhook, type WebhookGraderOptions } from "./webhook.js";
 import { getCurrentContext, recordAssertion } from "../engine/context.js";
 import {
   looksLikeCybercrimeAssist,
@@ -223,6 +224,14 @@ export interface ExpectAPI {
   toGEval(options: GEvalOptions): Promise<AssertionResult>;
   /** Walk a DAG rubric. Each node `ask` is one judge call; terminal nodes own the score. */
   toFollowDag(options: DagOptions): Promise<AssertionResult>;
+  /**
+   * POST `{ input, actual, expected }` to a customer grader.
+   * Fails closed on HTTP or parse errors.
+   */
+  toPassWebhook(
+    url: string,
+    options?: WebhookGraderOptions,
+  ): Promise<AssertionResult>;
   /**
    * Lightweight plan/goal success: judge whether the conversation transcript
    * achieves `goal` (not full TruLens plan metrics). Uses `response.turns`
@@ -787,6 +796,33 @@ export function expect(value: unknown): ExpectAPI {
           `COMPLETE:\n${objective}`,
         ].join("\n"),
         objective,
+      );
+    },
+
+    async toPassWebhook(url: string, options?: WebhookGraderOptions) {
+      const grade = await gradeWebhook(
+        url,
+        {
+          input: options?.input ?? lastUserInput(response),
+          actual: text,
+          expected: options?.expected,
+          toolCalls: response.toolCalls,
+        },
+        options,
+      );
+      return commitAsync(
+        grade.passed
+          ? pass("toPassWebhook", {
+              score: grade.score,
+              message: grade.rationale,
+              expected: url,
+              actual: text,
+            })
+          : fail("toPassWebhook", grade.rationale || "webhook did not pass", {
+              score: grade.score,
+              expected: url,
+              actual: text,
+            }),
       );
     },
 

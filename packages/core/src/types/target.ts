@@ -80,5 +80,5 @@ export interface TargetHandle {
   ask(prompt: string, options?: AskOptions): Promise<TargetResponse>;
   startConversation(options?: AskOptions): ConversationHandle;
   readonly name: string;
-  readonly kind: "http" | "fn" | "provider" | "agent";
+  readonly kind: "http" | "fn" | "provider" | "agent" | "mcp";
 }

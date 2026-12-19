@@ -101,6 +101,9 @@ jobs:
       - name: DAG rubric example
         run: pnpm --filter dag-rubric test
 
+      - name: Providers MCP webhook example
+        run: pnpm --filter providers-mcp test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -146,6 +149,7 @@ jobs:
             examples/redteam/.promptrun/redteam/
             examples/redteam/.promptrun/results/
             examples/dag-rubric/.promptrun/results/
+            examples/providers-mcp/.promptrun/results/
 
           if-no-files-found: ignore
 

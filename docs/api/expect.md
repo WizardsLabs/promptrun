@@ -80,6 +80,7 @@ Uses config `judge` (default `provider: "mock"` offline).
 | `toSatisfy(criterion, { input?, expected? })` | — | Judge pass/fail + score; sees input and expected when set (otherwise last user turn). Full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images |
 | `toGEval({ name, criteria, evaluationSteps?, input?, expected?, threshold? })` | `0.5` | G-Eval protocol (steps then score). See [G-Eval](/guide/g-eval) |
 | `toFollowDag({ name, nodes, threshold? })` | `0.5` | DAG rubric. Each node ask is one judge call. See [DAG rubrics](/guide/dag) |
+| `toPassWebhook(url, { input?, expected?, threshold? })` | `0.5` | POST to a customer grader. Fails closed on HTTP errors. See [Providers, MCP, and webhook grader](/guide/providers-mcp) |
 | `toAchieveGoal(goal)` | — | Judge whether the **transcript** (`turns`) achieves `goal` (lightweight plan/goal success; 1 call) |
 | `toRetainKnowledge(facts)` | — | Named multi-turn: later turns keep `facts`. See [Conversation metrics](/guide/conversation-metrics) |
 | `toAdhereToRole(role)` | — | Named multi-turn: assistant stays in `role` |
