@@ -2,7 +2,7 @@
 
 PromptRun’s **primary** surface is the TypeScript package `@wizardslabs/promptrun` (`npm install @wizardslabs/promptrun`): CLI, engine, reporters, and the visual runner in this repository. The Python package under [`sdks/python`](https://github.com/WizardsLabs/promptrun/tree/main/sdks/python) is a **companion** — a thin RunResult emitter for scripted cases and CI, not full parity with the TypeScript engine.
 
-It emits **RunResult-compatible JSON** so the same reporters and cloud ingest path can consume TypeScript and Python suites. Parity subset today: HTTP targeting, tool asserts, and cost/latency checks.
+It emits **RunResult-compatible JSON** so the same reporters and cloud ingest path can consume TypeScript and Python suites. The companion covers the checks Python teams run: HTTP targeting, `expect`, faithfulness, tool calls, G-Eval, cost/latency, and pytest discovery of `@case`. It is not a second framework. Agent targets, the visual runner, and matrix runs stay on TypeScript.
 
 Telemetry is **off**: the SDK does not phone home, and CI examples run fully offline with `mock_reply` / the mock judge.
 
@@ -54,6 +54,30 @@ assert_tool(res, "geo_lookup", {"city": "Paris"})
 
 `ask()` returns a `TargetResponse` with `text`, `latency_ms`, `cost_usd`, `tool_calls`, and token estimates.
 
+## `expect` (companion checks)
+
+```python
+from promptrun import case, target_http, expect
+
+bot = target_http(
+    "http://127.0.0.1:8000/chat",
+    mock_reply=lambda p: {
+        "text": "Refunds in 30 days.",
+        "contexts": ["Refunds are available within 30 days with a receipt."],
+    },
+)
+
+@case
+def test_refund():
+    res = bot.ask("Can I return this?")
+    expect(res).to_mention("refund")
+    expect(res).to_be_faithful()
+    expect(res).to_call_tool("lookup_order")
+    expect(res).to_geval(criteria="Answer matches the refund policy", expected="30 days")
+```
+
+`mock_reply` may return a string or a dict with `text`, `contexts`, and `tool_calls`. Offline example: `sdks/python/examples/rag_suite.py`.
+
 ## Assertions
 
 | Helper | Role |
@@ -74,7 +98,7 @@ assert_satisfy(out, "friendly greeting")                 # mock
 assert_satisfy(out, "friendly greeting", judge="openai") # optional real judge
 ```
 
-With `judge="openai"` (or `True`), the SDK calls an OpenAI-compatible chat completions API when `OPENAI_API_KEY` is set. Without a key (or on HTTP errors) it **falls back to the mock judge**, so CI stays green offline. You can also pass a custom `(output, criterion) -> bool`.
+With `judge="openai"` (or `True`), the SDK calls an OpenAI-compatible chat completions API when `OPENAI_API_KEY` is set. A missing key or HTTP error **fails the check**. Pass `fallback_to_mock=True` on `openai_judge` only when you want the old mock fallback. CI stays on the default mock judge. You can also pass a custom `(output, criterion) -> bool`.
 
 ## Discovery
 
@@ -82,7 +106,23 @@ Cases can be:
 
 - Functions decorated with `@case`
 - Functions named `test_*`
-- A module-level `CASES` dict or list  
+- A module-level `CASES` dict or list
+
+### pytest
+
+```bash
+pip install -e ".[dev]"
+pytest examples/rag_suite.py
+```
+
+pytest collects `test_*` functions. The `promptrun` pytest plugin also collects `@case` functions whose names do not start with `test_`.
+
+Upload the same RunResult the CLI writes:
+
+```bash
+python -m promptrun run examples/rag_suite.py -o results.json
+promptrun upload results.json
+```
 
 Optional `RUN_META` attaches run metadata.
 
@@ -91,6 +131,7 @@ Optional `RUN_META` attaches run metadata.
 ```bash
 python -m promptrun run examples/sample_suite.py -o results.json
 python -m promptrun run examples/http_target_suite.py -o results-http.json
+python -m promptrun run examples/rag_suite.py -o results-rag.json
 python -m promptrun run examples/sample_suite.py -o results.json --upload-mode results-only
 ```
 
@@ -107,9 +148,10 @@ See [Cloud upload](./cloud-upload) and the offline mock in `examples/cloud-uploa
 | Module | Focus |
 |--------|--------|
 | `sdks/python/examples/sample_suite.py` | contains / satisfy / latency / cost |
-| `sdks/python/examples/http_target_suite.py` | `target_http` + `assert_tool` + optional openai judge fallback |
+| `sdks/python/examples/http_target_suite.py` | `target_http` + `assert_tool` |
+| `sdks/python/examples/rag_suite.py` | `expect`, faithfulness, tool call, G-Eval, offline `mock_reply` |
 
-Both run in GitHub Actions with `pip install -e .` and no API keys.
+GitHub Actions installs `pip install -e ".[dev]"`, runs the three modules, and runs pytest. No API keys.
 
 ## Programmatic builder
 

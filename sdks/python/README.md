@@ -2,7 +2,7 @@
 
 **Companion** (not primary): a thin Python SDK for writing prompt tests and emitting **RunResult 1.0.0** JSON compatible with PromptRun Cloud. The **primary** framework is the TypeScript package `@wizardslabs/promptrun` (`npm install @wizardslabs/promptrun`).
 
-Parity subset: `target_http`, `assert_tool` / `assert_not_tool`, `assert_cost` / `assert_latency`, and an **optional** real judge (`judge="openai"`). No telemetry; CI examples stay offline via `mock_reply` + mock judge.
+Companion checks: `target_http`, `expect` (`to_mention`, `to_be_faithful`, `to_call_tool`, `to_geval`), the older `assert_*` helpers, pytest discovery of `@case`, and an optional real judge (`judge="openai"`, fail closed). No telemetry; CI examples stay offline via `mock_reply` + mock judge. Not a second framework.
 
 ## Install
 
@@ -51,6 +51,8 @@ assert_tool(res, "geo_lookup", {"city": "Paris"})
 ```bash
 python -m promptrun run examples/sample_suite.py -o results.json
 python -m promptrun run examples/http_target_suite.py -o results-http.json
+python -m promptrun run examples/rag_suite.py -o results-rag.json
+pytest examples/rag_suite.py
 # or: promptrun run examples/sample_suite.py
 ```
 
