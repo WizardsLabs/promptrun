@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence, Union
 JsonDict = dict[str, Any]
 InputMapper = Callable[[str], Any]
 OutputMapper = Callable[[Any], str]
-MockReply = Callable[[str], str]
+MockReply = Callable[[str], Union[str, Mapping[str, Any]]]
 ToolCallsMapper = Callable[[Any, str], Sequence["ToolCall"]]
 
 
@@ -50,6 +50,7 @@ class TargetResponse:
     total_tokens: int = 0
     judge_cost_usd: float = 0.0
     name: Optional[str] = None
+    contexts: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.total_tokens <= 0:
@@ -141,14 +142,19 @@ class HttpTarget:
         started = time.perf_counter()
         raw: Any
         text: str
+        contexts: list[str] = []
         try:
             raw = self._fetch(body)
             text = self._output(raw)
+            contexts = _contexts_from(raw)
         except Exception:
             if self._mock_reply is None:
                 raise
-            text = self._mock_reply(prompt)
-            raw = {"reply": text, "mock": True}
+            mocked = self._mock_reply(prompt)
+            text, contexts, mock_tools = _normalize_mock(mocked)
+            raw = {"reply": text, "mock": True, "contexts": contexts}
+            if mock_tools:
+                raw["tool_calls"] = [c.to_dict() for c in mock_tools]
         latency_ms = (time.perf_counter() - started) * 1000.0
         prompt_tokens = estimate_tokens(prompt)
         completion_tokens = estimate_tokens(text)
@@ -161,6 +167,8 @@ class HttpTarget:
         tool_calls: list[ToolCall] = []
         if self._parse_tool_calls is not None:
             tool_calls = list(self._parse_tool_calls(raw, text))
+        elif isinstance(raw, Mapping) and raw.get("tool_calls"):
+            tool_calls = normalize_tool_calls(raw.get("tool_calls"))
         return TargetResponse(
             text=text,
             latency_ms=latency_ms,
@@ -174,6 +182,7 @@ class HttpTarget:
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             name=self.name,
+            contexts=contexts,
         )
 
     def _fetch(self, body: Any) -> Any:
@@ -199,6 +208,35 @@ class HttpTarget:
             return json.loads(payload)
         except json.JSONDecodeError:
             return {"text": payload}
+
+
+def _contexts_from(raw: Any) -> list[str]:
+    if not isinstance(raw, Mapping):
+        return []
+    raw_contexts = raw.get("contexts")
+    if isinstance(raw_contexts, list):
+        return [str(item) for item in raw_contexts if str(item).strip()]
+    retrieved = raw.get("retrieved")
+    if isinstance(retrieved, list):
+        out: list[str] = []
+        for item in retrieved:
+            if isinstance(item, Mapping) and item.get("text"):
+                out.append(str(item["text"]))
+            elif isinstance(item, str):
+                out.append(item)
+        return out
+    return []
+
+
+def _normalize_mock(
+    mocked: Union[str, Mapping[str, Any]],
+) -> tuple[str, list[str], list[ToolCall]]:
+    if isinstance(mocked, str):
+        return mocked, [], []
+    text = str(mocked.get("text") or mocked.get("reply") or "")
+    contexts = _contexts_from(mocked)
+    tools = normalize_tool_calls(mocked.get("tool_calls") or mocked.get("toolCalls"))
+    return text, contexts, tools
 
 
 def _default_output(raw: Any) -> str:

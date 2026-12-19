@@ -30,13 +30,12 @@ def openai_judge(
     api_key: Optional[str] = None,
     model: Optional[str] = None,
     base_url: Optional[str] = None,
-    fallback_to_mock: bool = True,
+    fallback_to_mock: bool = False,
 ) -> bool:
     """Optional real judge via OpenAI-compatible chat completions.
 
-    Requires `OPENAI_API_KEY` (or `api_key=`). On missing key / HTTP errors,
-    falls back to `mock_judge` when `fallback_to_mock` is True (default) so
-    local suites never hard-depend on the network.
+    Requires `OPENAI_API_KEY` (or `api_key=`). A missing key or HTTP error
+    fails the check. Pass `fallback_to_mock=True` to restore mock fallback.
     """
     key = api_key or os.environ.get("OPENAI_API_KEY")
     if not key:
@@ -74,10 +73,10 @@ def openai_judge(
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError):
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError) as exc:
         if fallback_to_mock:
             return mock_judge(output, criterion)
-        raise
+        raise RuntimeError(f"openai_judge failed closed: {exc}") from exc
 
     content = ""
     choices = payload.get("choices") if isinstance(payload, dict) else None
@@ -96,14 +95,14 @@ def openai_judge(
         return float(score) >= 0.5
     if fallback_to_mock:
         return mock_judge(output, criterion)
-    return False
+    raise RuntimeError("openai_judge failed closed: judge returned no score")
 
 
 def resolve_judge(judge: JudgeSpec = None) -> JudgeFn:
     """Resolve a judge spec to a callable.
 
     - `None` / `"mock"` / `False` → mock_judge
-    - `"openai"` / `True` → openai_judge (falls back to mock without a key)
+    - `"openai"` / `True` → openai_judge (fails closed without a key or on HTTP error)
     - callable → used as-is
     """
     if judge is None or judge is False or judge == "mock":

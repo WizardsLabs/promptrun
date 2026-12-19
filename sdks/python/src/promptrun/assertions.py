@@ -49,7 +49,7 @@ def assert_satisfy(
     - If `predicate` is a string, a judge scores the criterion:
       - default / `judge="mock"` — deterministic token-overlap mock (CI-safe)
       - `judge="openai"` or `judge=True` — optional real OpenAI-compatible judge
-        (falls back to mock when `OPENAI_API_KEY` is missing)
+        (fails closed when `OPENAI_API_KEY` is missing or the call errors)
       - custom callable `(output, criterion) -> bool`
     """
     value = output.text if isinstance(output, TargetResponse) else output

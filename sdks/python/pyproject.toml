@@ -22,6 +22,9 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
 
+[project.entry-points.pytest11]
+promptrun = "promptrun.pytest_plugin"
+
 [project.scripts]
 promptrun = "promptrun.cli:main"
 
