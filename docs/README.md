@@ -28,6 +28,7 @@ pnpm docs:preview  # preview production build on :4321
 | Writing tests | `guide/writing-tests.md` |
 | Targets | `guide/targets.md` |
 | Providers, MCP, webhook | `guide/providers-mcp.md` |
+| Concurrency and cache | `guide/concurrency-cache.md` |
 | Assertions | `guide/assertions.md` |
 | Security testing | `guide/security-testing.md` |
 | Local red team | `guide/red-team.md` |

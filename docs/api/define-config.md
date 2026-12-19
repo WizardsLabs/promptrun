@@ -22,6 +22,8 @@ Merges your options with framework defaults and returns a complete `PromptRunCon
 ```ts
 export default defineConfig({
   testDir: "tests",
+  // concurrency: 4,
+  // cache: { dir: ".promptrun/cache", judge: true, target: true },
   resultsDir: ".promptrun/results",
   recordDir: ".promptrun/recordings",
   judge: {
@@ -76,6 +78,8 @@ export default defineConfig({
 | Field | Type | Default / role |
 |-------|------|----------------|
 | `testDir` | `string` | `"tests"` — discovery root |
+| `concurrency` | `number` | `1` — tests at once inside a suite |
+| `cache` | `CacheConfig` | Off unless set. See [Concurrency and cache](/guide/concurrency-cache) |
 | `resultsDir` | `string` | `".promptrun/results"` |
 | `recordDir` | `string` | `".promptrun/recordings"` |
 | `judge` | `JudgeConfig` | `provider: "mock"`, `votes: 1` |

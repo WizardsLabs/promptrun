@@ -9,6 +9,7 @@ import type { ConversationTurn, ToolCall } from "../types/run-result.js";
 import { buildMetrics, emptyMetrics, estimateTokens } from "../engine/metrics.js";
 import { recordAsk } from "../engine/context.js";
 import { getActiveRecorder, recordingKey } from "../record/index.js";
+import { readCache, writeCache } from "../engine/cache.js";
 import { consumeTextStream, synthesizeStreamChunks } from "./stream.js";
 import { askImageToUrl, userTurn, withAskImages } from "./multimodal.js";
 import {
@@ -176,6 +177,31 @@ export function createProviderTarget(opts: ProviderTargetOptions = {}): TargetHa
   }
 
   async function chat(
+    messages: ConversationTurn[],
+    options?: AskOptions,
+  ): Promise<TargetResponse> {
+    const cacheParts = {
+      api,
+      model,
+      baseUrl,
+      messages,
+      tools: options?.tools ?? null,
+      stream: Boolean(opts.stream),
+    };
+    const hit = readCache<TargetResponse>("target", cacheParts);
+    if (hit) {
+      return {
+        ...hit,
+        latencyMs: 1,
+        metrics: { ...hit.metrics, latencyMs: 1 },
+      };
+    }
+    const response = await chatLive(messages, options);
+    writeCache("target", cacheParts, response);
+    return response;
+  }
+
+  async function chatLive(
     messages: ConversationTurn[],
     options?: AskOptions,
   ): Promise<TargetResponse> {

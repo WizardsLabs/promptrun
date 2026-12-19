@@ -66,6 +66,11 @@ export {
   type MatrixResult,
   type MatrixCell,
 } from "./engine/matrix.js";
+export {
+  setActiveCache,
+  getActiveCache,
+  type CacheConfig,
+} from "./engine/cache.js";
 export { discoverTests } from "./engine/discover.js";
 export { loadTestFiles } from "./engine/load-tests.js";
 export {
@@ -79,6 +84,7 @@ export { stableTestId, runId } from "./engine/ids.js";
 export {
   getCurrentContext,
   setCurrentContext,
+  runWithTestContext,
   recordAssertion,
   recordStep,
   recordAsk,

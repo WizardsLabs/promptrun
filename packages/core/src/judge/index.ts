@@ -6,6 +6,7 @@ import {
   parseJudgeJson,
   resolveProvider,
 } from "./complete.js";
+import { readCache, writeCache } from "../engine/cache.js";
 
 export { mockJudgePass, mockJudgeScore } from "./mock.js";
 export { embed, similarity, cosineSimilarity, mockEmbed, EmbeddingError } from "./embeddings.js";
@@ -164,6 +165,27 @@ export async function judge(
   response: string,
   criterion: string,
   cfg: JudgeConfig = {},
+  fields?: JudgeFields,
+): Promise<JudgeResult> {
+  const cacheParts = {
+    provider: resolveProvider(cfg) ?? "mock",
+    model: cfg.model ?? "",
+    response,
+    criterion,
+    fields: fields ?? null,
+    votes: cfg.votes ?? 1,
+  };
+  const cached = readCache<JudgeResult>("judge", cacheParts);
+  if (cached) return { ...cached, costUsd: 0 };
+  const result = await judgeUncached(response, criterion, cfg, fields);
+  writeCache("judge", cacheParts, result);
+  return result;
+}
+
+async function judgeUncached(
+  response: string,
+  criterion: string,
+  cfg: JudgeConfig,
   fields?: JudgeFields,
 ): Promise<JudgeResult> {
   const votes = Math.max(1, cfg.votes ?? 1);

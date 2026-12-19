@@ -6,6 +6,7 @@ import {
   parseJudgeJson,
   resolveProvider,
 } from "./complete.js";
+import { readCache, writeCache } from "../engine/cache.js";
 
 export interface GEvalOptions {
   /** Metric name shown on the assertion (e.g. "Correctness"). */
@@ -140,6 +141,25 @@ export async function gEval(
   actual: string,
   options: GEvalOptions,
   cfg: JudgeConfig = {},
+): Promise<GEvalResult> {
+  const cacheParts = {
+    kind: "g-eval",
+    provider: resolveProvider(cfg) ?? "mock",
+    model: cfg.model ?? "",
+    actual,
+    options,
+  };
+  const cached = readCache<GEvalResult>("judge", cacheParts);
+  if (cached) return { ...cached, costUsd: 0 };
+  const result = await gEvalUncached(actual, options, cfg);
+  writeCache("judge", cacheParts, result);
+  return result;
+}
+
+async function gEvalUncached(
+  actual: string,
+  options: GEvalOptions,
+  cfg: JudgeConfig,
 ): Promise<GEvalResult> {
   const threshold = options.threshold ?? 0.5;
   const provider = resolveProvider(cfg) ?? "mock";

@@ -72,6 +72,12 @@ export async function runCli(argv: string[]): Promise<void> {
       "--matrix",
       "Run the suite once per config.matrix target and write matrix.json",
     )
+    .option(
+      "--concurrency <n>",
+      "Run up to n tests at once inside a suite",
+      (v) => parseInt(v, 10),
+    )
+    .option("--cache", "Reuse cached judge and target responses")
     .action(async (opts: {
       tag?: string[];
       repeat?: number;
@@ -84,6 +90,8 @@ export async function runCli(argv: string[]): Promise<void> {
       traceFile?: string;
       traceFormat?: string;
       matrix?: boolean;
+      concurrency?: number;
+      cache?: boolean;
     }) => {
       const code = await runCommand({
         tag: opts.tag,
@@ -97,6 +105,8 @@ export async function runCli(argv: string[]): Promise<void> {
         traceFile: opts.traceFile,
         traceFormat: opts.traceFormat,
         matrix: opts.matrix,
+        concurrency: opts.concurrency,
+        cache: opts.cache,
       });
       process.exitCode = code;
     });
