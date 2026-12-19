@@ -32,6 +32,7 @@ pnpm docs:preview  # preview production build on :4321
 | RAG testing | `guide/rag.md` |
 | Dataset generator | `guide/dataset-generator.md` |
 | Judge & embeddings | `guide/judge-embeddings.md` |
+| G-Eval | `guide/g-eval.md` |
 | CLI & config | `guide/cli-config.md` |
 | Visual runner | `guide/visual-runner.md` |
 | CI | `guide/ci.md` |

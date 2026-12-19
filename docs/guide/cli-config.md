@@ -186,7 +186,7 @@ Config files: `promptrun.config.ts` | `.js` | `.mjs`. Use `defineConfig` so defa
 | `baseline.maxPassRateDrop` | `0` | Allowed pass-rate drop when using `--baseline` |
 | `baseline.maxCostIncrease` | `0` | Allowed relative cost increase vs baseline |
 | `prices` | built-in `PRICE_TABLE` | USD / 1M token rates; overrides merge on top |
-| `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge |
+| `judge` | `{ provider: "mock", votes: 1 }` | Semantic judge. Live providers fail closed (`failOnFallback`, default true) |
 | `reporters` | all four | Report formats |
 | `trace.file` | — | Opt-in local trace path (CLI `--trace-file` wins) |
 | `trace.format` | `@wizardslabs/promptrun` | `promptrun` \| `otlp-json` |

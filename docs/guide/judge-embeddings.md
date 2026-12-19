@@ -1,6 +1,8 @@
 # Judge & embeddings
 
-Semantic assertions (`toSatisfy`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `not.toAssistCybercrime`, `not.toBeToxic`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. Both degrade gracefully to deterministic mocks so CI can stay offline. Safety helpers prefer heuristics before the judge — see [Security testing](./security-testing). `toAchieveGoal` judges the conversation transcript (not only the final reply). When turns include images, `toSatisfy` appends an `IMAGE_SUMMARY` block; the mock judge understands “describe the image” style criteria offline — see [Multimodal inputs & asserts](./multimodal).
+Semantic assertions (`toSatisfy`, `toGEval`, `toAchieveGoal`, `toBeTone`, `toRefuse`, `not.toAssistCybercrime`, `not.toBeToxic`, …) call a **judge**. Similarity assertions (`toBeSimilarTo`, parts of `toBeRelevant`) call **embeddings**. The mock provider stays deterministic so CI can stay offline. A **live** provider fails the assertion when the key is missing or the call errors (`failOnFallback`, default true). Safety helpers prefer heuristics before the judge — see [Security testing](./security-testing). `toAchieveGoal` judges the conversation transcript (not only the final reply). When turns include images, `toSatisfy` appends an `IMAGE_SUMMARY` block; the mock judge understands “describe the image” style criteria offline — see [Multimodal inputs & asserts](./multimodal). G-Eval is a separate protocol: [G-Eval](./g-eval).
+
+PromptRun’s current judge is a **criterion scorer**. It is not G-Eval. `toSatisfy` and `judge()` send the criterion, the actual output, and — when known — the user `input` and a reference `expected` answer.
 
 ## Judge config
 
@@ -17,6 +19,7 @@ export default defineConfig({
     baseUrl: undefined,
     votes: 1,
     temperature: undefined,
+    failOnFallback: undefined, // live providers default to true
   },
 });
 ```
@@ -40,9 +43,9 @@ No provider **npm** packages are required. PromptRun calls provider HTTP APIs wi
 | Provider | Default model | Notes |
 |----------|---------------|-------|
 | `mock` | — | Deterministic hash + token overlap; always available |
-| `openai` | `gpt-4o-mini` | Needs `OPENAI_API_KEY`; falls back to mock on errors |
-| `anthropic` | `claude-3-5-haiku-latest` | Needs `ANTHROPIC_API_KEY`; falls back to mock |
-| `ollama` | `llama3.2` | Default base `http://127.0.0.1:11434`; falls back if down |
+| `openai` | `gpt-4o-mini` | Needs `OPENAI_API_KEY`; missing key or HTTP error fails the assertion |
+| `anthropic` | `claude-3-5-haiku-latest` | Needs `ANTHROPIC_API_KEY`; missing key or HTTP error fails the assertion |
+| `ollama` | `llama3.2` | Default base `http://127.0.0.1:11434`; unreachable host fails the assertion |
 
 ### OpenAI
 
@@ -80,13 +83,15 @@ export default defineConfig({
 });
 ```
 
-### Mock fallback
+### Mock judge
 
 The mock judge scores criterion token overlap against the response (with light noise and soft boosts for tone/relevance). Pass threshold is `0.5`. Use it for:
 
 - Local development without keys
 - Deterministic CI
 - Smoke suites that only need soft “looks ok” checks
+
+A live provider does **not** fall back to this mock unless you set `judge.failOnFallback: false`. A silent mock fallback would let CI go green during a judge outage.
 
 For release gates on tone or policy, prefer a live provider and higher `votes`.
 
@@ -95,11 +100,13 @@ For release gates on tone or policy, prefer a live provider and higher `votes`.
 ```ts
 import { judge, mockJudgeScore, mockJudgePass } from "@wizardslabs/promptrun";
 
-const result = await judge({
-  response: "You can return items within 30 days.",
-  criterion: "Explains the return window",
-  config: { provider: "mock" },
-});
+const result = await judge(
+  "You can return items within 30 days.",
+  "Explains the return window",
+  { provider: "mock" },
+  { input: "Can I return this?", expected: "30 days" },
+);
+// result: { passed, score, rationale, costUsd, votes?, fallbackFailed? }
 ```
 
 ## Embeddings
@@ -119,7 +126,7 @@ const score = await similarity(
 | Default model | `text-embedding-3-small` |
 | Auth | `OPENAI_API_KEY` (optional overrides via options) |
 | Offline | `mockEmbed` — 64-dim deterministic vectors |
-| Failure mode | Missing key or HTTP error → mock |
+| Failure mode | Offline / mock judge: mock vectors. Live judge config: missing key or HTTP error fails `toBeSimilarTo` |
 
 `toBeSimilarTo(expected, threshold = 0.75)` uses cosine similarity of embeddings.
 

@@ -54,6 +54,7 @@ export default defineConfig({
             { text: "Dataset generator", link: "/guide/dataset-generator" },
             { text: "Multimodal inputs & asserts", link: "/guide/multimodal" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },
+            { text: "G-Eval", link: "/guide/g-eval" },
           ],
         },
         {

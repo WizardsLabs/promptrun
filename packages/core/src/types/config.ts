@@ -7,6 +7,12 @@ export interface JudgeConfig {
   /** Majority votes for flaky judge decisions */
   votes?: number;
   temperature?: number;
+  /**
+   * When a live provider is selected, a missing key or HTTP error fails the
+   * assertion. Default `true` for openai / anthropic / ollama.
+   * Set `false` to fall back to the mock judge (previous behavior).
+   */
+  failOnFallback?: boolean;
 }
 
 export interface BudgetConfig {

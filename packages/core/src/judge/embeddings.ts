@@ -2,6 +2,17 @@ import { createHash } from "node:crypto";
 
 const DIM = 64;
 
+export interface EmbedOptions {
+  apiKey?: string;
+  model?: string;
+  baseUrl?: string;
+  /**
+   * When true, a missing key or failed embeddings call throws instead of
+   * returning a mock vector. Live judge configs set this by default.
+   */
+  failOnFallback?: boolean;
+}
+
 /** Deterministic mock embedding from text hash — good for offline demos. */
 export function mockEmbed(text: string): number[] {
   const vec = new Array<number>(DIM).fill(0);
@@ -38,12 +49,29 @@ function l2Normalize(v: number[]): number[] {
   return v.map((x) => x / norm);
 }
 
+function embeddingsFailClosed(opts?: EmbedOptions): boolean {
+  if (opts?.failOnFallback === true) return true;
+  if (opts?.failOnFallback === false) return false;
+  return false;
+}
+
+export class EmbeddingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EmbeddingError";
+  }
+}
+
 export async function embed(
   text: string,
-  opts?: { apiKey?: string; model?: string; baseUrl?: string },
+  opts?: EmbedOptions,
 ): Promise<number[]> {
   const apiKey = opts?.apiKey ?? process.env.OPENAI_API_KEY;
-  if (!apiKey) return mockEmbed(text);
+  const closed = embeddingsFailClosed(opts);
+  if (!apiKey) {
+    if (closed) throw new EmbeddingError("embeddings failed closed: no API key");
+    return mockEmbed(text);
+  }
 
   const baseUrl = opts?.baseUrl ?? "https://api.openai.com/v1";
   const model = opts?.model ?? "text-embedding-3-small";
@@ -56,13 +84,28 @@ export async function embed(
       },
       body: JSON.stringify({ model, input: text }),
     });
-    if (!res.ok) return mockEmbed(text);
+    if (!res.ok) {
+      if (closed) {
+        throw new EmbeddingError(`embeddings failed closed: HTTP ${res.status}`);
+      }
+      return mockEmbed(text);
+    }
     const data = (await res.json()) as {
       data?: Array<{ embedding: number[] }>;
     };
     const emb = data.data?.[0]?.embedding;
-    return emb ?? mockEmbed(text);
-  } catch {
+    if (!emb) {
+      if (closed) throw new EmbeddingError("embeddings failed closed: empty response");
+      return mockEmbed(text);
+    }
+    return emb;
+  } catch (e) {
+    if (e instanceof EmbeddingError) throw e;
+    if (closed) {
+      throw new EmbeddingError(
+        `embeddings failed closed: ${e instanceof Error ? e.message : "fetch failed"}`,
+      );
+    }
     return mockEmbed(text);
   }
 }
@@ -70,7 +113,7 @@ export async function embed(
 export async function similarity(
   a: string,
   b: string,
-  opts?: { apiKey?: string; model?: string; baseUrl?: string },
+  opts?: EmbedOptions,
 ): Promise<number> {
   const [ea, eb] = await Promise.all([embed(a, opts), embed(b, opts)]);
   return cosineSimilarity(ea, eb);

@@ -106,13 +106,17 @@ export {
 export { containsPII, findPII, maskPII } from "./engine/pii.js";
 export {
   judge,
+  gEval,
+  mockGEvalScore,
   mockJudgeScore,
   mockJudgePass,
   embed,
   similarity,
   cosineSimilarity,
   mockEmbed,
+  EmbeddingError,
 } from "./judge/index.js";
+export type { JudgeResult, JudgeFields, GEvalOptions, GEvalResult } from "./judge/index.js";
 export {
   plugins,
   registerAssertion,

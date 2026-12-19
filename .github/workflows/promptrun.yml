@@ -86,6 +86,9 @@ jobs:
       - name: Multimodal caption example
         run: pnpm --filter multimodal-caption test
 
+      - name: G-Eval example
+        run: pnpm --filter g-eval test
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -123,6 +126,7 @@ jobs:
             examples/dataset-generator/.promptrun/results/
             examples/agent-tools/.promptrun/results/
             examples/multimodal-caption/.promptrun/results/
+            examples/g-eval/.promptrun/results/
 
           if-no-files-found: ignore
 
