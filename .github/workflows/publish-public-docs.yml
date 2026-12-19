@@ -26,7 +26,8 @@ jobs:
           set -euo pipefail
           if [ -z "${TOKEN:-}" ]; then
             echo "SITE_DISPATCH_TOKEN is not set."
-            echo "WizardsLabs/promptrun-site still regenerates /docs from this main on its schedule and on every site deploy."
+            echo "WizardsLabs/promptrun-site still regenerates /docs from this main on its 15-minute schedule."
+            echo "Publishing that page live needs CLOUDFLARE_API_TOKEN on the site repository."
             exit 0
           fi
           curl -fsS -X POST \
