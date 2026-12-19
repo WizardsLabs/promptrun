@@ -25,13 +25,19 @@
 
 ## Docs
 
-Full VitePress documentation lives in [`docs/`](./docs):
+Product docs live in [`docs/`](./docs). Public `/docs` is generated from this
+repository's `main` branch. A docs change here is enough to update those pages;
+the site does not keep a second hand-edited copy.
+
+Preview the same sources locally with VitePress:
 
 ```bash
 pnpm docs:dev      # http://127.0.0.1:4321
 pnpm docs:build
 pnpm docs:preview
 ```
+
+See [`docs/README.md`](./docs/README.md) for the publish path.
 
 ## Layout & roles
 
