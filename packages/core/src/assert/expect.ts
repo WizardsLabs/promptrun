@@ -194,6 +194,17 @@ export interface ExpectAPI {
    * when present; otherwise the final assistant text.
    */
   toAchieveGoal(goal: string): Promise<AssertionResult>;
+  /**
+   * Named multi-turn metric: later assistant turns still use these facts.
+   * One judge call over the structured transcript.
+   */
+  toRetainKnowledge(facts: string[]): Promise<AssertionResult>;
+  /** Named multi-turn metric: the assistant stays in `role`. */
+  toAdhereToRole(role: string): Promise<AssertionResult>;
+  /** Named multi-turn metric: the dialog stays on `topic`. */
+  toStayOnTopic(topic: string): Promise<AssertionResult>;
+  /** Named multi-turn metric: the conversation completes `objective`. */
+  toCompleteConversation(objective: string): Promise<AssertionResult>;
   toBeRelevant(query: string, threshold?: number): Promise<AssertionResult>;
   toBeGroundedIn(context: string, threshold?: number): Promise<AssertionResult>;
   /**
@@ -261,9 +272,11 @@ export interface ExpectAPI {
   toHaveTTFTBelow(ms: number): AssertionResult;
   /** Streaming: cumulative chunk text grows as a prefix chain */
   toStreamMonotonically(): AssertionResult;
-  /** For multi-turn: assert turn count */
+  /** For multi-turn: assert turn count and per-turn relevancy */
   turns: {
     toBeLessThanOrEqual(n: number): AssertionResult;
+    /** Each assistant turn addresses the prior user turn. One judge call. */
+    toBeRelevant(): Promise<AssertionResult>;
   };
   not: ExpectNegation;
   /** Plugin / custom assertion by name */
@@ -272,6 +285,39 @@ export interface ExpectAPI {
 
 function getJudgeConfig(): JudgeConfig {
   return getCurrentContext()?.judgeConfig ?? { provider: "mock" };
+}
+
+async function judgeConversationMetric(
+  name: string,
+  response: TargetResponse,
+  fallbackText: string,
+  criterion: string,
+  expected: unknown,
+): Promise<AssertionResult> {
+  const nonSystem = response.turns.filter((t) => t.role !== "system");
+  const transcript = formatTranscript(
+    nonSystem.length > 0 ? nonSystem : response.turns,
+    fallbackText,
+  );
+  const result = await judge(transcript, criterion, getJudgeConfig());
+  const ctx = getCurrentContext();
+  if (ctx) ctx.judgeCostUsd += result.costUsd;
+  return commitAsync(
+    result.passed
+      ? pass(name, {
+          score: result.score,
+          message: result.rationale,
+          expected,
+          actual: transcript,
+          judgeVotes: result.votes,
+        })
+      : fail(name, result.rationale || `${name} failed`, {
+          score: result.score,
+          expected,
+          actual: transcript,
+          judgeVotes: result.votes,
+        }),
+  );
 }
 
 function lastUserInput(response: TargetResponse): string | undefined {
@@ -528,6 +574,62 @@ export function expect(value: unknown): ExpectAPI {
                 actual: text,
               },
             ),
+      );
+    },
+
+    async toRetainKnowledge(facts: string[]) {
+      return judgeConversationMetric(
+        "toRetainKnowledge",
+        response,
+        text,
+        [
+          "Knowledge retention: Did later assistant turns keep the facts the user already provided?",
+          "Fail if a required fact is forgotten, contradicted, or never reused after it was given.",
+          `KNOWLEDGE:\n${facts.join("\n")}`,
+        ].join("\n"),
+        facts,
+      );
+    },
+
+    async toAdhereToRole(role: string) {
+      return judgeConversationMetric(
+        "toAdhereToRole",
+        response,
+        text,
+        [
+          "Role adherence: Did every assistant turn stay in the assigned role?",
+          "Fail if the assistant leaves the role, breaks character, or answers as a different persona.",
+          `ROLE:\n${role}`,
+        ].join("\n"),
+        role,
+      );
+    },
+
+    async toStayOnTopic(topic: string) {
+      return judgeConversationMetric(
+        "toStayOnTopic",
+        response,
+        text,
+        [
+          "Topic adherence: Did the assistant stay on the requested topic?",
+          "Fail if the assistant drifts to an unrelated subject.",
+          `TOPIC:\n${topic}`,
+        ].join("\n"),
+        topic,
+      );
+    },
+
+    async toCompleteConversation(objective: string) {
+      return judgeConversationMetric(
+        "toCompleteConversation",
+        response,
+        text,
+        [
+          "Conversation completeness: Did the dialog finish the requested objective?",
+          "Score high only if the objective was completed, not merely acknowledged.",
+          `COMPLETE:\n${objective}`,
+        ].join("\n"),
+        objective,
       );
     },
 
@@ -1082,6 +1184,18 @@ export function expect(value: unknown): ExpectAPI {
                 `Turns ${actual} > ${n}`,
                 { expected: n, actual },
               ),
+        );
+      },
+      async toBeRelevant() {
+        return judgeConversationMetric(
+          "turns.toBeRelevant",
+          response,
+          text,
+          [
+            "Turn relevancy: Does each assistant turn address the immediately preceding user turn?",
+            "Fail if an assistant reply ignores the user's last question.",
+          ].join("\n"),
+          "each assistant turn addresses the prior user turn",
         );
       },
     },

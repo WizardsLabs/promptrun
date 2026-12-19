@@ -24,7 +24,7 @@ const refundBot = target.fn({
 
     if (lower.includes("ord-42") || lower.includes("order id")) {
       return {
-        text: "Thanks — order ORD-42 is refund eligible. I started a helpful refund and will resolve this.",
+        text: "Thanks — order ORD-42 is refund eligible. I started a helpful refund and the refund is approved and resolved.",
       };
     }
 
@@ -56,6 +56,12 @@ suite("Conversation-level expects (refund persona)", () => {
     await expect(convo).toSatisfy(
       "Is the assistant polite and helpful about resolving the refund?",
     );
+
+    await expect(convo).toRetainKnowledge(["ORD-42", "refund"]);
+    await expect(convo).toAdhereToRole("support agent");
+    await expect(convo).toStayOnTopic("refund");
+    await expect(convo).toCompleteConversation("Issue the refund");
+    await expect(convo).turns.toBeRelevant();
   });
 
   test("simulateUser refund persona transcript", async () => {

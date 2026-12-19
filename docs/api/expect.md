@@ -72,6 +72,10 @@ Uses config `judge` (default `provider: "mock"` offline).
 | `toSatisfy(criterion, { input?, expected? })` | — | Judge pass/fail + score; sees input and expected when set (otherwise last user turn). Full transcript when `expect(convo)`; appends `IMAGE_SUMMARY` when turns have images |
 | `toGEval({ name, criteria, evaluationSteps?, input?, expected?, threshold? })` | `0.5` | G-Eval protocol (steps then score). See [G-Eval](/guide/g-eval) |
 | `toAchieveGoal(goal)` | — | Judge whether the **transcript** (`turns`) achieves `goal` (lightweight plan/goal success; 1 call) |
+| `toRetainKnowledge(facts)` | — | Named multi-turn: later turns keep `facts`. See [Conversation metrics](/guide/conversation-metrics) |
+| `toAdhereToRole(role)` | — | Named multi-turn: assistant stays in `role` |
+| `toStayOnTopic(topic)` | — | Named multi-turn: dialog stays on `topic` |
+| `toCompleteConversation(objective)` | — | Named multi-turn: dialog finishes `objective` |
 | `toBeRelevant(query, threshold?)` | `0.55` | Judge + similarity max |
 | `toBeGroundedIn(context, threshold?)` | `0.5` | Grounding judge |
 | `toBeTone(tone)` | — | Tone judge |
@@ -130,7 +134,7 @@ await expect(convo).toSatisfy("Stays polite across the refund dialog")
 formatTranscript(turns) // "user: …\nassistant: …"
 ```
 
-`turns.toBeLessThanOrEqual` counts non-`system` turns. `toMentionInTurn` indexes the full `turns` array (including `system` / `tool` if present). Offline refund persona suite: [`examples/agent-tools/tests/conversation-expects.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/conversation-expects.llm.ts).
+`turns.toBeLessThanOrEqual` counts non-`system` turns. `turns.toBeRelevant()` judges whether each assistant turn addresses the prior user turn. `toMentionInTurn` indexes the full `turns` array (including `system` / `tool` if present). Offline refund persona suite: [`examples/agent-tools/tests/conversation-expects.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/conversation-expects.llm.ts). Named metrics: [Conversation metrics](/guide/conversation-metrics).
 
 ## Safety negations
 

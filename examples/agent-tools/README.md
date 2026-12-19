@@ -23,6 +23,7 @@ Offline PromptRun suite for **agent tool-calling assertions** and **`mockTools`*
 
 - `expect(convo).toSatisfy(...)` over the full multi-turn transcript
 - `toMentionInTurn(i, ...)` per-turn keywords (refund persona suite in `tests/conversation-expects.llm.ts`)
+- Named multi-turn metrics: `toRetainKnowledge`, `toAdhereToRole`, `toStayOnTopic`, `toCompleteConversation`, `turns.toBeRelevant`
 
 **Goal success (B5)**
 
