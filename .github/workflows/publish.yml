@@ -1,0 +1,51 @@
+# Publish the unscoped `promptrun` package to npm.
+#
+# Requires a repository secret NPM_TOKEN: an npm granular access token
+# (automation) that can publish new packages for the account that should
+# own the name `promptrun`. Classic tokens that bypass 2FA are rejected.
+#
+#   gh secret set NPM_TOKEN --repo WizardsLabs/promptrun
+#   gh workflow run publish.yml --repo WizardsLabs/promptrun
+#
+# Local equivalent, from a checkout of main after `pnpm install`:
+#
+#   pnpm build
+#   npm login
+#   pnpm --filter promptrun publish --access public --no-git-checks
+#
+name: Publish npm
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install
+
+      - name: Build and test the packed install
+        run: |
+          pnpm build
+          pnpm check:npm-consumer
+
+      - name: Publish promptrun
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm --filter promptrun publish --access public --no-git-checks

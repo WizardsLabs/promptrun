@@ -1,6 +1,6 @@
 # promptrun (Python companion SDK)
 
-**Companion** (not primary): a thin Python SDK for writing prompt tests and emitting **RunResult 1.0.0** JSON compatible with PromptRun Cloud. The **primary** framework is TypeScript (`@promptrun/core` under `packages/`).
+**Companion** (not primary): a thin Python SDK for writing prompt tests and emitting **RunResult 1.0.0** JSON compatible with PromptRun Cloud. The **primary** framework is the TypeScript package `promptrun` (`npm install promptrun`).
 
 Parity subset: `target_http`, `assert_tool` / `assert_not_tool`, `assert_cost` / `assert_latency`, and an **optional** real judge (`judge="openai"`). No telemetry; CI examples stay offline via `mock_reply` + mock judge.
 

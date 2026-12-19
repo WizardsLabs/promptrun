@@ -15,7 +15,7 @@ export function resolveTemplatesDir(fromUrl: string = import.meta.url): string {
     if (existsSync(join(dir, "promptrun.config.ts"))) return dir;
   }
   throw new Error(
-    `PromptRun templates/ not found (looked in ${candidates.join(", ")}). Reinstall @promptrun/cli.`,
+    `PromptRun templates/ not found (looked in ${candidates.join(", ")}). Reinstall promptrun.`,
   );
 }
 

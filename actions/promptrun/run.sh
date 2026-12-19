@@ -51,7 +51,7 @@ elif command -v pnpm >/dev/null 2>&1; then
 elif command -v npx >/dev/null 2>&1; then
   cmd=(npx --no-install promptrun "${run_args[@]}")
 else
-  echo "::error::promptrun not found. Install @promptrun/cli in the project, or set input 'version'."
+  echo "::error::promptrun not found. Install it with \`npm install promptrun\`, or set input 'version'."
   echo "exit-code=1" >> "${GITHUB_OUTPUT}"
   exit 1
 fi

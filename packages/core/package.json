@@ -1,7 +1,8 @@
 {
   "name": "@promptrun/core",
   "version": "1.0.0",
-  "description": "PromptRun core test engine — Cypress for LLMs",
+  "private": true,
+  "description": "PromptRun core test engine — Cypress for LLMs. Workspace source; published as the unscoped promptrun package.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -37,8 +38,5 @@
   },
   "engines": {
     "node": ">=20"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

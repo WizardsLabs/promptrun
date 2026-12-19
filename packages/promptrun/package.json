@@ -1,0 +1,70 @@
+{
+  "name": "promptrun",
+  "version": "1.0.0",
+  "description": "PromptRun — Cypress for LLMs. Test language-model apps and agents locally.",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "author": "WizardsLabs",
+  "homepage": "https://promptrunlanding.wizardslabs.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WizardsLabs/promptrun.git",
+    "directory": "packages/promptrun"
+  },
+  "bugs": {
+    "url": "https://github.com/WizardsLabs/promptrun/issues"
+  },
+  "keywords": [
+    "promptrun",
+    "llm",
+    "testing",
+    "eval",
+    "agents",
+    "cli"
+  ],
+  "bin": {
+    "promptrun": "./bin/promptrun.mjs"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/core/types/run-result.d.ts",
+      "import": "./dist/core/types/run-result.js"
+    },
+    "./reporters": {
+      "types": "./dist/reporters/index.d.ts",
+      "import": "./dist/reporters/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "import": "./dist/cli/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "bin",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/assemble-npm-package.mjs",
+    "prepublishOnly": "node ../../scripts/assemble-npm-package.mjs"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "tsx": "^4.19.2",
+    "zod": "^3.24.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

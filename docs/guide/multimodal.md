@@ -94,7 +94,7 @@ await expect(response).toSatisfy(
 
 - **Offline CI:** set `judge.provider: "mock"`. The mock judge boosts visual captions when `IMAGE_SUMMARY` is present and caps scores for ignore-style replies.
 - **Live judges:** still text-only (summary + caption) — PromptRun does **not** send image bytes to the judge.
-- Helpers: `VISION_RUBRICS`, `looksLikeIgnoresImage`, `withImageSummaryForJudge` (exported from `@promptrun/core`).
+- Helpers: `VISION_RUBRICS`, `looksLikeIgnoresImage`, `withImageSummaryForJudge` (exported from `promptrun`).
 
 See [Assertions](./assertions) for the catalog row and [Judge & embeddings](./judge-embeddings) for mock behavior.
 

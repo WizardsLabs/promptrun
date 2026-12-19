@@ -11,7 +11,7 @@ import {
   matchPartial,
   partialDeepMatch,
   matchesToolResult,
-} from "@promptrun/core";
+} from "promptrun";
 
 expect(value: TargetResponse | ConversationHandle | string | unknown): ExpectAPI
 formatTranscript(turns, fallbackText?): string

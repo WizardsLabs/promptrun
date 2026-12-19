@@ -1,5 +1,7 @@
 node_modules/
 dist/
+packages/promptrun/templates/
+packages/promptrun/LICENSE
 .tmp-init-*/
 .promptrun/
 .promptrun-cloud/

@@ -5,7 +5,7 @@ PromptRun discovers files ending in `.llm.ts` or `.llm.js` under `testDir` (defa
 ## suite / test / step
 
 ```ts
-import { suite, test, step, expect, target } from "@promptrun/core";
+import { suite, test, step, expect, target } from "promptrun";
 
 const bot = target.fn({
   name: "echo",

@@ -1,6 +1,6 @@
 # API reference
 
-Public surface of `@promptrun/core`. Guides cover workflows; these pages are the typed contract for what you import in `.llm.ts` files and reporters.
+Public surface of the `promptrun` package (`npm install promptrun`). Guides cover workflows; these pages are the typed contract for what you import in `.llm.ts` files and reporters.
 
 | Page | Exports |
 |------|---------|
@@ -65,7 +65,7 @@ import {
   createFnTarget,
   createProviderTarget,
   createAgentTarget,
-} from "@promptrun/core";
+} from "promptrun";
 
 import type {
   RunResult,
@@ -92,14 +92,14 @@ import type {
   ConversationHandle,
   SimulateUserOptions,
   RunOptions,
-} from "@promptrun/core";
+} from "promptrun";
 ```
 
 Schema-only import (Zod schema + types):
 
 ```ts
-import { RunResultSchema, RUN_RESULT_SCHEMA_VERSION } from "@promptrun/core/schema";
-import type { RunResult } from "@promptrun/core/schema";
+import { RunResultSchema, RUN_RESULT_SCHEMA_VERSION } from "promptrun/schema";
+import type { RunResult } from "promptrun/schema";
 ```
 
 ## Related

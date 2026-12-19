@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Keep published PromptRun packages lean.
+ * Keep the published PromptRun install lean.
  *
- * - Runtime deps for @promptrun/core, @promptrun/cli, @promptrun/reporters
- *   must stay on an allow-list (no provider SDKs, no Next/Chromium, etc.).
- * - Prints a short install-size note for CI logs (dependency count + pack
- *   tarball bytes when `pnpm pack` / npm pack is available).
+ * npm publishes one package: `promptrun` (zod, commander, tsx).
+ * `@promptrun/core`, `@promptrun/cli`, and `@promptrun/reporters` are private
+ * workspace sources vendored into that tarball. Their runtime deps stay on
+ * the same allow-list (no provider SDKs, no Next/Chromium).
  *
- * Heavy UI (`@promptrun/runner-ui`) stays out of the consumer install path.
+ * Prints a short install-size note for CI logs (dependency count + pack
+ * tarball bytes when `npm pack` is available).
+ *
+ * Heavy UI (`@promptrun/runner-ui`) stays out of `npm install promptrun`.
  * Provider judges/targets use native `fetch` — install `openai` / Anthropic
  * SDKs only if *your* app needs them, not for PromptRun itself.
  */
@@ -20,8 +23,12 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 
-/** Published packages that must stay slim for consumers */
+/** Packages that must stay slim. `promptrun` is the npm install. */
 const PUBLISHED = {
+  promptrun: {
+    dir: "packages/promptrun",
+    allowedDependencies: new Set(["zod", "commander", "tsx"]),
+  },
   "@promptrun/core": {
     dir: "packages/core",
     allowedDependencies: new Set(["zod"]),
@@ -192,7 +199,7 @@ if (failures.length) {
   console.error("Lean dependency check FAILED:\n");
   for (const f of failures) console.error(`  - ${f}`);
   console.error(
-    "\nKeep @promptrun/core|cli|reporters slim. Heavy providers/UI are optional for *your* app; see docs/guide/getting-started.md#lean-install--optional-packages.",
+    "\nKeep `promptrun` slim (zod, commander, tsx). Heavy providers/UI are optional for *your* app; see docs/guide/getting-started.md#lean-install--optional-packages.",
   );
   process.exit(1);
 }

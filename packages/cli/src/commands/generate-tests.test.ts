@@ -67,7 +67,7 @@ describe("generateLlmSuiteSource", () => {
     expect(src).toContain("Can I get a refund?");
     expect(src).toContain("toHaveContextOverlap(0.15)");
     expect(src).toContain("toCiteContext({ minTerms: 1 })");
-    expect(src).toContain('from "@promptrun/core"');
+    expect(src).toContain('from "promptrun"');
     expect(src).not.toMatch(
       /from\s+["'][^"']*(langchain|llamaindex)[^"']*["']/i,
     );

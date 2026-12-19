@@ -10,9 +10,7 @@
     "test:run": "promptrun run"
   },
   "dependencies": {
-    "@promptrun/core": "workspace:*",
-    "@promptrun/cli": "workspace:*",
-    "@promptrun/reporters": "workspace:*"
+    "promptrun": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

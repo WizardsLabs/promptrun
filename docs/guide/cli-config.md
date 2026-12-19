@@ -130,7 +130,7 @@ If the UI package cannot be resolved, the CLI prints the one-liner to start it m
 ## `promptrun.config.ts`
 
 ```ts
-import { defineConfig } from "@promptrun/core";
+import { defineConfig } from "promptrun";
 
 export default defineConfig({
   testDir: "tests",
@@ -244,7 +244,7 @@ Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?up
 
 ## Reporters
 
-Built-in writers (via `@promptrun/reporters`):
+Built-in writers (via `promptrun/reporters`):
 
 | Name | File |
 |------|------|
@@ -254,4 +254,4 @@ Built-in writers (via `@promptrun/reporters`):
 | _(PR comment)_ | `formatPrComment` / `promptrun comment-pr` — sticky PR summary (not a file reporter) |
 | `html` | `report.html` |
 
-Register custom reporters with `registerReporter` from `@promptrun/core`.
+Register custom reporters with `registerReporter` from `promptrun`.

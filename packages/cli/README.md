@@ -1,4 +1,12 @@
-# @promptrun/cli
+# packages/cli
+
+Workspace source for the PromptRun CLI. The published command is the unscoped package:
+
+```bash
+npm install promptrun
+npx promptrun init
+npx promptrun run --tag smoke
+```
 
 ```bash
 promptrun init
@@ -10,17 +18,11 @@ promptrun comment-pr --results .promptrun/results --dry-run
 promptrun open
 ```
 
-## Install
+`promptrun` depends on `zod`, `commander`, and `tsx`. It does not depend on Next.js or provider SDKs. See [Lean install](../../docs/guide/getting-started.md#lean-install--optional-packages).
 
-```bash
-# Headless CI (lean — no Next.js / provider SDKs)
-pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters
-```
+`@promptrun/runner-ui` is **optional** and is not part of `npm install promptrun`. Without it, `promptrun run` still works; `promptrun open` starts the engine and attaches the UI when `packages/runner-ui` is available in this repository.
 
-`@promptrun/runner-ui` is **optional** (not a hard dependency). Without it, `promptrun run` still works; `promptrun open` starts the engine and attaches the UI when the package is available in the monorepo / workspace.
-
-Provider SDKs (`openai`, `@anthropic-ai/sdk`, …) are **not** required — judges/targets use `fetch`. See [Lean install](../../docs/guide/getting-started.md#lean-install--optional-packages).
-`promptrun init` copies packaged `templates/` (`promptrun.config.ts` + smoke / rag / agent skeletons). Filter with `--tag smoke|rag|agent`.
+`promptrun init` copies packaged templates (`promptrun.config.ts` + smoke / rag / agent skeletons) that import from `"promptrun"`. Filter with `--tag smoke|rag|agent`.
 
 `promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). See the [dataset generator guide](../../docs/guide/dataset-generator.md).
 

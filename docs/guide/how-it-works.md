@@ -44,7 +44,7 @@ PromptRun turns `.llm.ts` test files into a structured `RunResult`, then hands t
 You author files ending in `.llm.ts` (or `.llm.js`) under `testDir` (default `tests/`):
 
 ```ts
-import { suite, test, expect, target } from "@promptrun/core";
+import { suite, test, expect, target } from "promptrun";
 
 const support = target.http({
   url: "http://localhost:3000/api/chat",

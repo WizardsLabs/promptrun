@@ -38,20 +38,37 @@ pnpm docs:preview
 | Role | Path | What it is |
 |------|------|------------|
 | **Primary** | [`packages/`](./packages) | TypeScript framework — engine, CLI, reporters, visual runner |
-| **Companion** | [`sdks/python`](./sdks/python) | Thin Python SDK / RunResult emitter — **not** full parity with `@promptrun/core` |
+| **Companion** | [`sdks/python`](./sdks/python) | Thin Python SDK / RunResult emitter — not full parity with the TypeScript engine |
 
 ### Primary packages (TypeScript)
 
+Published to npm as one package, **`promptrun`**. The monorepo splits the same code into workspace packages:
+
 | Package | Description | License |
 |---------|-------------|---------|
-| [`@promptrun/core`](./packages/core) | Test engine: `suite`, `test`, `expect`, `target`, judges, metrics (`zod` only) | AGPL-3.0 |
-| [`@promptrun/cli`](./packages/cli) | CLI: `promptrun init \| run \| open \| upload` | AGPL-3.0 |
-| [`@promptrun/reporters`](./packages/reporters) | JUnit, JSON, Markdown, HTML reporters | AGPL-3.0 |
-| [`@promptrun/runner-ui`](./packages/runner-ui) | Local visual runner (optional — Next.js; skip in CI) | AGPL-3.0 |
+| [`promptrun`](./packages/promptrun) | What you install: CLI, engine, reporters | AGPL-3.0 |
+| [`packages/core`](./packages/core) | Test engine: `suite`, `test`, `expect`, `target`, judges, metrics (`zod` only) | AGPL-3.0 |
+| [`packages/cli`](./packages/cli) | CLI: `promptrun init \| run \| open \| upload` | AGPL-3.0 |
+| [`packages/reporters`](./packages/reporters) | JUnit, JSON, Markdown, HTML reporters | AGPL-3.0 |
+| [`packages/runner-ui`](./packages/runner-ui) | Local visual runner (optional — Next.js; not in the npm package) | AGPL-3.0 |
 
-Lean consumer install: `pnpm add -D @promptrun/core @promptrun/cli @promptrun/reporters`. Provider SDKs are not required (native `fetch`). See [docs/guide/getting-started.md](./docs/guide/getting-started.md#lean-install--optional-packages).
+Provider SDKs are not required (native `fetch`). See [docs/guide/getting-started.md](./docs/guide/getting-started.md#lean-install--optional-packages).
 
-## Quick start
+## Install
+
+```bash
+npm install promptrun
+npx promptrun init
+npx promptrun run
+```
+
+`npm install -D promptrun` is the same package as a dev dependency. Import from `promptrun`:
+
+```ts
+import { suite, test, expect, target } from "promptrun";
+```
+
+## Work on this repository
 
 ```bash
 pnpm install
@@ -75,7 +92,7 @@ Demo-only UI (no engine): `pnpm --filter @promptrun/runner-ui dev`.
 ## Example
 
 ```ts
-import { suite, test, expect, target } from "@promptrun/core";
+import { suite, test, expect, target } from "promptrun";
 
 const support = target.http({
   url: "http://localhost:3000/api/chat",
