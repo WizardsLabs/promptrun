@@ -9,7 +9,8 @@
 # package version before merging a release.
 #
 # After publishing (or when the version is already out) it makes sure the
-# git tag `v<version>` exists and moves the major tag (`v1`) to that commit.
+# git tag `v<version>` and its GitHub Release exist, and moves the major tag
+# (`v1`) to that commit.
 # Consumers pin the composite actions and the reusable workflow to `@v1`.
 #
 # npm trusted publisher (package settings):
@@ -110,7 +111,9 @@ jobs:
           fi
           npm publish --access public --loglevel verbose
 
-      - name: Tag the release
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(node -p "require('./packages/promptrun/package.json').version")
@@ -129,3 +132,9 @@ jobs:
           git tag -f "${major}" "${tagged}"
           git push -f origin "refs/tags/${major}"
           echo "${major} -> v${version} (${tagged})"
+          # GitHub Release with generated notes, once per version.
+          if gh release view "v${version}" >/dev/null 2>&1; then
+            echo "release v${version} already exists"
+          else
+            gh release create "v${version}" --verify-tag --generate-notes --title "v${version}"
+          fi
