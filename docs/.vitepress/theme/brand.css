@@ -9,9 +9,25 @@
   --vp-c-text-2: #455066; /* graphite */
 }
 
+/*
+ * Dark mode uses the darkroom role tokens. Every variable set in :root above
+ * needs a value here too: :root and .dark have the same specificity and this
+ * file loads after the VitePress defaults, so a light value left out here
+ * wins in dark mode as well (ink text on a dark page).
+ */
 .dark {
-  --vp-c-brand-1: #8fb2e8; /* exposure */
-  --vp-c-brand-2: #b4cbef;
-  --vp-c-brand-3: #1351b4;
-  --vp-c-brand-soft: rgba(143, 178, 232, 0.16);
+  --vp-c-bg: #0a1020; /* darkroom bg */
+  --vp-c-bg-alt: #111a2e; /* darkroom surface */
+  --vp-c-bg-elv: #111a2e;
+  --vp-c-bg-soft: #16264a; /* darkroom surface-2 */
+  --vp-c-text-1: #e8edf7; /* darkroom text */
+  --vp-c-text-2: #a9b4c9; /* darkroom text-2 */
+  --vp-c-text-3: #8c98af; /* darkroom text-3 */
+  --vp-c-divider: #24314d; /* darkroom line */
+  --vp-c-gutter: #0a1020;
+  --vp-c-border: #62718d; /* darkroom line-strong */
+  --vp-c-brand-1: #7fa8f5; /* darkroom accent */
+  --vp-c-brand-2: #a9c4f8; /* darkroom accent-hover */
+  --vp-c-brand-3: #1351b4; /* cyanotype, button fill under white text */
+  --vp-c-brand-soft: rgba(127, 168, 245, 0.16);
 }
