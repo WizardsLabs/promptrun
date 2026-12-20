@@ -1,9 +1,16 @@
 # Publish `@wizardslabs/promptrun` to npm with trusted publishing (OIDC).
 #
-# A push to `main` publishes the version in `packages/promptrun/package.json`
-# immediately. The same job can be started with workflow_dispatch.
-# If that version is already on the registry, the job succeeds and skips
-# the publish. Bump the package version before merging a release.
+# Runs after the PromptRun CI workflow passes on a push to `main`, so a
+# release never ships from a red commit. It can also be started by hand
+# with workflow_dispatch.
+#
+# It publishes the version in `packages/promptrun/package.json`. If that
+# version is already on the registry, the publish is skipped. Bump the
+# package version before merging a release.
+#
+# After publishing (or when the version is already out) it makes sure the
+# git tag `v<version>` exists and moves the major tag (`v1`) to that commit.
+# Consumers pin the composite actions and the reusable workflow to `@v1`.
 #
 # npm trusted publisher (package settings):
 #   Organization or user: WizardsLabs
@@ -27,20 +34,33 @@
 name: Publish npm
 
 on:
-  push:
+  workflow_run:
+    workflows: [PromptRun]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
   id-token: write
-  contents: read
+  contents: write # push release tags
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit CI just passed on (workflow_run), or main (dispatch).
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: pnpm/action-setup@v4
 
@@ -79,30 +99,6 @@ jobs:
           pnpm build
           pnpm check:npm-consumer
 
-      - name: Show trusted-publishing identity
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'EOF'
-          const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
-          const token = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
-          if (!url || !token) {
-            console.error("GitHub OIDC request env is missing; id-token: write is required.");
-            process.exit(1);
-          }
-          const response = await fetch(`${url}&audience=${encodeURIComponent("npm:registry.npmjs.org")}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (!response.ok) {
-            console.error(`GitHub OIDC token request failed: ${response.status}`);
-            process.exit(1);
-          }
-          const jwt = (await response.json()).value;
-          const payload = JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"));
-          for (const key of ["sub", "aud", "repository", "repository_owner", "repository_id", "repository_owner_id", "workflow_ref", "job_workflow_ref", "ref", "environment", "runner_environment"]) {
-            console.log(`${key}=${payload[key] ?? ""}`);
-          }
-          EOF
-
       - name: Publish promptrun
         working-directory: packages/promptrun
         run: |
@@ -113,3 +109,23 @@ jobs:
             exit 0
           fi
           npm publish --access public --loglevel verbose
+
+      - name: Tag the release
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./packages/promptrun/package.json').version")
+          major="v${version%%.*}"
+          sha=$(git rev-parse HEAD)
+          git fetch --tags --force origin
+          if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
+            echo "v${version} already exists at $(git rev-parse "v${version}^{commit}")"
+            tagged=$(git rev-parse "v${version}^{commit}")
+          else
+            git tag "v${version}" "${sha}"
+            git push origin "refs/tags/v${version}"
+            tagged="${sha}"
+          fi
+          # Move the major tag to the newest release only.
+          git tag -f "${major}" "${tagged}"
+          git push -f origin "refs/tags/${major}"
+          echo "${major} -> v${version} (${tagged})"

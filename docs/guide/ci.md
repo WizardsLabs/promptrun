@@ -73,55 +73,21 @@ The Action fails the step when `exit-code` is non-zero, and still uploads artifa
 
 ## Example consumer workflow
 
-This repository ships a runnable example at [`.github/workflows/example-consumer.yml`](https://github.com/WizardsLabs/promptrun/blob/main/.github/workflows/example-consumer.yml). It builds the monorepo, then invokes the Action against `examples/support-bot`:
+A complete workflow to copy into your app is [`examples/github-actions/promptrun.yml`](https://github.com/WizardsLabs/promptrun/blob/main/examples/github-actions/promptrun.yml). It installs your dependencies, runs your suites with the Action, uploads reports, and comments on pull requests.
 
-```yaml
-- name: Run suite via official Action
-  uses: ./actions/promptrun
-  with:
-    working-directory: examples/support-bot
-    reporters: json junit markdown html
-    artifact-name: example-consumer-promptrun-reports
-```
-
-In your own app, replace `./actions/promptrun` with `WizardsLabs/promptrun/actions/promptrun@main` (or a pinned ref) and point `working-directory` at your suite root.
+This repository tests both composite actions from its own checkout in [`.github/workflows/actions-smoke.yml`](https://github.com/WizardsLabs/promptrun/blob/main/.github/workflows/actions-smoke.yml) (`uses: ./actions/promptrun` against `examples/support-bot`). That file is CI for the actions, not a template.
 
 ## Monorepo workflow (this repository)
 
-The framework’s own CI still builds packages and runs unit tests explicitly (`.github/workflows/promptrun.yml`). Prefer the Action for **consumer** jobs; keep package builds in the framework workflow.
-
-Before the build, CI runs:
+The framework’s own CI (`.github/workflows/promptrun.yml`) builds the packages from source and runs:
 
 - `pnpm check:telemetry` (`scripts/check-no-telemetry.mjs`) — no analytics SDKs
+- `pnpm typecheck`
 - `pnpm check:lean-deps` (`scripts/check-lean-deps.mjs`) — published packages stay on a small allow-list and CI logs a packed-tarball **install-size note**
+- `pnpm test:unit` — core, reporters, and CLI unit tests
+- `pnpm test:examples` — the `test` script of every package under `examples/`, one at a time, so a new example needs no workflow edit
 
 Consumer CI should `npm install @wizardslabs/promptrun` (skip the Next.js visual runner). Mock-only example suites are the airgap path — see [Privacy & telemetry](./privacy) and [Lean install](./getting-started#lean-install--optional-packages).
-
-```yaml
-- name: Example suite
-  run: pnpm --filter support-bot test
-
-- name: Trace export example (opt-in, offline)
-  run: pnpm --filter support-bot test:trace
-
-- name: Record/replay example
-  run: pnpm --filter record-replay test
-
-- name: RAG FAQ example
-  run: pnpm --filter rag-faq test
-
-- name: Upload reports
-  if: always()
-  uses: actions/upload-artifact@v4
-  with:
-    name: promptrun-reports
-    path: |
-      examples/support-bot/.promptrun/results/
-      examples/record-replay/.promptrun/results/
-      examples/rag-faq/.promptrun/results/
-      examples/multimodal-caption/.promptrun/results/
-    if-no-files-found: ignore
-```
 
 Offline VCR fixtures: see [Record & replay](./record-replay.md) and `examples/record-replay`.
 

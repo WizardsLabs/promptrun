@@ -5,9 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Job-level so the optional cloud step can check it in `if`.
+      PROMPTRUN_CLOUD_TOKEN: ${{ secrets.PROMPTRUN_CLOUD_TOKEN }}
+      PROMPTRUN_CLOUD_URL: ${{ secrets.PROMPTRUN_CLOUD_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -20,7 +27,7 @@ jobs:
           cache: pnpm
 
       - name: Install
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: No silent telemetry / analytics SDKs
         run: pnpm check:telemetry
@@ -28,90 +35,22 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Typecheck
+        run: pnpm typecheck
+
       - name: Lean published deps (install-size note)
         run: pnpm check:lean-deps
 
       - name: npm install @wizardslabs/promptrun (packed consumer)
         run: pnpm check:npm-consumer
 
-      - name: Unit tests (core)
-        run: pnpm --filter @promptrun/core test
+      - name: Unit tests (core, reporters, cli)
+        run: pnpm test:unit
 
-      - name: Unit tests (reporters)
-        run: pnpm --filter @promptrun/reporters test
-
-      - name: Unit tests (cli)
-        run: pnpm --filter @promptrun/cli test
-
-
-      - name: Example suite
-        run: pnpm --filter support-bot test
-
-      - name: Live single-case rerun smoke (SSE)
-        run: pnpm --filter support-bot smoke:rerun
-
-      - name: Trace export example (opt-in, offline)
-        run: pnpm --filter support-bot test:trace
-
-      - name: Safety smoke example
-        run: pnpm --filter safety-smoke test
-
-      - name: Prompt-injection example
-        run: pnpm --filter prompt-injection test
-
-      - name: Streaming example
-        run: pnpm --filter streaming-chat test
-
-      - name: Baseline regression fixtures
-        run: pnpm --filter ci-baseline test
-
-      - name: PR comment fixtures (offline)
-        run: pnpm --filter pr-comment test
-
-      - name: Cloud upload example (mock ingest)
-        run: pnpm --filter cloud-upload test
-
-      - name: Record/replay example
-        run: pnpm --filter record-replay test
-
-      - name: RAG FAQ example
-        run: pnpm --filter rag-faq test
-
-      - name: Dataset generator example
-        run: pnpm --filter dataset-generator test
-
-      - name: Agent-tools example
-        run: pnpm --filter agent-tools test
-
-      - name: Multimodal caption example
-        run: pnpm --filter multimodal-caption test
-
-      - name: Audio voice example
-        run: pnpm --filter audio-voice test
-
-      - name: G-Eval example
-        run: pnpm --filter g-eval test
-
-      - name: Model matrix example
-        run: pnpm --filter model-matrix test
-
-      - name: Reference graders example
-        run: pnpm --filter reference-graders test
-
-      - name: Local red-team example
-        run: pnpm --filter redteam test
-
-      - name: DAG rubric example
-        run: pnpm --filter dag-rubric test
-
-      - name: Providers MCP webhook example
-        run: pnpm --filter providers-mcp test
-
-      - name: Concurrency and cache example
-        run: pnpm --filter concurrency-cache test
-
-      - name: Vitest adapter example
-        run: pnpm --filter vitest-adapter test
+      # Every package under examples/ runs its `test` script, one at a time.
+      # A new example is picked up without editing this workflow.
+      - name: Example suites
+        run: pnpm test:examples
 
       - uses: actions/setup-python@v5
         with:
@@ -138,37 +77,12 @@ jobs:
         with:
           name: promptrun-reports
           path: |
-            examples/support-bot/.promptrun/results/
-            examples/support-bot/.promptrun/trace.json
-            examples/support-bot/.promptrun/trace.otlp.json
-            examples/safety-smoke/.promptrun/results/
-            examples/prompt-injection/.promptrun/results/
-            examples/streaming-chat/.promptrun/results/
-            examples/ci-baseline/.promptrun/results/
-            examples/pr-comment/.promptrun/results/
+            examples/*/.promptrun/
             examples/cloud-upload/fixtures/sample-run.json
-            examples/record-replay/.promptrun/results/
-            examples/rag-faq/.promptrun/results/
-            examples/dataset-generator/.promptrun/results/
-            examples/agent-tools/.promptrun/results/
-            examples/multimodal-caption/.promptrun/results/
-            examples/audio-voice/.promptrun/results/
-            examples/g-eval/.promptrun/results/
-            examples/model-matrix/.promptrun/results/
-            examples/reference-graders/.promptrun/results/
-            examples/redteam/.promptrun/redteam/
-            examples/redteam/.promptrun/results/
-            examples/dag-rubric/.promptrun/results/
-            examples/providers-mcp/.promptrun/results/
-            examples/concurrency-cache/.promptrun/results/
-            examples/vitest/.promptrun/results/
-
+          include-hidden-files: true
           if-no-files-found: ignore
 
       - name: Record to cloud (optional)
         if: ${{ env.PROMPTRUN_CLOUD_TOKEN != '' }}
         working-directory: examples/support-bot
         run: pnpm exec promptrun run --record
-        env:
-          PROMPTRUN_CLOUD_TOKEN: ${{ secrets.PROMPTRUN_CLOUD_TOKEN }}
-          PROMPTRUN_CLOUD_URL: ${{ secrets.PROMPTRUN_CLOUD_URL }}

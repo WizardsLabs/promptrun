@@ -2,7 +2,7 @@
   "name": "promptrun-monorepo",
   "version": "1.1.0",
   "private": true,
-  "description": "PromptRun \u2014 Cypress for LLMs. Open-source LLM testing framework.",
+  "description": "PromptRun — Cypress for LLMs. Open-source LLM testing framework.",
   "license": "AGPL-3.0",
   "engines": {
     "node": ">=20"
@@ -12,7 +12,9 @@
     "build": "pnpm --filter @wizardslabs/promptrun run build",
     "check:npm-consumer": "node scripts/check-npm-consumer.mjs",
     "build:ui": "pnpm --filter @promptrun/runner-ui build",
-    "test": "pnpm --filter @promptrun/core test && pnpm --filter @promptrun/reporters test && pnpm --filter @promptrun/cli test && pnpm --filter support-bot test && pnpm --filter safety-smoke test && pnpm --filter prompt-injection test && pnpm --filter streaming-chat test && pnpm --filter ci-baseline test && pnpm --filter record-replay test && pnpm --filter rag-faq test && pnpm --filter dataset-generator test && pnpm --filter agent-tools test && pnpm --filter multimodal-caption test && pnpm --filter audio-voice test && pnpm --filter g-eval test && pnpm --filter model-matrix test && pnpm --filter reference-graders test && pnpm --filter redteam test && pnpm --filter dag-rubric test && pnpm --filter providers-mcp test && pnpm --filter concurrency-cache test && pnpm --filter vitest-adapter test && pnpm --filter @promptrun/runner-ui test",
+    "test": "pnpm test:unit && pnpm test:examples && pnpm --filter @promptrun/runner-ui test",
+    "test:unit": "pnpm --filter @promptrun/core test && pnpm --filter @promptrun/reporters test && pnpm --filter @promptrun/cli test",
+    "test:examples": "pnpm --filter \"./examples/*\" --workspace-concurrency=1 test && pnpm --filter support-bot smoke:rerun && pnpm --filter support-bot test:trace",
     "typecheck": "pnpm -r --filter @promptrun/core --filter @promptrun/reporters --filter @promptrun/cli run typecheck",
     "lint": "pnpm run typecheck",
     "check:telemetry": "node scripts/check-no-telemetry.mjs",
