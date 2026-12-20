@@ -85,7 +85,7 @@ const response = await chat.ask("Hello");
 // response.streamChunks — [{ index, delta, text, offsetMs }, ...]
 ```
 
-Each chunk also emits a `stream:chunk` timeline event for the visual runner. Tool execution (agent / `mockTools` / HTTP tools) emits `tool:call` then `tool:result`. See [`examples/streaming-chat`](../../examples/streaming-chat/) and [`examples/agent-tools`](../../examples/agent-tools/) for offline CI coverage.
+Each chunk also emits a `stream:chunk` timeline event for the visual runner. Tool execution (agent / `mockTools` / HTTP tools) emits `tool:call` then `tool:result`. See [`examples/streaming-chat`](https://github.com/WizardsLabs/promptrun/tree/main/examples/streaming-chat/) and [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools/) for offline CI coverage.
 
 ## Function — `target.fn`
 
@@ -163,7 +163,7 @@ await tools.apply([{ name: "lookup_order", arguments: { orderId: "42" } }]);
 | `target.agent({ tools })` | Model tool rounds call `execute`; results become `tool` turns |
 | `target.http({ tools })` | When `output` / `mockReply` returns `{ text, toolCalls }`, each call gets a local `result` |
 
-See [`examples/agent-tools/tests/mock-tools.llm.ts`](../../examples/agent-tools/tests/mock-tools.llm.ts) for an offline agent + HTTP suite.
+See [`examples/agent-tools/tests/mock-tools.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/mock-tools.llm.ts) for an offline agent + HTTP suite.
 
 ## MCP — `target.mcp`
 

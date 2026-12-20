@@ -238,7 +238,7 @@ await expect(convo).toSatisfy(
 );
 ```
 
-Also works on a `TargetResponse` that already carries `turns` (e.g. the last `ask` / `simulateUser` result). See [`examples/agent-tools/tests/conversation-expects.llm.ts`](../../examples/agent-tools/tests/conversation-expects.llm.ts).
+Also works on a `TargetResponse` that already carries `turns` (e.g. the last `ask` / `simulateUser` result). See [`examples/agent-tools/tests/conversation-expects.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/conversation-expects.llm.ts).
 
 Named metrics for knowledge retention, role, topic, completeness, and turn relevancy: [Conversation metrics](./conversation-metrics).
 
@@ -301,7 +301,7 @@ const last = await convo.simulateUser({
 await expect(last).toAchieveGoal("Get a refund for a late package");
 ```
 
-Use `judge.provider: "mock"` in CI (see [`examples/agent-tools/tests/goal-success.llm.ts`](../../examples/agent-tools/tests/goal-success.llm.ts)).
+Use `judge.provider: "mock"` in CI (see [`examples/agent-tools/tests/goal-success.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/agent-tools/tests/goal-success.llm.ts)).
 
 Async assertions must be `await`ed. Forgetting `await` can mark a test passed before the judge finishes.
 

@@ -38,6 +38,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # Same VitePress build the public site runs; fails on dead links.
+      - name: Docs build
+        run: pnpm docs:build
+
       - name: Lean published deps (install-size note)
         run: pnpm check:lean-deps
 

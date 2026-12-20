@@ -90,9 +90,9 @@ Typical rail order:
 
 `input` → `call` → `stream` → `tool` → `response` → `assertion` → `metric`
 
-**Streaming:** each delta is a `stream:chunk` event (`index`, `offsetMs`, `delta`, `textLength`). Pair with `toHaveTTFTBelow` / `toStreamMonotonically` — see [`examples/streaming-chat`](../../examples/streaming-chat/) (`tests/stream-timeline.llm.ts` asserts chunks on the live timeline).
+**Streaming:** each delta is a `stream:chunk` event (`index`, `offsetMs`, `delta`, `textLength`). Pair with `toHaveTTFTBelow` / `toStreamMonotonically` — see [`examples/streaming-chat`](https://github.com/WizardsLabs/promptrun/tree/main/examples/streaming-chat/) (`tests/stream-timeline.llm.ts` asserts chunks on the live timeline).
 
-**Tools:** agent / `mockTools` / HTTP tool execution emit `tool:call` then `tool:result` (name, arguments, result). Offline coverage: [`examples/agent-tools`](../../examples/agent-tools/) (`tests/tool-timeline.llm.ts`).
+**Tools:** agent / `mockTools` / HTTP tool execution emit `tool:call` then `tool:result` (name, arguments, result). Offline coverage: [`examples/agent-tools`](https://github.com/WizardsLabs/promptrun/tree/main/examples/agent-tools/) (`tests/tool-timeline.llm.ts`).
 
 - **Rerun** — re-executes only the selected case via `POST /api/run/:testId`
 - **Save as test** — export the case timeline as a stub `.llm.ts` download (see below)  
@@ -130,7 +130,7 @@ That demo case (`billing.refund.happy` in `packages/runner-ui/src/lib/mock-data.
 
 Committed runnable copy of the downloaded stub (offline `target.fn` replay):
 
-[`examples/support-bot/tests/exported-from-runner.llm.ts`](../../examples/support-bot/tests/exported-from-runner.llm.ts)
+[`examples/support-bot/tests/exported-from-runner.llm.ts`](https://github.com/WizardsLabs/promptrun/blob/main/examples/support-bot/tests/exported-from-runner.llm.ts)
 
 ```bash
 pnpm --filter support-bot test   # includes the exported stub in CI

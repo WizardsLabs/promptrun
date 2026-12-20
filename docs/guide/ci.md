@@ -73,7 +73,7 @@ jobs:
           reporters: json junit markdown html
 ```
 
-`@v1` follows the newest 1.x release and moves with each one. Pin an exact release (`@v1.1.0`) or a commit SHA if you want upgrades to be explicit.
+`@v1` follows the newest 1.x release and moves with each one. Pin an exact release (`@v1.1.1`) or a commit SHA if you want upgrades to be explicit.
 
 ### Inputs
 
@@ -100,7 +100,7 @@ The Action fails the step when `exit-code` is non-zero, and still uploads artifa
 ### Install modes
 
 1. **Already a dependency** (recommended) — install your app as usual; leave `version` empty. The Action finds `node_modules/.bin/promptrun`.
-2. **Action installs PromptRun** — set `version: "1.1.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
+2. **Action installs PromptRun** — set `version: "1.1.1"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
 
 ### Exit codes
 
@@ -343,7 +343,7 @@ This repo’s main workflow also installs the companion package under `sdks/pyth
 
 ## Publishing the npm package
 
-Merging to `main` publishes the npm package. [`.github/workflows/publish.yml`](../../.github/workflows/publish.yml) builds the package, runs the packed-install check, and publishes with npm trusted publishing (OIDC). The workflow can also be started with **Run workflow** (`workflow_dispatch`).
+Merging to `main` publishes the npm package. [`.github/workflows/publish.yml`](https://github.com/WizardsLabs/promptrun/blob/main/.github/workflows/publish.yml) builds the package, runs the packed-install check, and publishes with npm trusted publishing (OIDC). The workflow can also be started with **Run workflow** (`workflow_dispatch`).
 
 The job needs `id-token: write` so GitHub Actions can mint the OIDC token. It does not use `NPM_TOKEN` or `NODE_AUTH_TOKEN`. There is no GitHub environment on this job.
 

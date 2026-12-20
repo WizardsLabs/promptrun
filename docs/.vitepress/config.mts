@@ -5,11 +5,15 @@ export default defineConfig({
   description:
     "Cypress for LLMs — write, run, and report tests against language model apps and agents.",
   lang: "en-US",
+  // Published at https://promptrun.dev/docs/ (built by WizardsLabs/promptrun-site).
+  base: "/docs/",
+  srcExclude: ["README.md"],
   cleanUrls: true,
   lastUpdated: true,
 
   head: [
-    ["meta", { name: "theme-color", content: "#0f766e" }],
+    ["link", { rel: "icon", href: "https://promptrun.dev/assets/mark.svg" }],
+    ["meta", { name: "theme-color", content: "#1351b4" }],
     ["meta", { property: "og:title", content: "PromptRun" }],
     [
       "meta",
@@ -22,24 +26,35 @@ export default defineConfig({
 
   themeConfig: {
     siteTitle: "PromptRun",
-    logo: undefined,
+    logo: "https://promptrun.dev/assets/mark.svg",
     nav: [
-      { text: "Guide", link: "/guide/introduction", activeMatch: "/guide/" },
+      { text: "Get started", link: "/get-started/why-promptrun", activeMatch: "/get-started/" },
+      { text: "Guide", link: "/guide/how-it-works", activeMatch: "/guide/" },
       { text: "API", link: "/api/", activeMatch: "/api/" },
-      {
-        text: "GitHub",
-        link: "https://github.com/WizardsLabs/promptrun",
-      },
+      { text: "Cloud", link: "https://cloud.promptrun.dev" },
+      { text: "promptrun.dev", link: "https://promptrun.dev" },
     ],
 
     sidebar: {
+      "/get-started/": [
+        {
+          text: "Get started",
+          items: [
+            { text: "Why PromptRun", link: "/get-started/why-promptrun" },
+            { text: "Install", link: "/get-started/install" },
+            { text: "Write your first test", link: "/get-started/first-test" },
+            { text: "Open the visual runner", link: "/get-started/visual-runner" },
+            { text: "Cloud", link: "/get-started/cloud" },
+          ],
+        },
+        { text: "Next", items: [{ text: "Guides", link: "/guide/how-it-works" }, { text: "API reference", link: "/api/" }] },
+      ],
       "/guide/": [
         {
-          text: "Getting started",
+          text: "Basics",
           items: [
-            { text: "Introduction", link: "/guide/introduction" },
             { text: "How it works", link: "/guide/how-it-works" },
-            { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Setup & troubleshooting", link: "/guide/getting-started" },
             { text: "Privacy & telemetry", link: "/guide/privacy" },
           ],
         },
@@ -76,7 +91,6 @@ export default defineConfig({
             { text: "Record & replay", link: "/guide/record-replay" },
             { text: "Visual runner", link: "/guide/visual-runner" },
             { text: "CI & GitHub Action", link: "/guide/ci" },
-            { text: "Privacy & telemetry", link: "/guide/privacy" },
             { text: "Python companion SDK", link: "/guide/python-sdk" },
           ],
         },
@@ -129,8 +143,8 @@ export default defineConfig({
     ],
 
     footer: {
-      message: "Released under the AGPL-3.0 License.",
-      copyright: "Copyright © WizardsLabs",
+      message: 'Released under the AGPL-3.0 License. <a href="https://cloud.promptrun.dev">PromptRun Cloud</a> is operated by <a href="https://wizardslabs.com">WizardsLabs</a>.',
+      copyright: 'Copyright © <a href="https://wizardslabs.com">WizardsLabs</a>',
     },
 
     search: {
