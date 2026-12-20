@@ -223,7 +223,7 @@ jobs:
 | `working-directory` | `.` | Base directory for relative paths |
 | `dry-run` | `false` | Write the body to the job summary only (no API) |
 | `title` | `PromptRun` | Comment heading |
-| `github-token` | `${{ github.token }}` | Token with `pull-requests: write` |
+| `github-token` | <code v-pre>${{ github.token }}</code> | Token with `pull-requests: write` |
 
 On re-runs the Action **updates** the existing sticky comment (HTML marker `<!-- promptrun-report -->`) instead of spamming new ones.
 

@@ -1,6 +1,6 @@
 # Cloud upload
 
-Upload a saved **RunResult** JSON to PromptRun Cloud (self-hosted or hosted) with the CLI — no hand-rolled `curl`.
+Upload a saved **RunResult** JSON to [PromptRun Cloud](https://cloud.promptrun.dev), the hosted service, with the CLI — no hand-rolled `curl`.
 
 ```bash
 promptrun upload results.json
