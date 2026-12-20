@@ -1,0 +1,44 @@
+# Copy this file to .github/workflows/promptrun.yml in your app repository.
+#
+# It installs your dependencies (with @wizardslabs/promptrun among them),
+# runs your PromptRun suites, uploads the reports as an artifact, and posts
+# a sticky summary comment on pull requests.
+name: PromptRun
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write # only for the PR comment step
+
+jobs:
+  promptrun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run PromptRun suites
+        id: promptrun
+        uses: WizardsLabs/promptrun/actions/promptrun@v1
+        with:
+          working-directory: .
+          reporters: json junit markdown
+        # env:
+        #   OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}       # live targets / judges
+        #   PROMPTRUN_CLOUD_TOKEN: ${{ secrets.PROMPTRUN_CLOUD_TOKEN }} # optional Cloud upload
+
+      - name: Comment results on the PR
+        if: always() && github.event_name == 'pull_request'
+        uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@v1
+        with:
+          working-directory: .

@@ -1,0 +1,66 @@
+# Smoke test for the composite actions in actions/. It runs them from this
+# checkout (`uses: ./actions/...`) against examples/support-bot, so a change
+# to an action is tested before it is tagged.
+#
+# This is CI for the actions, not a template. The copyable consumer workflow
+# is examples/github-actions/promptrun.yml.
+name: Actions smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "actions/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/actions-smoke.yml"
+  pull_request:
+    paths:
+      - "actions/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/actions-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      # The monorepo builds the CLI from source; consumer repos install it from npm.
+      - name: Install and build PromptRun
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Run suite via actions/promptrun
+        id: promptrun
+        uses: ./actions/promptrun
+        with:
+          working-directory: examples/support-bot
+          reporters: json junit markdown html
+          artifact-name: actions-smoke-promptrun-reports
+
+      - name: Check action outputs
+        run: |
+          set -euo pipefail
+          test "${{ steps.promptrun.outputs.exit-code }}" = "0"
+          test -d "${{ steps.promptrun.outputs.results-path }}"
+
+      # dry-run prints the comment instead of posting it, so no write permission is needed.
+      - name: Render PR comment via actions/promptrun-pr-comment
+        uses: ./actions/promptrun-pr-comment
+        with:
+          working-directory: examples/support-bot
+          results-path: .promptrun/results
+          dry-run: "true"

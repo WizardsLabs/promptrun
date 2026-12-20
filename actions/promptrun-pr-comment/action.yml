@@ -4,7 +4,7 @@ description: >
   pull request using the GitHub CLI. Requires `pull-requests: write`.
 author: WizardsLabs
 branding:
-  icon: comment-discussion
+  icon: message-square
   color: green
 
 inputs:
