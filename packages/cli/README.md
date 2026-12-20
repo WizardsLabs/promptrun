@@ -12,10 +12,7 @@ npx promptrun run --tag smoke
 promptrun init
 promptrun run --tag smoke --repeat 3 --record
 promptrun run --trace-file .promptrun/trace.json   # opt-in local file only
-promptrun upload results.json                     # saved RunResult → cloud (or mock)
-promptrun generate-tests dataset/faq.jsonl -o tests/generated.llm.ts
-promptrun generate-tests --from-docs ./kb --out dataset/faq.jsonl --count 20
-promptrun comment-pr --results .promptrun/results --dry-run
+promptrun upload results.json                     # saved RunResult → PromptRun Cloud
 promptrun open
 ```
 
@@ -25,7 +22,7 @@ promptrun open
 
 `promptrun init` copies packaged templates (`promptrun.config.ts` + smoke / rag / agent skeletons) that import from `"@wizardslabs/promptrun"`. Filter with `--tag smoke|rag|agent`.
 
-`promptrun generate-tests` turns `{question, context}` JSONL into a `.llm.ts` suite (`test.each` or per-row tests). `--from-docs` writes that JSONL from local documents; review those rows before treating them as a release gate. See the [dataset generator guide](../../docs/guide/dataset-generator.md).
+`promptrun generate-tests` and `promptrun redteam` are deprecated since 1.2.0 and removed in 2.0.0; use `test.each` with a JSONL path ([data-driven tests](../../docs/guide/data-driven.md)) and the [red-team example](../../examples/redteam). `comment-pr` is internal to the PR comment GitHub Action and hidden from `--help`.
 
 `promptrun upload` POSTs a saved RunResult JSON to PromptRun Cloud (same contract as `run --record`). Prefer it over curl. Offline mock: [`examples/cloud-upload`](../../examples/cloud-upload). Guide: [Cloud upload](../../docs/guide/cloud-upload.md).
 

@@ -221,6 +221,55 @@ describe("uploadCommand", () => {
     }
   });
 
+  it("sends nothing without a token and defaults to PromptRun Cloud", async () => {
+    const mock = await startMockCloud();
+    servers.push(mock.server);
+    const dir = mkdtempSync(join(tmpdir(), "promptrun-upload-notoken-"));
+    dirs.push(dir);
+    const file = join(dir, "results.json");
+    writeFileSync(file, JSON.stringify(fixtureRun("run_no_token")), "utf8");
+    const previous = {
+      token: process.env.PROMPTRUN_CLOUD_TOKEN,
+      legacy: process.env.NOMBRE_CLOUD_TOKEN,
+      url: process.env.PROMPTRUN_CLOUD_URL,
+    };
+    delete process.env.PROMPTRUN_CLOUD_TOKEN;
+    delete process.env.NOMBRE_CLOUD_TOKEN;
+    delete process.env.PROMPTRUN_CLOUD_URL;
+    try {
+      const res = await uploadCommand({ file, cwd: dir });
+      expect(res.ok).toBe(false);
+      expect(res.error).toMatch(/No Cloud token/);
+      expect(res.endpoint).toBe("https://cloud.promptrun.dev");
+      expect(mock.posts).toHaveLength(0);
+    } finally {
+      restoreEnv(previous);
+    }
+  });
+
+  it("still reads the deprecated NOMBRE_CLOUD_TOKEN", async () => {
+    const mock = await startMockCloud();
+    servers.push(mock.server);
+    const dir = mkdtempSync(join(tmpdir(), "promptrun-upload-legacy-"));
+    dirs.push(dir);
+    const file = join(dir, "results.json");
+    writeFileSync(file, JSON.stringify(fixtureRun("run_legacy_token")), "utf8");
+    const previous = {
+      token: process.env.PROMPTRUN_CLOUD_TOKEN,
+      legacy: process.env.NOMBRE_CLOUD_TOKEN,
+      url: process.env.PROMPTRUN_CLOUD_URL,
+    };
+    delete process.env.PROMPTRUN_CLOUD_TOKEN;
+    process.env.NOMBRE_CLOUD_TOKEN = "legacy";
+    try {
+      const res = await uploadCommand({ file, cwd: dir, endpoint: mock.baseUrl });
+      expect(res.ok).toBe(true);
+      expect(mock.posts[0]?.auth).toBe("Bearer legacy");
+    } finally {
+      restoreEnv(previous);
+    }
+  });
+
   it("prefers --token over the environment and .env", async () => {
     const mock = await startMockCloud();
     servers.push(mock.server);

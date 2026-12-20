@@ -73,7 +73,7 @@ export default defineConfig({
             { text: "Trajectory match", link: "/guide/trajectory" },
             { text: "DAG rubrics", link: "/guide/dag" },
             { text: "RAG testing", link: "/guide/rag" },
-            { text: "Dataset generator", link: "/guide/dataset-generator" },
+            { text: "Data-driven tests", link: "/guide/data-driven" },
             { text: "Multimodal inputs & asserts", link: "/guide/multimodal" },
             { text: "Audio turns", link: "/guide/audio" },
             { text: "Judge & embeddings", link: "/guide/judge-embeddings" },

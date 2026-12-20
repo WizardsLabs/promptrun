@@ -73,7 +73,7 @@ jobs:
           reporters: json junit markdown html
 ```
 
-`@v1` follows the newest 1.x release and moves with each one. Pin an exact release (`@v1.1.1`) or a commit SHA if you want upgrades to be explicit.
+`@v1` follows the newest 1.x release and moves with each one. Pin an exact release (`@v1.2.0`) or a commit SHA if you want upgrades to be explicit.
 
 ### Inputs
 
@@ -100,7 +100,7 @@ The Action fails the step when `exit-code` is non-zero, and still uploads artifa
 ### Install modes
 
 1. **Already a dependency** (recommended) — install your app as usual; leave `version` empty. The Action finds `node_modules/.bin/promptrun`.
-2. **Action installs PromptRun** — set `version: "1.1.1"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
+2. **Action installs PromptRun** — set `version: "1.2.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
 
 ### Exit codes
 
@@ -227,32 +227,7 @@ jobs:
 
 On re-runs the Action **updates** the existing sticky comment (HTML marker `<!-- promptrun-report -->`) instead of spamming new ones.
 
-### CLI (`gh`)
-
-```bash
-# After promptrun run wrote .promptrun/results/latest.json:
-promptrun comment-pr --results .promptrun/results
-
-# Offline preview (no GitHub call):
-promptrun comment-pr --results .promptrun/results --dry-run --out comment.md
-```
-
-| Flag | Effect |
-|------|--------|
-| `--results <path>` | RunResult JSON or results dir (`latest.json`) |
-| `--dry-run` | Print body; do not call GitHub |
-| `--out <path>` | Also write the Markdown file |
-| `--pr <n>` | PR number (auto-detected in Actions / `gh pr view`) |
-| `--repo owner/name` | Override repository |
-| `--no-update` | Always create a new comment |
-
-### Offline example (CI)
-
-[`examples/pr-comment`](https://github.com/WizardsLabs/promptrun/tree/main/examples/pr-comment) formats a fixture RunResult and exercises `comment-pr --dry-run` with no network:
-
-```bash
-pnpm --filter pr-comment test
-```
+Outside GitHub Actions, build the same Markdown with `formatPrComment(result)` from `@wizardslabs/promptrun/reporters` and post it with your CI's own API. The `markdown` reporter writes a similar summary to `.promptrun/results/`.
 
 For forks or jobs without write permission, set `dry-run: true` on the Action.
 

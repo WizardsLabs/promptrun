@@ -138,7 +138,7 @@ python -m promptrun run examples/sample_suite.py -o results.json --upload-mode r
 `--upload-mode` on the Python runner stamps metadata on the JSON (`results-only` | `full` | `none`). To **POST** that file to cloud, use the TypeScript CLI helper (no curl):
 
 ```bash
-promptrun upload results.json --endpoint http://127.0.0.1:4320 --token promptrun_dev_token
+promptrun upload results.json --token "$PROMPTRUN_CLOUD_TOKEN"
 ```
 
 See [Cloud upload](./cloud-upload) and the offline mock in `examples/cloud-upload/`.

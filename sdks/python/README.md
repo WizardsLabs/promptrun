@@ -59,7 +59,7 @@ pytest examples/rag_suite.py
 Writes `results.json` (RunResult schema 1.0.0). Prefer the TypeScript CLI upload helper over curl:
 
 ```bash
-promptrun upload results.json --endpoint http://127.0.0.1:4320 --token promptrun_dev_token
+promptrun upload results.json --token "$PROMPTRUN_CLOUD_TOKEN"
 ```
 
 ## Programmatic API

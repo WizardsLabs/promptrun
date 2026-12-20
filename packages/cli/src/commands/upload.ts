@@ -6,7 +6,7 @@ import {
   type PromptRunConfig,
   type RunResult,
 } from "@promptrun/core";
-import { uploadRunToCloud } from "../cloud-upload.js";
+import { DEFAULT_CLOUD_URL, uploadRunToCloud } from "../cloud-upload.js";
 import { envValue, loadDotEnv } from "../dotenv.js";
 
 export type UploadMode = "none" | "results-only" | "full";
@@ -93,7 +93,7 @@ export async function uploadCommand(
     opts.endpoint?.trim() ||
     envValue("PROMPTRUN_CLOUD_URL") ||
     baseConfig.cloud?.endpoint?.trim() ||
-    "http://127.0.0.1:4320";
+    DEFAULT_CLOUD_URL;
   const cloud: NonNullable<PromptRunConfig["cloud"]> = {
     ...baseConfig.cloud,
     enabled: true,
@@ -120,7 +120,7 @@ export async function uploadCommand(
     endpoint: opts.endpoint,
   });
 
-  const reportedEndpoint = (cloud.endpoint ?? "http://127.0.0.1:4320").replace(
+  const reportedEndpoint = (cloud.endpoint ?? DEFAULT_CLOUD_URL).replace(
     /\/$/,
     "",
   );

@@ -247,6 +247,6 @@ const prBody = formatPrComment(result); // sticky PR comment (pass/fail/flaky/co
 | `markdown` | `report.md` (App / Judge / Total table + per-case costs) |
 | `html` | `report.html` (App / Judge / Total cards + columns) |
 
-`formatPrComment(result)` returns sticky Markdown for GitHub PR comments (`promptrun comment-pr` / `actions/promptrun-pr-comment`). See [CI — PR comment reporter](/guide/ci#pr-comment-reporter).
+`formatPrComment(result)` returns sticky Markdown for GitHub PR comments (used by `actions/promptrun-pr-comment`). See [CI — PR comment reporter](/guide/ci#pr-comment-reporter).
 
 Custom reporters: `registerReporter(name, fn)` from `promptrun`.

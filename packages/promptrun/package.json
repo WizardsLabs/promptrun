@@ -1,6 +1,6 @@
 {
   "name": "@wizardslabs/promptrun",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "PromptRun — Cypress for LLMs. Test language-model apps and agents locally.",
   "license": "AGPL-3.0",
   "type": "module",
