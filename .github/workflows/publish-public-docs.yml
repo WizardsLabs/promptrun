@@ -1,6 +1,7 @@
-# When framework docs land on main, ask the public site to regenerate /docs
-# from this repository. The site also polls main on a schedule, so a missing
-# SITE_DISPATCH_TOKEN delays publish instead of dropping the update.
+# When docs land on main, ask WizardsLabs/promptrun-site to publish this
+# commit: it updates framework-docs.lock, and Cloudflare Pages rebuilds
+# https://promptrun.dev/docs/ with VitePress from that commit. The site also
+# checks main on a schedule, so a missing SITE_DISPATCH_TOKEN only delays it.
 name: Publish public docs
 
 on:
@@ -8,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "pnpm-lock.yaml"
       - ".github/workflows/publish-public-docs.yml"
 
 permissions:
@@ -26,8 +28,7 @@ jobs:
           set -euo pipefail
           if [ -z "${TOKEN:-}" ]; then
             echo "SITE_DISPATCH_TOKEN is not set."
-            echo "WizardsLabs/promptrun-site still regenerates /docs from this main on its 15-minute schedule."
-            echo "Publishing that page live needs CLOUDFLARE_API_TOKEN on the site repository."
+            echo "WizardsLabs/promptrun-site picks up this commit on its schedule instead."
             exit 0
           fi
           curl -fsS -X POST \

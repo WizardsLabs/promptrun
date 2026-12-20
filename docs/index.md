@@ -7,8 +7,8 @@ hero:
   tagline: Write, run, and report tests against language model apps and agents — locally, in your network, with a visual runner.
   actions:
     - theme: brand
-      text: Get Started
-      link: /guide/getting-started
+      text: Get started
+      link: /get-started/why-promptrun
     - theme: alt
       text: GitHub
       link: https://github.com/WizardsLabs/promptrun

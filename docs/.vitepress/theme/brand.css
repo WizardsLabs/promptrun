@@ -1,0 +1,17 @@
+/* PromptRun brand colors (WizardsLabs/promptrun-brand tokens v1) on the default VitePress theme. */
+:root {
+  --vp-c-brand-1: #1351b4; /* cyanotype */
+  --vp-c-brand-2: #0c3577; /* prussian */
+  --vp-c-brand-3: #1351b4;
+  --vp-c-brand-soft: rgba(19, 81, 180, 0.12);
+  --vp-c-bg-alt: #f4f6fa; /* paper */
+  --vp-c-text-1: #0c1424; /* ink */
+  --vp-c-text-2: #455066; /* graphite */
+}
+
+.dark {
+  --vp-c-brand-1: #8fb2e8; /* exposure */
+  --vp-c-brand-2: #b4cbef;
+  --vp-c-brand-3: #1351b4;
+  --vp-c-brand-soft: rgba(143, 178, 232, 0.16);
+}

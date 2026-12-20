@@ -79,4 +79,4 @@ pnpm test   # includes suite-watch SSE parse tests
 ## Package
 
 - Name: `@promptrun/runner-ui`
-- Version: `1.1.0`
+- Version: `1.1.1`
