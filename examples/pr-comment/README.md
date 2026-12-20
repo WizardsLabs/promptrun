@@ -29,11 +29,11 @@ jobs:
           node-version: 20
       - run: npm ci
 
-      - uses: WizardsLabs/promptrun/actions/promptrun@main
+      - uses: WizardsLabs/promptrun/actions/promptrun@v1
         with:
           reporters: json junit markdown
 
-      - uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@main
+      - uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@v1
         if: github.event_name == 'pull_request'
         with:
           results-path: .promptrun/results

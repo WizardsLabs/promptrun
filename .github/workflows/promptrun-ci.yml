@@ -1,0 +1,173 @@
+# Reusable workflow: a complete PromptRun CI job for your app repository.
+#
+#   jobs:
+#     promptrun:
+#       uses: WizardsLabs/promptrun/.github/workflows/promptrun-ci.yml@v1
+#       permissions:
+#         contents: read
+#         pull-requests: write
+#       secrets: inherit
+#
+# It checks out the caller's repository, installs dependencies with the
+# lockfile's package manager, runs `promptrun run` through the official
+# composite action, uploads the reports, and comments on pull requests.
+# Every input is optional. Provider keys and the Cloud token are read from
+# the secrets listed below (pass them, or use `secrets: inherit`).
+# See docs/guide/ci.md.
+name: PromptRun CI (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory with promptrun.config.ts or your tests
+        type: string
+        default: "."
+      node-version:
+        description: Node.js version
+        type: string
+        default: "20"
+      package-manager:
+        description: npm, pnpm, yarn, or bun. Detected from the lockfile when empty.
+        type: string
+        default: ""
+      install-command:
+        description: Install command. Defaults to the package manager's frozen install.
+        type: string
+        default: ""
+      version:
+        description: Install @wizardslabs/promptrun@<version> when it is not a dependency yet
+        type: string
+        default: ""
+      args:
+        description: Extra arguments for `promptrun run` (for example `--tag smoke`)
+        type: string
+        default: ""
+      reporters:
+        description: Space-separated reporters (json junit markdown html)
+        type: string
+        default: "json junit markdown"
+      artifact-name:
+        description: Name of the uploaded reports artifact
+        type: string
+        default: "promptrun-reports"
+      pr-comment:
+        description: Post a sticky results comment on pull requests (needs pull-requests write)
+        type: boolean
+        default: true
+    secrets:
+      OPENAI_API_KEY:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
+      GEMINI_API_KEY:
+        required: false
+      GOOGLE_API_KEY:
+        required: false
+      GROQ_API_KEY:
+        required: false
+      AZURE_OPENAI_API_KEY:
+        required: false
+      PROMPTRUN_CLOUD_TOKEN:
+        required: false
+      PROMPTRUN_CLOUD_URL:
+        required: false
+    outputs:
+      exit-code:
+        description: Exit code from `promptrun run`
+        value: ${{ jobs.promptrun.outputs.exit-code }}
+
+jobs:
+  promptrun:
+    runs-on: ubuntu-latest
+    outputs:
+      exit-code: ${{ steps.run.outputs.exit-code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect package manager
+        id: pm
+        shell: bash
+        env:
+          PM: ${{ inputs.package-manager }}
+        run: |
+          set -euo pipefail
+          pm="${PM}"
+          if [[ -z "${pm}" ]]; then
+            if [[ -f pnpm-lock.yaml ]]; then pm=pnpm
+            elif [[ -f yarn.lock ]]; then pm=yarn
+            elif [[ -f bun.lockb || -f bun.lock ]]; then pm=bun
+            else pm=npm
+            fi
+          fi
+          case "${pm}" in
+            npm) install="npm ci"; cache=npm ;;
+            pnpm) install="pnpm install --frozen-lockfile"; cache=pnpm ;;
+            yarn) install="yarn install --frozen-lockfile"; cache=yarn ;;
+            bun) install="bun install --frozen-lockfile"; cache="" ;;
+            *) echo "unsupported package manager: ${pm}" >&2; exit 1 ;;
+          esac
+          if [[ ! -f package.json ]]; then install=""; cache=""; fi
+          {
+            echo "name=${pm}"
+            echo "install=${install}"
+            echo "cache=${cache}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - if: steps.pm.outputs.name == 'pnpm'
+        uses: pnpm/action-setup@v4
+
+      - if: steps.pm.outputs.name == 'bun'
+        uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ steps.pm.outputs.cache }}
+
+      - name: Install dependencies
+        if: inputs.install-command != '' || steps.pm.outputs.install != ''
+        shell: bash
+        env:
+          INSTALL: ${{ inputs.install-command || steps.pm.outputs.install }}
+        run: ${INSTALL}
+
+      # Only secrets that were passed become environment variables, so the
+      # CLI never sees an empty key.
+      - name: Export provided secrets
+        shell: bash
+        env:
+          IN_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          IN_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IN_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IN_GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          IN_GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          IN_AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          IN_PROMPTRUN_CLOUD_TOKEN: ${{ secrets.PROMPTRUN_CLOUD_TOKEN }}
+          IN_PROMPTRUN_CLOUD_URL: ${{ secrets.PROMPTRUN_CLOUD_URL }}
+        run: |
+          set -euo pipefail
+          for name in OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY GOOGLE_API_KEY GROQ_API_KEY AZURE_OPENAI_API_KEY PROMPTRUN_CLOUD_TOKEN PROMPTRUN_CLOUD_URL; do
+            var="IN_${name}"
+            value="${!var:-}"
+            if [[ -n "${value}" ]]; then
+              echo "${name}=${value}" >> "${GITHUB_ENV}"
+            fi
+          done
+
+      - name: Run PromptRun
+        id: run
+        uses: WizardsLabs/promptrun/actions/promptrun@v1
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          version: ${{ inputs.version }}
+          package-manager: ${{ steps.pm.outputs.name }}
+          args: ${{ inputs.args }}
+          reporters: ${{ inputs.reporters }}
+          artifact-name: ${{ inputs.artifact-name }}
+
+      - name: Comment results on the pull request
+        if: always() && inputs.pr-comment && github.event_name == 'pull_request' && steps.run.outputs.results-path != ''
+        uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@v1
+        with:
+          working-directory: ${{ inputs.working-directory }}

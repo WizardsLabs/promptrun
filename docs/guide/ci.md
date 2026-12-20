@@ -2,6 +2,44 @@
 
 PromptRun fits standard Node CI: install, build, run suites, upload artifacts. Flaky tests exit `0` by default — tighten `passRate` if you want soft failures to fail the job.
 
+## Reusable workflow (quickest)
+
+One job in your repository runs everything: checkout, Node setup, dependency install (npm, pnpm, yarn, or bun, detected from the lockfile), `promptrun run`, report upload, and a sticky pull request comment.
+
+```yaml
+name: PromptRun
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  promptrun:
+    uses: WizardsLabs/promptrun/.github/workflows/promptrun-ci.yml@v1
+    permissions:
+      contents: read
+      pull-requests: write # PR comment; set pr-comment: false to drop it
+    secrets: inherit # API keys for live targets or judges, Cloud token
+    with:
+      working-directory: .
+      args: --tag smoke
+```
+
+| Input | Default | Description |
+|-------|---------|-------------|
+| `working-directory` | `.` | Directory with `promptrun.config.ts` / tests |
+| `node-version` | `20` | Node.js version |
+| `package-manager` | _(lockfile)_ | `npm`, `pnpm`, `yarn`, or `bun` |
+| `install-command` | _(frozen install)_ | Override the install command |
+| `version` | _(empty)_ | Install `@wizardslabs/promptrun@<version>` when it is not a dependency |
+| `args` | _(empty)_ | Extra flags for `promptrun run` |
+| `reporters` | `json junit markdown` | Space-separated reporters |
+| `artifact-name` | `promptrun-reports` | Artifact name |
+| `pr-comment` | `true` | Post the sticky results comment on pull requests |
+
+With `secrets: inherit`, these repository secrets reach `promptrun run` as environment variables when they exist: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GROQ_API_KEY`, `AZURE_OPENAI_API_KEY`, `PROMPTRUN_CLOUD_TOKEN`, and `PROMPTRUN_CLOUD_URL`. For any other variable, use the Action below in your own job and set `env:` on that step.
+
 ## Official GitHub Action
 
 Use the in-repo composite action [`actions/promptrun`](https://github.com/WizardsLabs/promptrun/tree/main/actions/promptrun) to run suites, upload reports, and fail the job from PromptRun’s exit code.
@@ -28,14 +66,14 @@ jobs:
       - run: npm ci
 
       - name: PromptRun
-        uses: WizardsLabs/promptrun/actions/promptrun@main
+        uses: WizardsLabs/promptrun/actions/promptrun@v1
         with:
           working-directory: .
           args: --tag smoke
           reporters: json junit markdown html
 ```
 
-Pin to a tag or commit SHA in production (`@v1`, `@<sha>`) once you depend on a release.
+`@v1` follows the newest 1.x release and moves with each one. Pin an exact release (`@v1.1.0`) or a commit SHA if you want upgrades to be explicit.
 
 ### Inputs
 
@@ -62,7 +100,7 @@ The Action fails the step when `exit-code` is non-zero, and still uploads artifa
 ### Install modes
 
 1. **Already a dependency** (recommended) — install your app as usual; leave `version` empty. The Action finds `node_modules/.bin/promptrun`.
-2. **Action installs PromptRun** — set `version: "1.1.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/@wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
+2. **Action installs PromptRun** — set `version: "1.1.0"` (or another published version) and optionally `package-manager: pnpm`. That runs `npm install -D @wizardslabs/promptrun@<version>` (or the equivalent for pnpm, yarn, or bun).
 
 ### Exit codes
 
@@ -168,13 +206,13 @@ jobs:
       - run: npm ci
 
       - name: PromptRun
-        uses: WizardsLabs/promptrun/actions/promptrun@main
+        uses: WizardsLabs/promptrun/actions/promptrun@v1
         with:
           reporters: json junit markdown
 
       - name: PromptRun PR comment
         if: github.event_name == 'pull_request'
-        uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@main
+        uses: WizardsLabs/promptrun/actions/promptrun-pr-comment@v1
         with:
           results-path: .promptrun/results
 ```
@@ -264,7 +302,7 @@ In a workflow:
 
 ```yaml
 - name: PromptRun with baseline gate
-  uses: WizardsLabs/promptrun/actions/promptrun@main
+  uses: WizardsLabs/promptrun/actions/promptrun@v1
   with:
     working-directory: .
     args: --baseline .promptrun/results/baseline.json --max-cost-increase 0.1
