@@ -5,7 +5,7 @@ Composite action that runs `promptrun run`, uploads `.promptrun/results` artifac
 ## Usage
 
 ```yaml
-- uses: WizardsLabs/promptrun/actions/promptrun@main
+- uses: WizardsLabs/promptrun/actions/promptrun@v1
   with:
     working-directory: .
     args: --tag smoke

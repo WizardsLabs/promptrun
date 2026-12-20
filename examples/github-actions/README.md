@@ -10,3 +10,15 @@ repository. The framework tests the actions themselves in
 [`.github/workflows/actions-smoke.yml`](../../.github/workflows/actions-smoke.yml).
 
 See [CI](../../docs/guide/ci.md) for every input and output.
+
+Prefer fewer lines? Call the reusable workflow instead of copying steps:
+
+```yaml
+jobs:
+  promptrun:
+    uses: WizardsLabs/promptrun/.github/workflows/promptrun-ci.yml@v1
+    permissions:
+      contents: read
+      pull-requests: write
+    secrets: inherit
+```
