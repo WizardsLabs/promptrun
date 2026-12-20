@@ -10,7 +10,7 @@ VitePress remains the local preview.
 
 1. Edit markdown under `docs/guide/` or `docs/api/`, and add the page to `.vitepress/config.mts` when it should appear in the VitePress sidebar.
 2. Merge that change to `main`.
-3. [`.github/workflows/publish-public-docs.yml`](../.github/workflows/publish-public-docs.yml) notifies [`WizardsLabs/promptrun-site`](https://github.com/WizardsLabs/promptrun-site) when `SITE_DISPATCH_TOKEN` is configured.
+3. [`.github/workflows/publish-public-docs.yml`](../.github/workflows/publish-public-docs.yml) notifies the [promptrun.dev](https://promptrun.dev) site repo when `SITE_DISPATCH_TOKEN` is configured.
 4. The site also regenerates from `main` on a 15-minute schedule. Publishing that page to the public docs needs `CLOUDFLARE_API_TOKEN` on the site repository. `SITE_DISPATCH_TOKEN` only makes the refresh immediate.
 
 A new guide file is published even before it is added to the sidebar. Adding it to the sidebar sets the public nav label and order.

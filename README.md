@@ -122,7 +122,7 @@ suite("Support: returns", () => {
 
 ## Cloud
 
-Paid/self-hosted cloud (history, dashboards, gates) lives in the private sibling repo [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud). Upload a just-finished run with `promptrun run --record`, or a saved JSON with `promptrun upload results.json` (prefer the helper over curl). Offline mock: `examples/cloud-upload/`.
+[PromptRun Cloud](https://promptrun.dev/#cloud) is the paid hosted service (history, dashboards, gates) at [cloud.promptrun.dev](https://cloud.promptrun.dev). Upload a just-finished run with `promptrun run --record`, or a saved JSON with `promptrun upload results.json` (prefer the helper over curl). Offline mock: `examples/cloud-upload/`.
 
 ## Python companion SDK
 
@@ -140,4 +140,4 @@ See [Python companion SDK guide](./docs/guide/python-sdk.md).
 ## License
 
 - **Core, CLI, reporters, runner-ui, Python companion SDK:** [AGPL-3.0](./LICENSE)
-- **Cloud:** private product — see [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud)
+- **Cloud:** proprietary hosted service, not covered by the AGPL — see [PromptRun Cloud](https://promptrun.dev/#cloud)
