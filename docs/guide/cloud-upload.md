@@ -99,10 +99,10 @@ Both POST to `/api/v1/runs?uploadMode=…`. Modes:
 
 ## Local cloud
 
-Sibling service: [`WizardsLabs/promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud) (default listen `http://127.0.0.1:4320`, seeded token `promptrun_dev_token`).
+Service: [PromptRun Cloud](https://promptrun.dev/#cloud), hosted at `https://cloud.promptrun.dev`. A local dev server uses default listen `http://127.0.0.1:4320`, seeded token `promptrun_dev_token`.
 
 ```bash
-# after starting promptrun-cloud locally
+# after starting a local PromptRun Cloud dev server
 promptrun run --reporters json
 promptrun upload .promptrun/results/latest.json
 ```

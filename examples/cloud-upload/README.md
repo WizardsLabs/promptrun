@@ -34,7 +34,7 @@ node scripts/check-upload.mjs
 
 ## Against real local cloud
 
-If you have [`promptrun-cloud`](https://github.com/WizardsLabs/promptrun-cloud) running on `:4320`:
+If you have a local PromptRun Cloud dev server running on `:4320`:
 
 ```bash
 promptrun upload fixtures/sample-run.json \

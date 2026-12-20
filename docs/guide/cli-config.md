@@ -258,7 +258,7 @@ PROMPTRUN_CLOUD_TOKEN=<token copied once from the Cloud dashboard>
 promptrun run --record
 ```
 
-Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://github.com/WizardsLabs/promptrun-cloud) service is available. Offline mock: `examples/cloud-upload/`.
+Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://promptrun.dev/#cloud) service is available. Offline mock: `examples/cloud-upload/`.
 
 `--save-recordings` is **local** VCR caching (replay on hit, record on miss) — distinct from cloud `--record` / `upload`. Deep dive: [Record & replay](./record-replay.md).
 
