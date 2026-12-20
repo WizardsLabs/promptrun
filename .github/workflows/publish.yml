@@ -119,6 +119,13 @@ jobs:
           version=$(node -p "require('./packages/promptrun/package.json').version")
           major="v${version%%.*}"
           sha=$(git rev-parse HEAD)
+          # A version published before this step existed is tagged at the
+          # commit npm recorded for it (gitHead), not at today's main.
+          published=$(npm view "@wizardslabs/promptrun@${version}" gitHead 2>/dev/null || true)
+          if [[ -n "${published}" && "${published}" != "${sha}" ]]; then
+            git fetch --depth=1 origin "${published}"
+            sha="${published}"
+          fi
           git fetch --tags --force origin
           if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
             echo "v${version} already exists at $(git rev-parse "v${version}^{commit}")"
