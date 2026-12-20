@@ -12,7 +12,7 @@ export default defineConfig({
   lastUpdated: true,
 
   head: [
-    ["link", { rel: "icon", href: "https://promptrun.dev/assets/mark.svg" }],
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/docs/mark.svg" }],
     ["meta", { name: "theme-color", content: "#1351b4" }],
     ["meta", { property: "og:title", content: "PromptRun" }],
     [
@@ -26,7 +26,7 @@ export default defineConfig({
 
   themeConfig: {
     siteTitle: "PromptRun",
-    logo: "https://promptrun.dev/assets/mark.svg",
+    logo: "/mark.svg",
     nav: [
       { text: "Get started", link: "/get-started/why-promptrun", activeMatch: "/get-started/" },
       { text: "Guide", link: "/guide/how-it-works", activeMatch: "/guide/" },
