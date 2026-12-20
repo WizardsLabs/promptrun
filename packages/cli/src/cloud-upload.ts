@@ -17,17 +17,38 @@ function nonEmpty(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+export const DEFAULT_CLOUD_URL = "https://cloud.promptrun.dev";
+
+let warnedLegacyToken = false;
+
+/**
+ * `PROMPTRUN_CLOUD_TOKEN`, or the deprecated `NOMBRE_CLOUD_TOKEN` with a
+ * one-time warning. The alias is removed in 2.0.0.
+ */
+export function cloudTokenFromEnv(): string | undefined {
+  const token = envValue("PROMPTRUN_CLOUD_TOKEN");
+  if (token) return token;
+  const legacy = envValue("NOMBRE_CLOUD_TOKEN");
+  if (legacy && !warnedLegacyToken) {
+    warnedLegacyToken = true;
+    console.warn(
+      "PromptRun: NOMBRE_CLOUD_TOKEN is deprecated and will be removed in 2.0.0. Rename it to PROMPTRUN_CLOUD_TOKEN.",
+    );
+  }
+  return legacy;
+}
+
 /**
  * Upload a run to PromptRun Cloud.
  *
  * Token: explicit `token`, then `PROMPTRUN_CLOUD_TOKEN`
- * (legacy alias `NOMBRE_CLOUD_TOKEN`), then `config.cloud.apiKey`,
- * then the local mock `promptrun_dev_token`.
+ * (deprecated alias `NOMBRE_CLOUD_TOKEN`), then `config.cloud.apiKey`.
+ * Without a token nothing is sent.
  * Call `loadDotEnv` first so a project `.env` can supply the variables
  * when they are not already set in the environment.
  *
  * URL: explicit `endpoint`, then `PROMPTRUN_CLOUD_URL`,
- * then `config.cloud.endpoint`, then `http://127.0.0.1:4320`.
+ * then `config.cloud.endpoint`, then https://cloud.promptrun.dev.
  */
 export async function uploadRunToCloud(
   opts: CloudUploadOptions,
@@ -40,14 +61,20 @@ export async function uploadRunToCloud(
 
   const token =
     nonEmpty(opts.token) ??
-    envValue("PROMPTRUN_CLOUD_TOKEN", "NOMBRE_CLOUD_TOKEN") ??
-    nonEmpty(cloud.apiKey) ??
-    "promptrun_dev_token";
+    cloudTokenFromEnv() ??
+    nonEmpty(cloud.apiKey);
+  if (!token) {
+    return {
+      ok: false,
+      error:
+        "No Cloud token. Set PROMPTRUN_CLOUD_TOKEN (environment or .env), cloud.apiKey, or pass --token.",
+    };
+  }
   const base = (
     nonEmpty(opts.endpoint) ??
     envValue("PROMPTRUN_CLOUD_URL") ??
     nonEmpty(cloud.endpoint) ??
-    "http://127.0.0.1:4320"
+    DEFAULT_CLOUD_URL
   ).replace(/\/$/, "");
 
   const body = {

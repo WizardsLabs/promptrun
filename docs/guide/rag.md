@@ -141,4 +141,4 @@ Optional live nightly: set `OPENAI_API_KEY` (or Anthropic) and `judge.provider` 
 
 ### From a JSONL dataset
 
-If you already have `{question, context}` rows, use [`promptrun generate-tests`](./dataset-generator.md) to emit a `.llm.ts` / `test.each` suite (see `examples/dataset-generator/`).
+If you already have `{question, context}` rows, pass the file to `test.each` and get one test per row. See [Data-driven tests](./data-driven.md) and `examples/dataset-jsonl/`.

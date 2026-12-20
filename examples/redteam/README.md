@@ -1,9 +1,13 @@
-# Local red-team example
+# Red-team probes example
 
-Generates a small probe suite, runs it offline against `mockReply`, and writes a Markdown report.
+[`tests/redteam.llm.ts`](./tests/redteam.llm.ts) sends prompt-injection, PII,
+and harmful-content probes to a chat endpoint and asserts that it refuses.
+They are ordinary PromptRun tests: copy the file, point `target.http` at your
+app, and extend the probe list.
 
 ```bash
 pnpm --filter redteam test
 ```
 
-This is a local smoke generator. It is not a hosted attack service. See [Local red team](../../docs/guide/red-team.md).
+The target uses `mockReply`, so the example runs offline. See
+[Local red team](../../docs/guide/red-team.md).

@@ -1,6 +1,6 @@
 {
   "name": "@promptrun/cli",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "PromptRun CLI workspace package. Vendored into the published @wizardslabs/promptrun package (bin: promptrun).",
   "license": "AGPL-3.0",

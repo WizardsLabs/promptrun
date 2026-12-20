@@ -12,17 +12,12 @@ promptrun run [--tag <tags...>] [--repeat <n>] [--matrix] [--concurrency <n>] [-
 promptrun upload <results.json|results-dir>
                  [--endpoint <url>] [--token <token>]
                  [--upload-mode results-only|full|none] [--project-id <id>]
-promptrun generate-tests <input.jsonl> -o <out.llm.ts>
-                       [--suite <name>] [--style each|tests|jsonl]
-                       [--target-name <name>] [--jsonl-path <rel>] [--force]
-promptrun generate-tests --from-docs <dir> --out <dataset.jsonl> [--count <n>] [--force]
-promptrun redteam init [--target <url>] [--mock] [--force]
-promptrun redteam run [--plugins prompt-injection,pii,harmful] [--strategies basic,jailbreak]
-promptrun redteam report
-promptrun comment-pr [--results <path>] [--dry-run] [--out <path>]
-                     [--pr <n>] [--repo owner/name] [--title <text>] [--no-update]
 promptrun open [--port 4318] [--ui-port 4317] [--no-ui] [--no-browser]
 ```
+
+That is the whole CLI: scaffold, run, open the visual runner, and upload a saved run. Write tests in `.llm.ts` files; everything else (datasets, red-team probes, CI) is ordinary test code or CI config.
+
+`promptrun generate-tests` and `promptrun redteam` are deprecated since 1.2.0 and removed in 2.0.0. Use `test.each` with a JSONL path ([Data-driven tests](./data-driven)) and the [red-team example suite](./red-team) instead.
 
 ### `promptrun init`
 
@@ -34,10 +29,6 @@ Copies packaged `templates/` into the cwd (safe to re-run; existing files are sk
 - `tests/agent.llm.ts` — tagged `agent`
 
 See [Getting started](./getting-started#scaffold-with-promptrun-init).
-
-### `promptrun generate-tests`
-
-Turns a `{question, context}` JSONL file into a `.llm.ts` suite (`test.each` or per-row `test()`). `--from-docs <dir> --out <dataset.jsonl>` writes that JSONL from local `.md` / `.txt` first. Local only — no playground, no LangChain/LlamaIndex imports. Generated rows need human review. See [Dataset generator](./dataset-generator.md) and `examples/dataset-generator/`.
 
 ### `promptrun run`
 
@@ -72,12 +63,12 @@ See [CI — Baseline regression gate](./ci#baseline-regression-gate) and `exampl
 
 ### `promptrun upload`
 
-Upload a **saved** RunResult JSON to PromptRun Cloud (or a local mock). Prefer this over raw `curl`.
+Upload a **saved** RunResult JSON to PromptRun Cloud (`https://cloud.promptrun.dev` unless `--endpoint`, `PROMPTRUN_CLOUD_URL`, or `cloud.endpoint` says otherwise). It needs a token: `--token`, `PROMPTRUN_CLOUD_TOKEN`, or `cloud.apiKey`.
 
 ```bash
 promptrun upload results.json
 promptrun upload .promptrun/results          # uses latest.json
-promptrun upload results.json --endpoint http://127.0.0.1:4320 --token promptrun_dev_token
+promptrun upload results.json --token "$PROMPTRUN_CLOUD_TOKEN"
 ```
 
 | Flag | Effect |
@@ -89,22 +80,6 @@ promptrun upload results.json --endpoint http://127.0.0.1:4320 --token promptrun
 | `--project-id` | Cloud project id |
 
 Exit `0` on success; `1` on missing/invalid file or HTTP failure. Full guide: [Cloud upload](./cloud-upload). Offline mock: `examples/cloud-upload/`.
-
-### `promptrun comment-pr`
-
-Formats a sticky Markdown PR comment (pass / fail / flaky / cost) from a saved `RunResult` and posts it with `gh`. Prefer the [PR comment Action](./ci#pr-comment-reporter) in GitHub Actions.
-
-| Flag | Effect |
-|------|--------|
-| `--results <path>` | RunResult JSON file or results directory (`latest.json`) |
-| `--dry-run` | Print the body; do not call GitHub (offline / CI mock) |
-| `--out <path>` | Also write the Markdown body to a file |
-| `--pr <n>` | Pull request number |
-| `--repo owner/name` | Repository override |
-| `--title <text>` | Comment heading (default `PromptRun`) |
-| `--no-update` | Always create a new comment (skip sticky upsert) |
-
-See `examples/pr-comment/` for an offline fixture check.
 
 ### `promptrun open`
 
@@ -165,7 +140,7 @@ export default defineConfig({
   cloud: {
     enabled: false,
     projectId: "default",
-    endpoint: "http://127.0.0.1:4320",
+    endpoint: "https://cloud.promptrun.dev",
     upload: "results-only", // "none" | "results-only" | "full"
     // apiKey: "…"
   },
@@ -243,7 +218,7 @@ Auth / URL env vars:
 
 | Variable | Purpose |
 |----------|---------|
-| `PROMPTRUN_CLOUD_TOKEN` | Bearer token (also `NOMBRE_CLOUD_TOKEN` / `cloud.apiKey`) |
+| `PROMPTRUN_CLOUD_TOKEN` | Bearer token (or `cloud.apiKey`). Without a token nothing is uploaded. |
 | `PROMPTRUN_CLOUD_URL` | Override `cloud.endpoint` |
 
 `promptrun` loads a `.env` file from the working directory before it resolves these names. A variable already set in the shell is kept. On `promptrun upload`, `--token` and `--endpoint` win over the environment, `.env`, and `cloud.apiKey` / `cloud.endpoint`. `promptrun init` writes `.env.example` with both names commented out.
@@ -258,7 +233,7 @@ PROMPTRUN_CLOUD_TOKEN=<token copied once from the Cloud dashboard>
 promptrun run --record
 ```
 
-Default endpoint: `http://127.0.0.1:4320`. The OSS CLI POSTs to `/api/v1/runs?uploadMode=…` when the [cloud](https://promptrun.dev/#cloud) service is available. Offline mock: `examples/cloud-upload/`.
+Default endpoint: `https://cloud.promptrun.dev`. The CLI POSTs to `/api/v1/runs?uploadMode=…` on that URL. The offline mock in `examples/cloud-upload/` passes its own URL and token.
 
 `--save-recordings` is **local** VCR caching (replay on hit, record on miss) — distinct from cloud `--record` / `upload`. Deep dive: [Record & replay](./record-replay.md).
 
@@ -271,7 +246,7 @@ Built-in writers (via `promptrun/reporters`):
 | `json` | `report.json` |
 | `junit` | `junit.xml` |
 | `markdown` | `report.md` |
-| _(PR comment)_ | `formatPrComment` / `promptrun comment-pr` — sticky PR summary (not a file reporter) |
+| _(PR comment)_ | `formatPrComment` — sticky PR summary used by the [PR comment Action](./ci#pr-comment-reporter) (not a file reporter) |
 | `html` | `report.html` |
 
 Register custom reporters with `registerReporter` from `promptrun`.

@@ -1,0 +1,17 @@
+{
+  "name": "dataset-jsonl",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "test": "promptrun run"
+  },
+  "dependencies": {
+    "@wizardslabs/promptrun": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

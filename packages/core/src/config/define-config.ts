@@ -23,7 +23,7 @@ export function defineConfig(config: PromptRunConfig): PromptRunConfig {
     },
     cloud: {
       upload: "results-only",
-      endpoint: "http://127.0.0.1:4320",
+      endpoint: "https://cloud.promptrun.dev",
       projectId: "default",
       ...rest.cloud,
     },

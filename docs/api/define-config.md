@@ -57,7 +57,7 @@ export default defineConfig({
     enabled: undefined,
     projectId: "default",
     apiKey: undefined,
-    endpoint: "http://127.0.0.1:4320",
+    endpoint: "https://cloud.promptrun.dev",
     upload: "results-only", // "none" | "results-only" | "full"
   },
   reporters: ["json", "junit", "markdown", "html"],
@@ -93,7 +93,7 @@ export default defineConfig({
 | `baseline.maxCostIncrease` | `number` | `0` — allowed relative cost increase vs baseline |
 | `prices` | `Record<string, { prompt, completion }>` | Merged over built-in `PRICE_TABLE` (USD / 1M tokens) |
 | `cloud.upload` | `"none" \| "results-only" \| "full"` | `"results-only"` |
-| `cloud.endpoint` | `string` | `"http://127.0.0.1:4320"` |
+| `cloud.endpoint` | `string` | `"https://cloud.promptrun.dev"` |
 | `cloud.projectId` | `string` | `"default"` |
 | `reporters` | `string[]` | Names consumed by `promptrun/reporters` |
 | `trace.file` | `string` | Opt-in local trace path (CLI `--trace-file` wins) |

@@ -45,7 +45,7 @@ export interface CloudConfig {
   enabled?: boolean;
   projectId?: string;
   apiKey?: string;
-  /** Cloud base URL, e.g. http://127.0.0.1:4320 */
+  /** Cloud base URL. Default https://cloud.promptrun.dev */
   endpoint?: string;
   /** What to upload: none | results-only | full */
   upload?: "none" | "results-only" | "full";

@@ -25,8 +25,7 @@ Use the helper instead — same endpoint, token resolution, `Sec-Fetch-Site: non
 
 ```bash
 promptrun upload results.json \
-  --endpoint http://127.0.0.1:4320 \
-  --token promptrun_dev_token \
+  --token "$PROMPTRUN_CLOUD_TOKEN" \
   --upload-mode results-only \
   --project-id default
 ```
@@ -47,7 +46,7 @@ Exit `0` on success; `1` if the file is missing/invalid or the POST fails.
 
 | Source | Purpose |
 |--------|---------|
-| `PROMPTRUN_CLOUD_TOKEN` | Bearer token (also `NOMBRE_CLOUD_TOKEN` / `cloud.apiKey`) |
+| `PROMPTRUN_CLOUD_TOKEN` | Bearer token (or `cloud.apiKey`) |
 | `PROMPTRUN_CLOUD_URL` | Override `cloud.endpoint` |
 
 The CLI reads those names from the environment and from a `.env` file in the working directory (the directory you run `promptrun` from). A variable already set in the shell is kept. `--token` and `--endpoint` win over both. `promptrun init` writes `.env.example` with the names commented out.
@@ -67,7 +66,7 @@ For PromptRun Cloud, create the token after you log in at [cloud.promptrun.dev](
 
 `PROMPTRUN_CLOUD_TOKEN` in the environment or in `.env` also uploads on `promptrun run` without `--record`, the same as exporting the variable. `cloud.enabled: true` uploads too.
 
-Defaults when unset: token `promptrun_dev_token`, endpoint `http://127.0.0.1:4320` (local cloud / mock).
+The endpoint defaults to `https://cloud.promptrun.dev`. There is no default token: without one, nothing is uploaded and `promptrun upload` exits `1`.
 
 Config (`promptrun.config.ts`):
 
@@ -75,7 +74,7 @@ Config (`promptrun.config.ts`):
 cloud: {
   enabled: false,
   projectId: "default",
-  endpoint: "http://127.0.0.1:4320",
+  endpoint: "https://cloud.promptrun.dev",
   upload: "results-only", // "none" | "results-only" | "full"
 }
 ```
@@ -99,12 +98,11 @@ Both POST to `/api/v1/runs?uploadMode=…`. Modes:
 
 ## Local cloud
 
-Service: [PromptRun Cloud](https://promptrun.dev/#cloud), hosted at `https://cloud.promptrun.dev`. A local dev server uses default listen `http://127.0.0.1:4320`, seeded token `promptrun_dev_token`.
+Point `PROMPTRUN_CLOUD_URL` (or `--endpoint`) and `PROMPTRUN_CLOUD_TOKEN` at another server, such as a local Cloud dev server, to upload there instead of `https://cloud.promptrun.dev`.
 
 ```bash
-# after starting a local PromptRun Cloud dev server
-promptrun run --reporters json
-promptrun upload .promptrun/results/latest.json
+PROMPTRUN_CLOUD_URL=http://127.0.0.1:4320 PROMPTRUN_CLOUD_TOKEN=<dev token> \
+  promptrun upload .promptrun/results/latest.json
 ```
 
 ## Offline mock (CI)
@@ -124,7 +122,7 @@ Emit RunResult JSON from the companion under `sdks/python`, then upload with the
 ```bash
 cd sdks/python
 python -m promptrun run examples/sample_suite.py -o results.json
-promptrun upload results.json --endpoint http://127.0.0.1:4320
+promptrun upload results.json   # PROMPTRUN_CLOUD_TOKEN set
 ```
 
 ## Privacy

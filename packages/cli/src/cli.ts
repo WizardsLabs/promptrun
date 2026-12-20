@@ -15,7 +15,7 @@ export async function runCli(argv: string[]): Promise<void> {
   program
     .name("promptrun")
     .description("PromptRun — Cypress for LLMs")
-    .version("1.1.1");
+    .version("1.2.0");
 
   program
     .command("init")
@@ -113,7 +113,7 @@ export async function runCli(argv: string[]): Promise<void> {
 
   program
     .command("open")
-    .description("Start the engine API and visual runner (Cypress-open parity)")
+    .description("Open the visual runner (starts the local engine API and UI)")
     .option("--port <n>", "Engine API port", (v) => parseInt(v, 10), 4318)
     .option("--ui-port <n>", "Runner-ui port", (v) => parseInt(v, 10), 4317)
     .option("--no-ui", "Engine API only (do not spawn runner-ui)")
@@ -139,11 +139,18 @@ export async function runCli(argv: string[]): Promise<void> {
       await new Promise(() => {});
     });
 
+  // Deprecated in 1.2.0, removed in 2.0.0: `test.each("rows.jsonl")` reads a
+  // dataset directly (examples/dataset-jsonl), so no generated suite is needed.
   program
-    .command("generate-tests")
-    .description(
-      "Turn {question, context} JSONL into a .llm.ts suite (test.each or per-row tests)",
-    )
+    .command("generate-tests", { hidden: true })
+    .description("Deprecated: use test.each with a JSONL path")
+    .hook("preAction", () => {
+      console.warn(
+        "PromptRun: `promptrun generate-tests` is deprecated and will be removed in 2.0.0. " +
+          "Pass the JSONL path to test.each instead: " +
+          "https://github.com/WizardsLabs/promptrun/tree/main/examples/dataset-jsonl",
+      );
+    })
     .argument("[input]", "Path to JSONL dataset ({question, context} per line)")
     .option("-o, --output <path>", "Output .llm.ts path")
     .option("--from-docs <dir>", "Generate JSONL cases from local .md/.txt documents")
@@ -230,7 +237,7 @@ export async function runCli(argv: string[]): Promise<void> {
   program
     .command("upload")
     .description(
-      "Upload a saved RunResult JSON to PromptRun Cloud (replaces curl-only ingest)",
+      "Upload a saved RunResult JSON to PromptRun Cloud",
     )
     .argument(
       "<file>",
@@ -238,11 +245,11 @@ export async function runCli(argv: string[]): Promise<void> {
     )
     .option(
       "--endpoint <url>",
-      "Cloud base URL (default: PROMPTRUN_CLOUD_URL / config / http://127.0.0.1:4320)",
+      "Cloud base URL (default: PROMPTRUN_CLOUD_URL / config / https://cloud.promptrun.dev)",
     )
     .option(
       "--token <token>",
-      "Bearer token (overrides PROMPTRUN_CLOUD_TOKEN from the environment or .env, then config apiKey; default promptrun_dev_token)",
+      "Bearer token (overrides PROMPTRUN_CLOUD_TOKEN from the environment or .env, then config apiKey)",
     )
     .option(
       "--upload-mode <mode>",
@@ -290,9 +297,17 @@ export async function runCli(argv: string[]): Promise<void> {
       }
     });
 
+  // Deprecated in 1.2.0, removed in 2.0.0. It only wrote a fixed probe suite;
+  // examples/redteam shows the same suite as plain tests.
   const redteam = program
-    .command("redteam")
-    .description("Generate and run a small local red-team probe suite");
+    .command("redteam", { hidden: true })
+    .description("Deprecated: see examples/redteam")
+    .hook("preAction", () => {
+      console.warn(
+        "PromptRun: `promptrun redteam` is deprecated and will be removed in 2.0.0. " +
+          "Copy the suite from https://github.com/WizardsLabs/promptrun/tree/main/examples/redteam instead.",
+      );
+    });
 
   redteam
     .command("init")
@@ -347,8 +362,10 @@ export async function runCli(argv: string[]): Promise<void> {
       }
     });
 
+  // Internal: used by the actions/promptrun-pr-comment GitHub Action.
+  // Hidden from --help; it is not part of the documented CLI.
   program
-    .command("comment-pr")
+    .command("comment-pr", { hidden: true })
     .description(
       "Post a Markdown pass/fail/flaky/cost summary as a sticky GitHub PR comment (via gh)",
     )

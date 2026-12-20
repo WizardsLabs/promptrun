@@ -66,7 +66,7 @@ Both commands POST to `/api/v1/runs?uploadMode=…` on the base URL you set.
 
 | Variable | Purpose |
 | --- | --- |
-| `PROMPTRUN_CLOUD_TOKEN` | Bearer token. Read from the environment or from `.env` in the working directory. `cloud.apiKey` is the config field. The CLI also reads `NOMBRE_CLOUD_TOKEN`. |
+| `PROMPTRUN_CLOUD_TOKEN` | Bearer token. Read from the environment or from `.env` in the working directory. `cloud.apiKey` is the config field. |
 | `PROMPTRUN_CLOUD_URL` | Cloud base URL. Read from the environment or from `.env`. Overrides `cloud.endpoint`. |
 
 Set those to the base URL and token issued for your Cloud account. Do not point a real upload at the local default below.
@@ -77,11 +77,11 @@ The documented config shape is:
 cloud: {
   enabled: false,
   projectId: "default",
-  endpoint: "http://127.0.0.1:4320",
+  endpoint: "https://cloud.promptrun.dev",
   upload: "results-only", // "none" | "results-only" | "full"
 }
 ```
 
-When the URL and token are unset, the CLI default is endpoint `http://127.0.0.1:4320` and token `promptrun_dev_token`. That pair is the offline mock in `examples/cloud-upload`, not PromptRun Cloud. `promptrun upload` always attempts a POST. If config says `upload: "none"` and you omit `--upload-mode`, the CLI still uses `results-only`.
+The URL defaults to `https://cloud.promptrun.dev`. There is no default token: without one, nothing is uploaded and `promptrun upload` exits `1`. If config says `upload: "none"` and you omit `--upload-mode`, the CLI still uses `results-only`.
 
 The framework repo checks the mock in CI with `pnpm --filter cloud-upload test`. The full contract, including the saved-file flow from the Python companion, is the [Cloud upload](/guide/cloud-upload) guide.
